@@ -17,4 +17,4 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Payroll reconciliation requires atomic actual ledger posting before a receipt changes account balances; milestone ordering now makes this dependency explicit.
 - Keep planned savings, actual fund contributions and remaining lifestyle budgets separate to avoid duplicate deductions.
 
-The first CI build, IPA and iPhone verification are pending.
+The first unsigned v0.0.1 IPA was built after the core and simulator checks passed. iPhone verification is pending.

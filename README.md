@@ -4,7 +4,7 @@ Your time. Your money. Your future.
 
 Nummus is a private, native iOS app for tracking work, payroll, personal finances, budgets and savings funds. It is offline-first, with optional online exchange-rate updates. No bank credentials, backend or user account are required.
 
-**Status:** v0.0.1 infrastructure is implemented locally. The first CI build, IPA and iPhone validation are pending.
+**Status:** v0.0.1 infrastructure passed CI and produced its first unsigned IPA. iPhone validation is pending.
 
 ## Core capabilities
 
