@@ -1,0 +1,85 @@
+# Nummus — Design specification
+
+**Status:** Approved visual direction, reconstructed from the planning prototypes. The PNGs are static reference mockups, not SwiftUI screenshots or production assets. Implementation and real-device validation are pending. Product behavior is defined in `REQUIREMENTS.md`; this document defines the visual and interaction direction.
+
+## Identity
+
+Nummus — *Your time. Your money. Your future.*
+
+Premium but understated, native, readable and calm. Use a forest/mint accent, neutral surfaces, confident monetary typography, rounded cards, generous whitespace, subtle dividers, and restrained color. The application is for everyday personal use, not an administrative dashboard. The letter N inside a coin outline is the proposed mark, not a finalized App Store icon. The reference screens retain the concepts approved in the planning conversation; they are recreated, not pixel-exact captures.
+
+## Source of truth and handoff
+
+- [Screen index](design/references/INDEX.md) — 29 screens, each in dark and light mode.
+- [Offline HTML gallery](design/source/gallery.html) — self-contained visual reference, not a PWA or source code for the iOS app.
+- [Design tokens](design/tokens.json) — suggested semantic tokens for the SwiftUI DesignSystem.
+- Use the individual PNG as a composition reference when implementing each feature. Do not embed screenshots in the app or implement the HTML in a WebView.
+- Screens show separate illustrative scenarios, not a single consistent financial database. Names, payment dates, tax estimates, rates and balances must **not** be hardcoded into production. The application initially has no accounts, employers or transactions.
+- Adapt to the real iPhone, Dynamic Type, safe areas, orientation and native controls; screen captures show one fixed 393 × 852 point viewport (786 × 1704 px at 2x). Below-fold content is allowed. The illustrations are not exhaustive coverage of every interaction or state.
+- Where visual mockups and approved business requirements differ, preserve the requirements, adjust the view, and document the decision. Do not silently add functionality or alter the frozen v1.0 scope.
+
+## Semantic color system
+
+| Role | Dark | Light |
+|---|---|---|
+| Background | `#101317` | `#F5F6F5` |
+| Surface | `#262A30` | `#FFFFFF` |
+| Elevated surface | `#292D34` | `#ECEFED` |
+| Primary accent / positive | `#92E5B3` | `#237D55` |
+| Tinted accent surface | `#1D3329` | `#E0EFE7` |
+| Primary button foreground | `#193127` | `#FFFFFF` |
+| Primary text | `#F5F6F5` | `#101317` |
+| Secondary text | `#A0A6AD` | `#58636C` |
+| Divider | `#393E46` | `#D9DEDA` |
+| Negative / error | `#EE8585` | `#AE3546` |
+| Warning | `#E4BB69` | `#8A5E13` |
+| Warning surface | `#342F25` | `#F6EBD4` |
+| Error surface | `#38272D` | `#F8E3E4` |
+| Information | `#8BADE5` | `#365EA0` |
+| Purple accent | `#B49AD5` | `#7550A0` |
+| Progress track | `#41454D` | `#DDE3E0` |
+
+Use light/dark semantic colors through asset catalog or adaptive `Color` definitions. Do not hardcode hex values in feature views. Verify accessible contrast in the actual app, especially for custom employer colors, symbols, and secondary text. Never communicate an error or conflict through color alone; pair with text and a symbol. Employer colors are user-selectable; the rose and gold examples are not default employer assignments.
+
+## Typography and layout
+
+Use native SF Pro via SwiftUI system fonts (`.font(.largeTitle)`, `.title2`, `.headline`, `.body`, `.caption`) and native SF Symbols. Prefer native text styles and Dynamic Type, not fixed point sizes everywhere. The reference scale is approximately: 40 pt hero balances, 28 pt page title, 21–29 pt secondary financial amounts, 15–17 pt section labels/body, 12–13 pt metadata. Use `.monospacedDigit()` for time and amounts where alignment helps. The mockups were generated with substitute system typography and vector icons; reproduce the design with native SF Pro/SF Symbols, not imported icon images.
+
+Spacing scale: 4, 8, 12, 16, 24, 32 pt. Main horizontal inset: 20 pt. Cards: 16–20 pt radius, 12–16 pt padding. Controls: 12–14 pt radius. Aim for 44 × 44 pt minimum tappable areas (including icons and calendar days) and respect accessibility settings. Use scrollable content when needed; never reduce text or clip the interface just to fit the reference frame. Sheets keep a clear primary action reachable with keyboard and safe-area handling. Use native tab/navigation semantics, sheets, date/time pickers, toggles, keyboard behaviors, and subtle optional haptics. Keep motion restrained and respect Reduce Motion.
+
+## Navigation
+
+Five primary tabs: **Home, Work, Money, Budget, Funds**. Settings is accessible from Home. Quick actions should also be reachable from relevant tabs without adding a sixth tab or obscuring native navigation. Quick actions include Add shift, Add income, Add expense, Transfer money, Confirm payment, Add to fund. Provide a clear path to actions in each module without creating an additional main tab. Secondary screens use native push or sheet navigation, with a proper back or dismiss action. The mock navigation is illustrative; do not show redundant root tabs on modal forms. Use a consistent native tab bar and actual iOS status/home indicator rather than recreating system chrome.
+
+## Screen-specific composition
+
+| Screen IDs | Key visual requirements |
+|---|---|
+| 01, 25, 29 | Home: prominent balance, reserved amount, safe-to-spend card, cash-flow preview, upcoming payments, work metrics; bills and other context below the fold. Empty state offers account/employer onboarding. Brand concept only. |
+| 02–06 | Work: compact monthly calendar with employer dots and selected day, shift cards, clear gap between shifts; simple form with employer/date/start/end and automatic totals. Two employers same day = non-blocking notice; actual overlap = explicit conflict. Overnight state visible. No weekly-hours-limit warnings. |
+| 07–09 | Payroll: expected vs received, date cards, weekly/monthly context, per-period editable cutoff/payday, confirmation and signed adjustments. Show partial versus final status and unexplained amount; detailed payslip fields optional. |
+| 10–14 | Money: consolidated and per-account balances, reserved vs unreserved, transaction rows; fast amount-first income/expense sheets; optional source/category; cash is a real account; cross-currency transfer preserves actual values. |
+| 15–16 | Bills: remaining/paid totals, due date, manual/direct debit label and optional reminder. Configure per-bill frequency, lead time, reminder time and follow-up. Confirming payment is distinct from assuming a direct debit has happened. |
+| 17–18 | Budget: savings and lifestyle simulation controls, monthly surplus/deficit and projected free balance. Cash-flow chart with zero line, negative segments and shortfall date. Real transactions and simulations remain separate. |
+| 19–21 | Funds: progress cards, currency-specific goal, manual deposit/withdrawal and movement history; never infer a contribution or double-count existing money. |
+| 22–23, 27–28 | Settings: native controls for theme, reporting currency, FX refresh, backups, Face ID and notifications. Show cached/stale rates and date. iOS controls actual notification rendering. |
+| 24 | Quick actions: small grid of common actions, consistent symbols and concise names. |
+| 26 | Income analysis: actual vs expected totals, positive additions and unexpected deductions, explained/unknown differences with text labels and chart accessibility. |
+
+## Reusable SwiftUI components
+
+Start small and extract only when reuse becomes concrete. Suggested naming: `NummusTheme`, `MetricCard`, `MoneyText`, `SectionHeader`, `AccountRow`, `TransactionRow`, `PaymentRow`, `ShiftRow`, `FundProgressCard`, `FormField`, `PrimaryButton`, `StatusLabel`, `EmptyStateView`, `QuickActionSheet`, `CashFlowChart`.
+
+Use Swift Charts for actual charts; provide a useful accessible text summary (e.g. lowest projected balance and date). Use native pickers, `NavigationStack`, `TabView`, sheets, `Form` or grouped layout where appropriate; retain the clean visual direction. Avoid over-abstraction. Use `#Preview` with synthetic fixtures only, and real-device verification for appearance and behavior.
+
+## State and accessibility checklist
+
+For each view implement relevant empty, populated, loading, offline, unavailable, error, and confirmation states. In financial contexts distinguish actual from estimated with words, not just colors. Unavailable exchange rates must be explicitly identified. Do not display fabricated totals. Forms offer clear validation and preserve unsaved input where appropriate. Test large accessibility text sizes, VoiceOver order/labels, contrast, keyboard interactions, Reduce Motion and both themes. Every critical action must have clear feedback; destructive actions need confirmation as appropriate.
+
+## Review process
+
+1. Read `AGENTS.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, and this file before implementing UI.
+2. Implement only the milestone in `ROADMAP.md`; Sprint 0 establishes the minimal app and visual foundation, not every screen.
+3. Use the corresponding image in `design/references/{dark,light}/` as a reference.
+4. Review native screenshots on simulator/real device when available. Compare composition, hierarchy, colors and accessibility, rather than demanding pixel-perfect reproduction of HTML mockups.
+5. Update this document and relevant reference assets only after an approved design change. Keep the README concise; link to DESIGN.md instead of duplicating it.

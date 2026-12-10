@@ -1,0 +1,19 @@
+# Codex bootstrap prompt
+
+Copy the text below into a new Codex session opened at the Nummus repository root. Do not paste the whole project history: the repository documents carry the durable context.
+
+---
+
+Vamos iniciar oficialmente o Nummus. O escopo v1.0, arquitetura, padrões de engenharia e referências visuais estão no repositório, consolidados a partir de todo o planejamento anterior. Trate os documentos como fonte de verdade; ainda não há aplicativo implementado.
+
+Antes de escrever código, leia AGENTS.md, README.md, CONTRIBUTING.md, CHANGELOG.md, START_HERE.md, docs/REQUIREMENTS.md, docs/ARCHITECTURE.md, docs/ROADMAP.md, docs/SETUP.md, docs/DESIGN.md, docs/BASELINE_REVIEW.md e os ADRs. Leia os design tokens e o índice em docs/design/references/INDEX.md. Inspecione as referências dark/light, especialmente Home, calendário, cadastro de shift, Money, Budget, Funds e marca. Ao implementar cada tela, consulte a referência específica. Não use imagens ou HTML como interface; implemente SwiftUI nativo. Preserve a identidade visual aprovada, hierarquia e acessibilidade; dados dos exemplos são sintéticos. Se alguma referência conflitar com os requisitos, preserve os requisitos e documente a adaptação.
+
+Inspecione git status, estrutura real da pasta, documentação e ferramentas disponíveis. Preserve alterações existentes. Confirme se o repositório é privado, Swift e dependências estão disponíveis e se o GitHub Actions pode compilar para iPhone. Não presuma que o SideStore já está configurado. Não exponha credenciais, altere cobrança, publique o repositório, faça push, nem execute ações destrutivas sem autorização. Não solicite senhas, tokens ou arquivos de pareamento. Se houver limitações de acesso, reporte-as; não alegue validações não realizadas.
+
+Sou desenvolvedor de software aprendendo Swift. Converse em português brasileiro; código, UI, documentação técnica e commits em inglês. Priorize código legível, idiomático, indentação de quatro espaços, responsabilidades claras, comentários pontuais explicando decisões não óbvias, testes e documentação atualizada. Use a arquitetura feature-first, Clean Architecture pragmática e MVVM somente onde úteis. Sem overengineering, dependências desnecessárias ou código que eu não consiga manter. Use Conventional Commits, SemVer, ADRs e changelog conforme os documentos. Explique conceitos importantes de Swift separadamente do código.
+
+Não altere o escopo congelado nem invente regras financeiras. Preservar dados históricos, separar previsões de valores reais e evitar qualquer duplicidade são invariantes. Empregos, contas e categorias são dinâmicos; receitas podem não ter origem; cofrinhos têm aportes manuais; lembretes de contas são opcionais; não há alerta de excesso de horas. Apple Wallet e itens explicitamente adiados ficam fora de v1.0.
+
+Nosso primeiro milestone é v0.0.1 — Sprint 0 (Infrastructure): aplicativo SwiftUI nativo mínimo com a identidade visual Nummus, Swift Package NummusCore portátil, primeiro teste, pequeno valor persistente sintético, XcodeGen, workflows de CI e geração de IPA para assinatura pelo SideStore. Verifique versões de ferramentas/runners antes de fixá-las; preserve o bundle ID após validação. Compile na nuvem em macOS; não tente compilar SwiftUI no Windows. O objetivo é provar instalação, uso offline, atualização/renovação e preservação dos dados antes de implementar funcionalidades financeiras. Documente os resultados reais e os blockers.
+
+Comece somente pela auditoria do workspace e pela proposta concreta de Sprint 0. Mostre o que está pronto, o que falta, arquivos que serão criados, comandos a executar, riscos e decisões pendentes. Aguarde minha aprovação antes de gerar o código da primeira implementação. Depois trabalhe incrementalmente, execute testes quando possível, revise diffs e mantenha README, requisitos, roadmap e changelog atualizados conforme necessário.

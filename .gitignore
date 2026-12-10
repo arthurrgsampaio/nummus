@@ -1,0 +1,52 @@
+# XcodeGen output and per-user IDE state (project.yml will be tracked)
+Nummus.xcodeproj/
+Nummus.xcworkspace/
+DerivedData/
+**/xcuserdata/
+*.xcuserstate
+
+# Swift Package Manager and build artifacts
+.build/
+.swiftpm/
+build/
+*.ipa
+*.xcarchive/
+*.dSYM/
+*.dSYM.zip
+
+# Local configuration, credentials and signing
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.p8
+*.mobileprovision
+*.provisionprofile
+*.cer
+*.key
+*.pem
+*.mobiledevicepairing
+*.pairing
+*.pairingfile
+*.local.xcconfig
+
+# Personal financial data: keep outside repository where possible
+private/
+local-data/
+backups/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.store
+*.store-wal
+*.store-shm
+
+# Downloaded starter archives, not reference images
+Nummus*.zip
+
+# OS/editor local files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
