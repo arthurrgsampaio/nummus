@@ -1,6 +1,6 @@
 # Architecture
 
-Status: proposed baseline, not implemented. See [requirements](REQUIREMENTS.md).
+Status: architecture baseline with a local Sprint 0 implementation. CI and device validation are pending. See [requirements](REQUIREMENTS.md).
 
 ## Stack and boundaries
 
@@ -65,7 +65,7 @@ Local store with explicit error handling, migration plan and versioned backup. N
 
 ## Build and release
 
-GitHub Actions runs portable package tests and formatting checks, then macOS integration/UI tests and manually triggered device build. Pin runner/toolchain and action versions (SHA where appropriate); record actual toolchain in release metadata. Generate arm64 iPhoneOS app with XcodeGen/xcodebuild, signing disabled for intermediate artifact; package `Payload/Nummus.app` as IPA for SideStore signing. This workflow is planned, not tested. No developer credentials/certificates in CI. SideStore may alter signing/bundle metadata; validate install, refresh, update, persistence, Face ID and notifications. Keep backup and recovery path before using real data. GitHub private runner quotas may incur costs; use budget controls and manual macOS builds initially.
+The Sprint 0 CI workflow defines portable package tests and formatting checks on Linux and an app persistence test on the iOS simulator. A manual macOS workflow generates an arm64 iPhoneOS app with XcodeGen and xcodebuild, disables signing and packages `Payload/Nummus.app` as an IPA for SideStore. Workflows pin toolchain selection and action commits and log actual versions. The first runs are pending. CI uses no developer credentials or certificates. SideStore may alter signing and bundle metadata. Verify install, refresh, update, persistence and notifications on a device. Verify Face ID and a backup and recovery path before using real data.
 
 ## References
 

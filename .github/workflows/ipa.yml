@@ -1,0 +1,69 @@
+name: Build SideStore IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ipa:
+    name: Build unsigned iPhone IPA
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Report Xcode and SDKs
+        run: |
+          xcodebuild -version
+          xcrun swift --version
+          xcodebuild -showsdks
+      - name: Install XcodeGen
+        run: bash scripts/install-xcodegen.sh
+      - name: Generate the Xcode project
+        run: |
+          xcodegen --version
+          xcodegen generate --spec project.yml
+      - name: Build for iPhone
+        run: |
+          xcodebuild build \
+            -project Nummus.xcodeproj \
+            -scheme Nummus \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: Verify and package IPA
+        shell: bash
+        run: |
+          app=build/Build/Products/Release-iphoneos/Nummus.app
+          plist="$app/Info.plist"
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")"
+          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
+          build_number="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")"
+          executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")"
+
+          [[ "$bundle_id" == 'com.arthurrodrigues.nummus' ]]
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$build_number" == "$GITHUB_RUN_NUMBER" ]]
+          [[ "$(xcrun lipo -archs "$app/$executable")" == 'arm64' ]]
+          printf 'Packaging %s %s (%s)\n' "$bundle_id" "$version" "$build_number"
+
+          mkdir -p build/ipa/Payload
+          ditto "$app" build/ipa/Payload/Nummus.app
+          ditto -c -k --keepParent build/ipa/Payload build/Nummus.ipa
+          unzip -tq build/Nummus.ipa
+          unzip -p build/Nummus.ipa Payload/Nummus.app/Info.plist > /dev/null
+      - name: Upload IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Nummus-unsigned-ipa-${{ github.run_number }}
+          path: build/Nummus.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

@@ -17,12 +17,15 @@ All milestones pending. Versions are planned, not released. Scope frozen at v1.0
 
 ## Sprint 0 — first vertical slice
 
-- [ ] Inspect existing workspace, docs, Git and Swift; prepare private repository. SideStore setup may run in parallel but is required before the physical-device gate.
-- [ ] Commit docs baseline; agree bundle identifier and compatible stable toolchain.
-- [ ] Create minimal app and portable core package + smoke test; simple branded screen with a persistent test counter (no real financial data).
-- [ ] Add XcodeGen and CI workflow; run portable tests; produce unsigned IPA on macOS and download artifact.
-- [ ] Install through SideStore, launch offline, change counter, refresh/update with same app identity; verify value persists; test a local notification.
+- [x] Audit the local workspace, documentation, references and Swift installation. Confirm the GitHub repository is private and Actions is enabled.
+- [x] Commit the documentation baseline locally. Select `com.arthurrodrigues.nummus`, iOS 17 and a stable CI toolchain for the first build.
+- [x] Implement the branded SwiftUI screen, synthetic SwiftData counter, local notification probe, portable core package and tests.
+- [x] Add XcodeGen, CI and a manual unsigned IPA workflow.
+- [ ] Run the first CI jobs, pass the portable and simulator tests, and produce and download the unsigned IPA.
+- [ ] Confirm SideStore setup. Install on iPhone, change the counter, relaunch offline, refresh signing and update in place. Verify that the counter survives each step, check accessibility and deliver a test notification.
 - [ ] Record build/device outcomes, known constraints, and release tag only if verified. If signing fails, resolve before expanding features.
+
+Local checks have passed for Swift formatting and workflow syntax. The Windows run of SwiftPM 6.4.3 stopped during manifest compilation because the compiler could not find `stdlib.h`. Check the MSVC and Windows SDK prerequisites before retrying local tests. The GitHub remote has no default branch or run history yet. The initial push and any manual workflow dispatch are pending authorization.
 
 ## Backlog after v1.0
 
