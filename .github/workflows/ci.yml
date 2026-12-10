@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/sprint-0-infrastructure]
   pull_request:
 
 permissions:

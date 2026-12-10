@@ -37,7 +37,7 @@ If the compiler cannot find `stdlib.h`, check the MSVC C++ build tools and Windo
 
 ## 2. GitHub
 
-Use the existing private repository. Check Actions usage and quota before the first macOS job. Review the local changes and establish `main` on the remote when authorized. CI runs on pull requests and pushes to `main`. The manual IPA workflow becomes available once it exists on the default branch. Keep credentials and device pairing files local.
+Use the existing private repository. Check Actions usage and quota before the first macOS job. Review the local changes and establish `main` on the remote when authorized. CI runs on pull requests and pushes to `main` or the Sprint 0 branch. The manual IPA workflow becomes available once it exists on the default branch. Keep credentials and device pairing files local.
 
 ## 3. Build and download the unsigned IPA
 

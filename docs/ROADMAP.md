@@ -25,7 +25,7 @@ All milestones pending. Versions are planned, not released. Scope frozen at v1.0
 - [ ] Confirm SideStore setup. Install on iPhone, change the counter, relaunch offline, refresh signing and update in place. Verify that the counter survives each step, check accessibility and deliver a test notification.
 - [ ] Record build/device outcomes, known constraints, and release tag only if verified. If signing fails, resolve before expanding features.
 
-Local checks have passed for Swift formatting and workflow syntax. The Windows run of SwiftPM 6.4.3 stopped during manifest compilation because the compiler could not find `stdlib.h`. Check the MSVC and Windows SDK prerequisites before retrying local tests. The GitHub remote has no default branch or run history yet. The initial push and any manual workflow dispatch are pending authorization.
+Local checks have passed for Swift formatting and workflow syntax. The Windows run of SwiftPM 6.4.3 stopped during manifest compilation because the compiler could not find `stdlib.h`. Check the MSVC and Windows SDK prerequisites before retrying local tests. The initial branches are on the private remote. GitHub returned an internal error when creating the pull request through GraphQL and REST. The CI workflow also runs on pushes to the Sprint 0 branch to allow validation before the pull request is available.
 
 ## Backlog after v1.0
 
