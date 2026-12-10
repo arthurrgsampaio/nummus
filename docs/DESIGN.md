@@ -72,6 +72,10 @@ Start small and extract only when reuse becomes concrete. Suggested naming: `Num
 
 Use Swift Charts for actual charts; provide a useful accessible text summary (e.g. lowest projected balance and date). Use native pickers, `NavigationStack`, `TabView`, sheets, `Form` or grouped layout where appropriate; retain the clean visual direction. Avoid over-abstraction. Use `#Preview` with synthetic fixtures only, and real-device verification for appearance and behavior.
 
+## Sprint 0 screen
+
+The infrastructure screen uses the coin mark and tagline from reference 29 and the vertical hierarchy of reference 25. One counter card and an opt-in notification action take the place of account and employer onboarding. The five-tab navigation is scheduled for Foundation. The app draws the mark and controls natively and follows the system appearance. Simulator and device reviews are pending.
+
 ## State and accessibility checklist
 
 For each view implement relevant empty, populated, loading, offline, unavailable, error, and confirmation states. In financial contexts distinguish actual from estimated with words, not just colors. Unavailable exchange rates must be explicitly identified. Do not display fabricated totals. Forms offer clear validation and preserve unsaved input where appropriate. Test large accessibility text sizes, VoiceOver order/labels, contrast, keyboard interactions, Reduce Motion and both themes. Every critical action must have clear feedback; destructive actions need confirmation as appropriate.

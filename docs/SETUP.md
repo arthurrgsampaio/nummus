@@ -1,6 +1,6 @@
 # Sprint 0 — Setup guide
 
-Baseline consolidated 2026-12-10; actual tooling, device and guide compatibility remain to be verified. Do not install Xcode or XcodeGen on Windows; iOS compilation uses macOS CI. The Swift Windows toolchain is useful for study/core tests but optional for first IPA. No code yet in this documentation package.
+The Sprint 0 source and workflows are in the repository. See the [roadmap](ROADMAP.md) for verified results. iOS compilation uses macOS CI. The Windows Swift toolchain is optional for building the IPA.
 
 ## 1. Windows
 
@@ -30,40 +30,41 @@ Reopen PowerShell (or the developer shell per official instructions):
 ```powershell
 swift --version
 swift package --version
+swift test --package-path Packages/NummusCore
 ```
 
-If errors occur, save the non-sensitive output; CI can still validate first build. Optional: learn via https://www.swift.org/getting-started/ and https://developer.apple.com/tutorials/develop-in-swift/.
+If the compiler cannot find `stdlib.h`, check the MSVC C++ build tools and Windows SDK listed in the [Swift installation instructions](https://www.swift.org/install/windows/manual/). Record the error and use the Linux CI job for the portable tests while Windows setup is incomplete.
 
 ## 2. GitHub
 
-Create a private `nummus` repo at https://github.com/new, description `Native iOS work and personal finance tracker`, README initialized, Swift .gitignore, no public license. Enable Actions, check billing/usage and set a spending control if available. Use a short-lived branch for changes. No credentials in source.
+Use the existing private repository. Check Actions usage and quota before the first macOS job. Review the local changes and establish `main` on the remote when authorized. CI runs on pull requests and pushes to `main` or the Sprint 0 branch. The manual IPA workflow becomes available once it exists on the default branch. Keep credentials and device pairing files local.
+
+## 3. Build and download the unsigned IPA
+
+The workflows use Swift 6.4.3 on Linux for portable tests and formatting, and Xcode 26.6 on `macos-26` for the iOS simulator and device builds. The macOS jobs install and verify XcodeGen 2.49.0 and generate `Nummus.xcodeproj` from `project.yml`. The app targets iOS 17 and later. Its source bundle identifier is `com.arthurrodrigues.nummus`.
+
+Once CI passes, run **Build SideStore IPA** in the Actions tab. The equivalent CLI commands are below. Replace `<run-id>` with the ID of the completed run.
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/nummus.git
-cd nummus
-code .
+gh workflow run ipa.yml --ref main
+gh run list --workflow ipa.yml --limit 5
+gh run watch <run-id> --exit-status
+gh run download <run-id> --pattern 'Nummus-unsigned-ipa-*' --dir build
 ```
 
-Extract the single Nummus initial baseline ZIP into the existing repository root (replace placeholder docs only; preserve .git, local configuration and any useful work). Remove old downloaded ZIPs from the working tree or keep them outside the repo. Open the folder in VS Code; install the official Codex extension if needed and sign in. Read START_HERE.md and docs/CODEX_START.md. Review first, then:
+The artifact contains `Nummus.ipa` with `Payload/Nummus.app`. SideStore signs the IPA during installation. A new workflow dispatch gives the update a higher build number. Rerunning the same workflow run preserves its build number.
 
-```powershell
-git status
-git add README.md CONTRIBUTING.md CHANGELOG.md AGENTS.md START_HERE.md .gitignore .editorconfig docs
-git diff --cached --stat
-git commit -m "docs: establish Nummus v1.0 baseline"
-git push
-```
+## 4. Set up SideStore on iPhone
 
-Use normal GitHub authentication locally. If Git identity is not set, configure your preferred name and GitHub email/noreply email. Never send tokens or passwords in chat. Private repo URL alone does not grant assistant access; provide selected files/diffs or explicitly connect a supported tool later. Do not change visibility to public just for CI minutes.
+Follow the current [SideStore prerequisites](https://docs.sidestore.io/docs/installation/prerequisites.html) and [installation guide](https://docs.sidestore.io/docs/installation/install.html) for the installed iOS version. On Windows, use the device support and iloader downloads linked by the guide. Follow the prompts for trust and Developer Mode, connect LocalDevVPN and confirm that SideStore can refresh itself from My Apps. Free signatures typically require refresh within seven days. The device checklist verifies offline use while the signature is valid.
 
-## 3. iPhone / SideStore
+## 5. Verify the Sprint 0 release
 
-Read official prerequisites and install guide: https://docs.sidestore.io/docs/installation/prerequisites.html and https://docs.sidestore.io/docs/installation/install.html. Install Apple iTunes/required device support on Windows (official guide prefers Apple direct installer; Apple Devices is a fallback), then iloader from the guide; LocalDevVPN on iPhone via official link in guide. Connect iPhone over USB, trust computer, use iloader to install SideStore following instructions for your iOS version. Enable developer app trust and Developer Mode as required; reboot prompts are normal. Connect LocalDevVPN, sign into SideStore using same Apple Account, refresh SideStore in My Apps. A separate development Apple Account is optional; use official downloads only and keep credentials/pairing files local. Verify refresh success. Free signatures expire around seven days; refresh is not guaranteed. LocalDevVPN is for installation/update/refresh, not normal use of Nummus. Do not remove apps with data without a backup.
+1. Import the IPA into SideStore and install it. Open Nummus and verify that the counter starts at zero on first install. Increment twice and record the value.
+2. With Wi-Fi and cellular data off, close and reopen Nummus. Verify the saved value, increment again and reopen to verify that offline writes persist.
+3. Reconnect for SideStore and refresh Nummus from My Apps. Verify the refresh result and reopen Nummus to check the counter.
+4. Dispatch a second IPA build. Install it over the first using the same SideStore signing identity, with the original app still installed. Verify the higher build number and confirm the counter still matches after relaunch in airplane mode.
+5. In airplane mode, tap **Send test notification**, grant permission and return to the Home Screen within ten seconds. Confirm delivery. Check both appearances, a large accessibility text size, VoiceOver order and labels, and safe areas.
+6. Record the CI run links, build numbers, iOS version, effective signing identity verification and device test outcomes in the [roadmap](ROADMAP.md). Keep account identifiers and signing credentials out of the report.
 
-## 4. Report readiness
-
-Open Codex at the repository root and use [the bootstrap prompt](CODEX_START.md). Send non-sensitive output of `git --version`, `code --version`, `swift --version` (or explain skipped), the repository URL or confirmation of creation, and whether SideStore opens and refreshes successfully. No need to install additional packages or generate code yet.
-
-## 5. Next: first build (not yet implemented)
-
-Choose compatible pinned stable Xcode/Swift/macOS runner, proposed iOS 17+ and bundle ID `com.arthurrodrigues.nummus` subject to signing. Create core package, smoke tests, minimal SwiftUI app with local test persistence, XcodeGen YAML and workflows. Run core checks, trigger macOS build manually, download IPA, sign/install using SideStore. Test airplane mode, persistence after relaunch and update, refresh, local notifications. Document real results before release. CI quota varies; consult https://docs.github.com/en/actions/concepts/billing-and-usage and https://docs.github.com/en/actions/reference/runners/github-hosted-runners. No paid service assumed.
+Tag `v0.0.1` after the release gates pass.

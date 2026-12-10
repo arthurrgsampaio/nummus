@@ -20,4 +20,4 @@ Work in small vertical slices. Before implementing, identify requirement IDs, in
 
 ## Current milestone
 
-Documentation baseline only; no application code, pipeline, build or device tests have been completed. Start with Sprint 0 in ROADMAP.md. Inspect tooling and available CI before pinning versions. First deliver the smallest native app with persistent synthetic counter, portable core smoke tests, XcodeGen, CI and an IPA packaging workflow; validate installation, offline launch, update/refresh and persistence before expanding scope. No need to install every tool or create every planned folder in advance. Keep README concise, ROADMAP honest and ADRs current.
+The Sprint 0 app, portable core tests, XcodeGen project specification and workflows are implemented locally. See ROADMAP.md for verified checks and blockers. Complete the first CI runs and IPA build, then validate SideStore installation, offline launch, refresh, update, persistence and local notifications before expanding scope. Keep README concise, ROADMAP honest and ADRs current.

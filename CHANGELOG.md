@@ -9,9 +9,12 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Architecture proposal, setup guide, roadmap, engineering conventions and coding-assistant context.
 - Unified visual design specification, semantic tokens, 58 individual mockups and six contact sheets in both themes, plus offline gallery.
 - Integrated documentation links, initial repository hygiene configuration, Codex bootstrap prompt and baseline review.
+- Branded native infrastructure screen with light and dark themes, a local SwiftData test counter and an opt-in test notification.
+- Portable NummusCore package with Swift Testing smoke tests and an iOS integration test for reopening the local store.
+- XcodeGen project specification, automated CI and a manual unsigned IPA workflow for SideStore.
 
 ### Clarified
 - Payroll reconciliation requires atomic actual ledger posting before a receipt changes account balances; milestone ordering now makes this dependency explicit.
 - Keep planned savings, actual fund contributions and remaining lifestyle budgets separate to avoid duplicate deductions.
 
-No app code, compiled IPA, or verified release yet.
+The first CI build, IPA and iPhone verification are pending.

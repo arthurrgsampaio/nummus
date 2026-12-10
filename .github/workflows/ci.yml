@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main, feat/sprint-0-infrastructure]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core tests and Swift formatting
+    runs-on: ubuntu-24.04
+    container: swift:6.4.3-noble
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Swift formatting
+        run: |
+          swift --version
+          swift-format --version
+          swift-format lint --strict --recursive App Data DesignSystem Features Services Tests Packages/NummusCore
+      - name: Test NummusCore
+        run: swift test --package-path Packages/NummusCore
+
+  ios:
+    name: iOS simulator tests
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Report Xcode and simulators
+        run: |
+          xcodebuild -version
+          xcrun swift --version
+          xcodebuild -showsdks
+          xcrun simctl list devices available
+      - name: Install XcodeGen
+        run: bash scripts/install-xcodegen.sh
+      - name: Generate the Xcode project
+        run: |
+          xcodegen --version
+          xcodegen generate --spec project.yml
+      - name: Test app persistence
+        run: |
+          xcodebuild test \
+            -project Nummus.xcodeproj \
+            -scheme Nummus \
+            -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+            -derivedDataPath build
