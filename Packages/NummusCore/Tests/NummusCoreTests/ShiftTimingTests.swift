@@ -4,6 +4,21 @@ import Testing
 @testable import NummusCore
 
 @Test
+func paidTimeSplitsAtPeriodBoundaryWithoutLosingAnOddBreakMinute() throws {
+    let boundary = Date(timeIntervalSince1970: 86_400)
+    let timing = try ShiftTiming(
+        start: boundary.addingTimeInterval(-2 * 3600), end: boundary.addingTimeInterval(6 * 3600),
+        unpaidBreakMinutes: 47)
+    let earlier = DateInterval(start: boundary.addingTimeInterval(-604_800), end: boundary)
+    let later = DateInterval(start: boundary, duration: 604_800)
+
+    #expect(timing.paidMinutes(in: earlier) == 109)
+    #expect(timing.paidMinutes(in: later) == 324)
+    #expect(timing.paidMinutes(in: earlier) + timing.paidMinutes(in: later) == timing.paidMinutes)
+    #expect(timing.paidMinutes(in: DateInterval(start: timing.end, duration: 3600)) == 0)
+}
+
+@Test
 func paidMinutesAndGrossUseTheUnpaidBreak() throws {
     let start = Date(timeIntervalSince1970: 0)
     let timing = try ShiftTiming(

@@ -88,7 +88,7 @@ The archive and restore actions ask for confirmation, then return to the employe
 
 ## Work calendar and shift entry
 
-The native calendar follows references 02, 05 and 06. It uses employer color indicators and accessible shift counts, with the selected day's shifts directly below. A shift appears on each date it touches. The native form uses two date-and-time pickers, a labeled break section with paid and unpaid overrides, duration, paid time, and an estimated gross amount when pay terms apply. Weekly scheduled and completed paid time appear separately for shifts starting that week. Estimated net and monthly monetary totals are pending their underlying rules. Overlap warnings use text, identify the affected employer and let the user correct the times or explicitly confirm the overlap.
+The native calendar follows references 02, 05 and 06. It uses employer color indicators and accessible shift counts, with the selected day's shifts directly below. A shift appears on each date it touches. The native form uses two date-and-time pickers, a labeled break section with paid and unpaid overrides, duration, paid time, and an estimated gross amount when pay terms apply. Weekly scheduled and completed paid time appear separately and include the portion of a shift inside the selected week. The weekly summary offers a confirmed copy to the next week. Employer break settings show the default unpaid preset until custom rules are saved. Estimated net and monthly monetary totals are pending their underlying rules. Overlap warnings use text, identify the affected employer and let the user correct the times or explicitly confirm the overlap.
 
 ## State and accessibility checklist
 

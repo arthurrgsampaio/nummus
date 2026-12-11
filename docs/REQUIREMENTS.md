@@ -10,13 +10,14 @@ Nummus connects work, pay, balances, expenses and future plans. Native iPhone ap
 
 ### EMP — Employers
 - EMP-01: create, edit and archive unlimited employers with name, color/icon, hourly rate, currency, optional additions (overtime, Sunday/holiday rates, commissions/bonuses), estimated deduction percentage and effective dates. Archive preserves history.
-- EMP-02: configurable duration thresholds, paid/unpaid break rules and per-shift overrides. No universal legal or employer rule assumed. Example fixture: 5h→15m, 6h→30m, 7h→45m, 8h+→60m unpaid; below 5h→0m. User configures actual rules.
+- EMP-02: configurable duration thresholds, paid/unpaid break rules and per-shift overrides. The owner's automatic preset is unpaid: 5h→15m, 6h→30m, 7h→45m, 8h+→60m, below 5h→0m. Custom employer rules replace the preset. Saved shift breaks retain their values.
 - EMP-03: payroll schedule weekly, every two weeks (anchor required), monthly or irregular/manual. Cutoff and payment separate; support weekday/day of month/last day/last weekday/business-day convention, next-period payment and explicit date overrides. Bank holiday adjustments manual until reliable holiday data is implemented. No fixed Ray-Ban or Golden Chest defaults.
 
 ### SHIFT — Shifts and calendar
 - SHIFT-01: employer, start date and time, and end date and time are the only required inputs; auto-calculate duration, break, paid minutes, gross and estimated net. Allow precise minute entry, shifts ending on later dates, and optional actual shift edits. Validate zero duration and invalid breaks.
 - SHIFT-02: scheduled, completed and cancelled states; planned shifts affect forecast, completed shifts affect actual worked-hour reports. Easy duplication of shift/week; cancelled shifts excluded from pay.
 - SHIFT-03: monthly/yearly history and employer filters; combined and per-employer paid hours, gross/net estimates, total duration. Unified calendar across all jobs; colors and labels per employer.
+- SHIFT-03 weekly view: assign paid time to each calendar week a shift overlaps. When the break's clock time is unavailable, prorate unpaid minutes across those weeks and preserve the total.
 - SHIFT-04: warn for two employers same day; detect true overlap (including overnight and previous/next day), duplicates and optional short travel gap. Do not silently drop overlapping records; explicit resolution/override with clear warning for historical corrections. No weekly hour-limit warnings.
 - Acceptance: 09:00–17:00 with 60m unpaid = 7h paid; 19:00–02:00 with 45m unpaid = 6h15 on ordinary day; detect overlap with 01:00 next day. Preserve historic employment terms. Use actual elapsed time with time zone and DST policy; ambiguous local times require resolution.
 

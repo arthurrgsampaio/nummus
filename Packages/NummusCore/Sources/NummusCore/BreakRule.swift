@@ -4,7 +4,7 @@ public struct BreakRule: Equatable, Sendable {
     public let isPaid: Bool
 
     public init?(minimumShiftMinutes: Int, breakMinutes: Int, isPaid: Bool) {
-        guard minimumShiftMinutes > 0, (1...minimumShiftMinutes).contains(breakMinutes) else {
+        guard minimumShiftMinutes > 0, (0...minimumShiftMinutes).contains(breakMinutes) else {
             return nil
         }
         self.minimumShiftMinutes = minimumShiftMinutes

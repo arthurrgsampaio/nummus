@@ -24,6 +24,20 @@ public struct ShiftTiming: Equatable, Sendable {
         durationMinutes - unpaidBreakMinutes
     }
 
+    public func paidMinutes(in period: DateInterval) -> Int {
+        guard touches(period) else { return 0 }
+        return paidMinutes(before: period.end) - paidMinutes(before: period.start)
+    }
+
+    private func paidMinutes(before boundary: Date) -> Int {
+        let clamped = min(max(boundary, start), end)
+        let elapsed = Int(clamped.timeIntervalSince(start) / 60)
+        // Difference of cumulative allocations gives each minute exactly one period.
+        let proportional = unpaidBreakMinutes.multipliedFullWidth(by: elapsed)
+        let allocatedBreak = durationMinutes.dividingFullWidth(proportional).quotient
+        return elapsed - allocatedBreak
+    }
+
     public func touches(_ day: DateInterval) -> Bool {
         start < day.end && day.start < end
     }
