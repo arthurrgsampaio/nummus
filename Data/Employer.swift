@@ -17,6 +17,20 @@ final class Employer {
         self.iconName = iconName
         terms = [initialTerms]
     }
+
+    var termsByNewestDate: [EmploymentTerms] {
+        terms.sorted { $0.effectiveDate > $1.effectiveDate }
+    }
+
+    func updateProfile(name: String, colorKey: String, iconName: String) {
+        self.name = name
+        self.colorKey = colorKey
+        self.iconName = iconName
+    }
+
+    func appendTerms(_ newTerms: EmploymentTerms) {
+        terms.append(newTerms)
+    }
 }
 
 @Model

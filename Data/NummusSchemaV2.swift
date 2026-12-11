@@ -7,13 +7,3 @@ enum NummusSchemaV2: VersionedSchema {
         [InfrastructureCounter.self, Employer.self, EmploymentTerms.self]
     }
 }
-
-enum NummusMigrationPlan: SchemaMigrationPlan {
-    static var schemas: [any VersionedSchema.Type] {
-        [NummusSchemaV1.self, NummusSchemaV2.self]
-    }
-
-    static var stages: [MigrationStage] {
-        [.lightweight(fromVersion: NummusSchemaV1.self, toVersion: NummusSchemaV2.self)]
-    }
-}

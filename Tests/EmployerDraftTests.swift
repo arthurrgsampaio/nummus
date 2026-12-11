@@ -21,7 +21,6 @@ func savesEmployerWithExactInitialTermsAndReopensStore() throws {
         var draft = EmployerDraft()
         draft.name = "  Example employer  "
         draft.hourlyRate = "14,155"
-        draft.currency = .eur
         draft.effectiveDate = date
         draft.color = .blue
         draft.icon = .building
@@ -49,7 +48,7 @@ func savesEmployerWithExactInitialTermsAndReopensStore() throws {
 @MainActor
 @Test
 func rejectsInvalidEmployerInputWithoutWritingRecords() throws {
-    let schema = Schema(versionedSchema: NummusSchemaV2.self)
+    let schema = Schema(versionedSchema: NummusSchemaV3.self)
     let configuration = ModelConfiguration(
         schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try ModelContainer(for: schema, configurations: [configuration])
@@ -68,11 +67,6 @@ func rejectsInvalidEmployerInputWithoutWritingRecords() throws {
             try draft.save(in: context, locale: locale, calendar: calendar)
         }
     }
-    draft.hourlyRate = "14.15"
-    #expect(throws: EmployerDraftError.missingCurrency) {
-        try draft.save(in: context, locale: locale, calendar: calendar)
-    }
-
     let employers = try context.fetch(FetchDescriptor<Employer>())
     let terms = try context.fetch(FetchDescriptor<EmploymentTerms>())
     #expect(employers.isEmpty)

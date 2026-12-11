@@ -7,20 +7,19 @@ import Testing
 
 @MainActor
 @Test
-func reportingCurrencyPersistsAndCanBeCleared() throws {
+func reportingCurrencyDefaultsToEuroAndPreservesSavedChoices() throws {
     let suiteName = "NummusTests." + UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: suiteName))
     defer { defaults.removePersistentDomain(forName: suiteName) }
 
     let key = SettingsView.reportingCurrencyKey
-    let preference = AppStorage<Currency?>(key, store: defaults)
-    #expect(preference.wrappedValue == nil)
+    let preference = AppStorage(wrappedValue: Currency.eur, key, store: defaults)
+    #expect(preference.wrappedValue == .eur)
 
-    preference.wrappedValue = .eur
-    #expect(defaults.string(forKey: key) == "EUR")
-    let reopenedPreference = AppStorage<Currency?>(key, store: defaults)
-    #expect(reopenedPreference.wrappedValue == .eur)
-
-    reopenedPreference.wrappedValue = nil
-    #expect(AppStorage<Currency?>(key, store: defaults).wrappedValue == nil)
+    let oldPreference = AppStorage<Currency?>(key, store: defaults)
+    oldPreference.wrappedValue = .gbp
+    let reopened = AppStorage(wrappedValue: Currency.eur, key, store: defaults)
+    #expect(reopened.wrappedValue == .gbp)
+    reopened.wrappedValue = .usd
+    #expect(defaults.string(forKey: key) == "USD")
 }

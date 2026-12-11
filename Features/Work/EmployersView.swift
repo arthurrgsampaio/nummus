@@ -1,10 +1,13 @@
+import NummusCore
 import SwiftData
 import SwiftUI
 
 struct EmployersView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
     @Query(sort: \Employer.name) private var employers: [Employer]
+    @Query private var archives: [EmployerArchive]
     @State private var showsNewEmployer = false
 
     var body: some View {
@@ -20,8 +23,23 @@ struct EmployersView: View {
                         .controlSize(.large)
                 }
             } else {
-                List(employers) { employer in
-                    employerRow(employer)
+                List {
+                    Section("Active employers") {
+                        if activeEmployers.isEmpty {
+                            Text("No active employers")
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(activeEmployers) { employer in
+                            employerLink(employer)
+                        }
+                    }
+                    if !archivedEmployers.isEmpty {
+                        Section("Archived employers") {
+                            ForEach(archivedEmployers) { employer in
+                                employerLink(employer)
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -38,8 +56,30 @@ struct EmployersView: View {
         }
         .sheet(isPresented: $showsNewEmployer) {
             NavigationStack {
-                NewEmployerView()
+                EmployerForm(mode: .create(reportingCurrency))
             }
+        }
+    }
+
+    private var archivedIDs: Set<UUID> {
+        Set(archives.map(\.employerID))
+    }
+
+    private var activeEmployers: [Employer] {
+        let ids = archivedIDs
+        return employers.filter { !ids.contains($0.id) }
+    }
+
+    private var archivedEmployers: [Employer] {
+        let ids = archivedIDs
+        return employers.filter { ids.contains($0.id) }
+    }
+
+    private func employerLink(_ employer: Employer) -> some View {
+        NavigationLink {
+            EmployerDetailView(employer: employer)
+        } label: {
+            employerRow(employer)
         }
     }
 
@@ -51,7 +91,8 @@ struct EmployersView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(employer.name)
                     .font(.headline)
-                if let terms = employer.terms.first {
+                if let terms = employer.termsByNewestDate.first(where: { $0.effectiveDate <= .now })
+                {
                     let rate = terms.hourlyRate.formatted(
                         .number.locale(locale).precision(.significantDigits(1...38)))
                     Text("\(terms.currencyCode) \(rate) per hour")

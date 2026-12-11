@@ -1,0 +1,22 @@
+import SwiftData
+
+enum NummusSchemaV3: VersionedSchema {
+    static var versionIdentifier: Schema.Version { Schema.Version(3, 0, 0) }
+
+    static var models: [any PersistentModel.Type] {
+        [InfrastructureCounter.self, Employer.self, EmploymentTerms.self, EmployerArchive.self]
+    }
+}
+
+enum NummusMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] {
+        [NummusSchemaV1.self, NummusSchemaV2.self, NummusSchemaV3.self]
+    }
+
+    static var stages: [MigrationStage] {
+        [
+            .lightweight(fromVersion: NummusSchemaV1.self, toVersion: NummusSchemaV2.self),
+            .lightweight(fromVersion: NummusSchemaV2.self, toVersion: NummusSchemaV3.self),
+        ]
+    }
+}

@@ -13,7 +13,7 @@ final class NummusStore {
     }
 
     static func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: NummusSchemaV2.self)
+        let schema = Schema(versionedSchema: NummusSchemaV3.self)
         let configuration: ModelConfiguration
         if let storeURL {
             configuration = ModelConfiguration(

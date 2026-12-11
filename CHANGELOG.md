@@ -11,10 +11,15 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - A reporting currency preference saved locally in Settings.
 - A versioned SwiftData baseline with a compatibility test for the existing counter store.
 - Employer registration from Work with calendar color, icon, hourly rate, currency, and effective date. Employers and their initial pay terms are saved locally.
+- Edit employer details, add effective-dated pay terms, and archive or restore employers with their history.
+- Default the reporting currency to EUR and suggest that preference when creating an employer.
 
 ### Changed
 - Move the infrastructure counter and test notification to Settings > Diagnostics.
 - Show Home and the tab bar immediately. Open the counter store when Diagnostics is opened.
+
+### Fixed
+- Render calendar color swatches in their assigned colors and mark the selection independently.
 
 ## [0.0.1] - 2026-12-11
 
