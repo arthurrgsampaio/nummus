@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 
 struct EmployersView: View {
+    @Environment(\.calendar) private var calendar
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
@@ -10,6 +11,7 @@ struct EmployersView: View {
     @Query private var archives: [EmployerArchive]
     @State private var showsNewEmployer = false
     @State private var selectedEmployerID: UUID?
+    @State private var ratesAsOf: Date = .now
 
     var body: some View {
         Group {
@@ -45,6 +47,7 @@ struct EmployersView: View {
             }
         }
         .navigationTitle("Employers")
+        .onAppear { ratesAsOf = .now }
         .navigationDestination(item: $selectedEmployerID) { id in
             if let employer = employers.first(where: { $0.id == id }) {
                 EmployerDetailView(employer: employer, isArchived: archivedIDs.contains(id))
@@ -96,22 +99,33 @@ struct EmployersView: View {
         let theme = NummusTheme(colorScheme: colorScheme)
         let color = EmployerColor(rawValue: employer.colorKey) ?? .forest
 
-        return Label {
+        return HStack(spacing: 12) {
+            Image(systemName: employer.iconName)
+                .foregroundStyle(color.color(using: theme))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(employer.name)
                     .font(.headline)
-                if let terms = employer.termsByNewestDate.first(where: { $0.effectiveDate <= .now })
-                {
-                    let rate = terms.hourlyRate.formatted(
-                        .number.locale(locale).precision(.significantDigits(1...38)))
-                    Text("\(terms.currencyCode) \(rate) per hour")
-                        .font(.subheadline)
-                        .foregroundStyle(theme.secondaryText)
+                if let terms = employer.termsEffective(at: ratesAsOf) {
+                    Text("\(rateText(terms)) per hour")
+                        .font(.subheadline).foregroundStyle(theme.secondaryText)
+                } else if let terms = employer.nextTerms(after: ratesAsOf) {
+                    let startFormat = Date.FormatStyle(
+                        date: .abbreviated, time: .omitted, locale: locale, calendar: calendar,
+                        timeZone: TimeZone(identifier: terms.timeZoneIdentifier)
+                            ?? calendar.timeZone)
+                    Text(
+                        "\(rateText(terms)) per hour from \(terms.effectiveDate.formatted(startFormat))"
+                    )
+                    .font(.subheadline).foregroundStyle(theme.secondaryText)
                 }
             }
-        } icon: {
-            Image(systemName: employer.iconName)
-                .foregroundStyle(color.color(using: theme))
         }
+    }
+
+    private func rateText(_ terms: EmploymentTerms) -> String {
+        let amount = terms.hourlyRate.formatted(
+            .number.locale(locale).precision(.significantDigits(1...38)))
+        return "\(terms.currencyCode) \(amount)"
     }
 }

@@ -65,6 +65,7 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add full start and end dates, employer-specific paid and unpaid break rules, shift overrides, and a weekly view of scheduled and completed paid time.
 - [ ] Verify multi-day dates, automatic breaks and their overrides on iPhone.
 - [x] Split weekly hours at week boundaries, add the owner's default unpaid breaks, and copy a week's shifts to the following week as a single save.
+- [x] Show duration and deducted unpaid breaks alongside weekly paid time. Add week navigation and per-employer editing of the default break thresholds.
 - [ ] Verify week boundaries, default breaks and week copy on iPhone.
 - [ ] Add deduction settings, separate planned and actual time entry, and monthly totals after the overnight allocation convention is confirmed.
 

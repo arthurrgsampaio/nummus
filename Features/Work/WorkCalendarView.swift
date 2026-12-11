@@ -152,13 +152,22 @@ struct WorkCalendarView: View {
                 && WeekCopy.canCopy($0, activeEmployerIDs: activeIDs)
         }
         return Section {
-            LabeledContent("Scheduled paid time", value: paidTime(.scheduled, in: week))
-            LabeledContent("Completed paid time", value: paidTime(.completed, in: week))
+            weeklyHours(
+                .scheduled, in: week, duration: "Scheduled duration",
+                paidTime: "Scheduled paid time")
+            weeklyHours(
+                .completed, in: week, duration: "Completed duration",
+                paidTime: "Completed paid time")
             if canCopy {
                 Button("Copy to next week") { confirmsWeekCopy = true }
             }
         } header: {
-            Text("Week of \(week.start.formatted(.dateTime.day().month(.abbreviated)))")
+            HStack {
+                Text("Week of \(week.start.formatted(.dateTime.day().month(.abbreviated)))")
+                Spacer()
+                periodButton(.weekOfYear, -1, title: "Previous week", icon: "chevron.left")
+                periodButton(.weekOfYear, 1, title: "Next week", icon: "chevron.right")
+            }
         } footer: {
             Text(
                 "Unpaid breaks in shifts spanning weeks are split in proportion to the time in each week."
@@ -166,11 +175,34 @@ struct WorkCalendarView: View {
         }
     }
 
-    private func paidTime(_ status: ShiftStatus, in week: DateInterval) -> String {
-        let minutes = visibleShifts.filter { $0.status == status }
-            .compactMap { $0.timing?.paidMinutes(in: week) }
-            .reduce(0, +)
-        return minutesText(minutes)
+    private func weeklyHours(
+        _ status: ShiftStatus, in week: DateInterval, duration: LocalizedStringKey,
+        paidTime: LocalizedStringKey
+    ) -> some View {
+        let timings = visibleShifts.filter { $0.status == status }.compactMap(\.timing)
+        let total = timings.reduce(0) { $0 + $1.durationMinutes(in: week) }
+        let paid = timings.reduce(0) { $0 + $1.paidMinutes(in: week) }
+        let unpaid = total - paid
+
+        return Group {
+            LabeledContent {
+                Text(minutesText(total))
+            } label: {
+                Text(duration)
+            }
+            LabeledContent {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(minutesText(paid))
+                    if unpaid > 0 {
+                        Text("\(minutesText(unpaid)) unpaid break")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } label: {
+                Text(paidTime)
+            }
+        }
     }
 
     private var showsCopyError: Binding<Bool> {
@@ -217,8 +249,8 @@ struct WorkCalendarView: View {
                 Text(first, format: .dateTime.month(.wide).year())
                     .font(.headline)
                 Spacer()
-                monthButton(-1, title: "Previous month", icon: "chevron.left")
-                monthButton(1, title: "Next month", icon: "chevron.right")
+                periodButton(.month, -1, title: "Previous month", icon: "chevron.left")
+                periodButton(.month, 1, title: "Next month", icon: "chevron.right")
             }
             LazyVGrid(columns: columns, spacing: 0) {
                 ForEach(0..<7, id: \.self) { column in
@@ -278,9 +310,11 @@ struct WorkCalendarView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    private func monthButton(_ offset: Int, title: LocalizedStringKey, icon: String) -> some View {
+    private func periodButton(
+        _ component: Calendar.Component, _ offset: Int, title: LocalizedStringKey, icon: String
+    ) -> some View {
         Button {
-            if let date = calendar.date(byAdding: .month, value: offset, to: selectedDay) {
+            if let date = calendar.date(byAdding: component, value: offset, to: selectedDay) {
                 selectedDay = date
             }
         } label: {

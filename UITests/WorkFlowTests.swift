@@ -62,24 +62,24 @@ final class WorkFlowTests: XCTestCase {
     @MainActor
     private func addAndOpenBreakRule(in app: XCUIApplication) {
         app.buttons["Break rules"].tap()
-        app.buttons["Add break rule"].tap()
+        app.buttons["default-break-360"].tap()
         let threshold = app.textFields["break-rule-threshold"]
         XCTAssertTrue(threshold.waitForExistence(timeout: 5))
-        threshold.tap()
-        threshold.typeText("360")
+        XCTAssertEqual(threshold.value as? String, "360")
         let length = app.textFields["break-rule-length"]
+        XCTAssertEqual(length.value as? String, "30")
         length.tap()
-        length.typeText("30")
+        length.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "35")
         app.navigationBars.buttons["Save"].tap()
 
-        let rule = app.descendants(matching: .any).matching(identifier: "break-rule-row").firstMatch
+        let rule = app.descendants(matching: .any).matching(identifier: "break-rule-360").firstMatch
         guard rule.waitForExistence(timeout: 5) else {
             XCTFail("Expected saved break rule. \(app.debugDescription)")
             return
         }
         rule.tap()
         XCTAssertTrue(app.navigationBars["Edit break rule"].waitForExistence(timeout: 5))
-        XCTAssertEqual(length.value as? String, "30")
+        XCTAssertEqual(length.value as? String, "35")
         app.navigationBars.buttons["Cancel"].tap()
         app.navigationBars["Break rules"].buttons.firstMatch.tap()
     }
