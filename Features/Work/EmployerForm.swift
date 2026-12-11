@@ -117,7 +117,7 @@ struct EmployerForm: View {
     }
 
     private var termsFields: some View {
-        Section("Pay terms") {
+        Section {
             TextField("Hourly rate", text: $draft.hourlyRate)
                 .keyboardType(.decimalPad)
             Picker("Currency", selection: $draft.currency) {
@@ -138,6 +138,8 @@ struct EmployerForm: View {
                     .accessibilityLabel("Estimated deduction percentage")
                     .keyboardType(.decimalPad)
             }
+        } header: {
+            Text("Pay terms")
         } footer: {
             Text("Enter a percentage to preview estimated net pay for shifts using these terms.")
         }
