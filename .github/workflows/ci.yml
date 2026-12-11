@@ -58,4 +58,5 @@ jobs:
             -project Nummus.xcodeproj \
             -scheme Nummus \
             -destination 'platform=iOS Simulator,name=iPhone 17,OS=26.5' \
+            -parallel-testing-enabled NO \
             -derivedDataPath build

@@ -29,7 +29,10 @@ final class WorkFlowTests: XCTestCase {
 
         let employer = app.descendants(matching: .any).matching(identifier: "employer-row")
             .firstMatch
-        XCTAssertTrue(employer.waitForExistence(timeout: 5))
+        guard employer.waitForExistence(timeout: 5) else {
+            XCTFail("Expected saved employer. \(app.debugDescription)")
+            return
+        }
         employer.tap()
 
         app.buttons["Archive employer"].tap()
@@ -38,7 +41,10 @@ final class WorkFlowTests: XCTestCase {
         archive.tap()
 
         let archivedSection = app.staticTexts["Archived employers"]
-        XCTAssertTrue(archivedSection.waitForExistence(timeout: 5))
+        guard archivedSection.waitForExistence(timeout: 5) else {
+            XCTFail("Expected archived section. \(app.debugDescription)")
+            return
+        }
         employer.tap()
         app.buttons["Restore employer"].tap()
         let restore = app.alerts.buttons["Restore"]

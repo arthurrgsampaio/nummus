@@ -13,11 +13,11 @@ struct RootTabView: View {
                 Label("Home", systemImage: "house")
             }
 
-            NavigationStack {
-                LocalStorageView {
+            LocalStorageView {
+                NavigationStack {
                     WorkCalendarView()
+                        .navigationTitle("Work")
                 }
-                .navigationTitle("Work")
             }
             .tabItem {
                 Label("Work", systemImage: "calendar")

@@ -9,6 +9,7 @@ struct EmployersView: View {
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
     @State private var showsNewEmployer = false
+    @State private var selectedEmployerID: UUID?
 
     var body: some View {
         Group {
@@ -44,7 +45,7 @@ struct EmployersView: View {
             }
         }
         .navigationTitle("Employers")
-        .navigationDestination(for: UUID.self) { id in
+        .navigationDestination(item: $selectedEmployerID) { id in
             if let employer = employers.first(where: { $0.id == id }) {
                 EmployerDetailView(employer: employer, isArchived: archivedIDs.contains(id))
             }
@@ -82,9 +83,12 @@ struct EmployersView: View {
     }
 
     private func employerLink(_ employer: Employer) -> some View {
-        NavigationLink(value: employer.id) {
+        Button {
+            selectedEmployerID = employer.id
+        } label: {
             employerRow(employer)
         }
+        .foregroundStyle(.primary)
         .accessibilityIdentifier("employer-row")
     }
 
