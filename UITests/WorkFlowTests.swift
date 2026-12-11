@@ -11,7 +11,10 @@ final class WorkFlowTests: XCTestCase {
 
         app.tabBars.buttons["Work"].tap()
         let employerButton = app.navigationBars.buttons["Employers"]
-        XCTAssertTrue(employerButton.waitForExistence(timeout: 10))
+        guard employerButton.waitForExistence(timeout: 10) else {
+            XCTFail("Expected Work toolbar. \(app.debugDescription)")
+            return
+        }
         employerButton.tap()
         let addEmployer = app.buttons["Add employer"]
         XCTAssertTrue(addEmployer.waitForExistence(timeout: 5))

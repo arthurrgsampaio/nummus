@@ -2,31 +2,43 @@ import SwiftUI
 
 struct RootTabView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @State private var selectedTab: Tab = .home
     @Binding var appearance: AppAppearance
 
     var body: some View {
-        TabView {
+        TabView(selection: $selectedTab) {
             NavigationStack {
                 HomeView(appearance: $appearance)
             }
             .tabItem {
                 Label("Home", systemImage: "house")
             }
+            .tag(Tab.home)
 
-            LocalStorageView {
-                NavigationStack {
-                    WorkCalendarView()
-                        .navigationTitle("Work")
+            ZStack {
+                LocalStorageView {
+                    NavigationStack {
+                        WorkCalendarView()
+                            .navigationTitle("Work")
+                    }
                 }
             }
             .tabItem {
                 Label("Work", systemImage: "calendar")
             }
+            .tag(Tab.work)
             emptyTab("Money", emptyTitle: "No accounts yet", systemImage: "wallet.bifold")
+                .tag(Tab.money)
             emptyTab("Budget", emptyTitle: "No budget yet", systemImage: "chart.pie")
+                .tag(Tab.budget)
             emptyTab("Funds", emptyTitle: "No funds yet", systemImage: "banknote")
+                .tag(Tab.funds)
         }
         .tint(NummusTheme(colorScheme: colorScheme).accent)
+    }
+
+    private enum Tab: Hashable {
+        case home, work, money, budget, funds
     }
 
     private func emptyTab(
