@@ -82,7 +82,7 @@ The first Foundation slice uses a native tab bar and starts Home in its empty st
 
 ## Employer registration
 
-Work starts with the employer list from reference 03. The native form follows reference 04 with name, color, icon, hourly rate, currency, and an effective date. Payroll frequency, cutoffs, deductions and breaks will get controls in their own slices. Employer rows show the saved rate and currency.
+Work starts with the employer list from reference 03. The native form follows reference 04 with name, color, icon, hourly rate, currency, and an effective date. Payroll frequency, cutoffs, deductions and breaks will get controls in their own slices. Employer rows open a detail screen with profile editing, dated pay history, and archive and restore actions. The form shows labeled, individually colored swatches with a visible and accessible selection. The list shows the rate and currency effective today, or just the employer name before the first term takes effect.
 
 ## State and accessibility checklist
 

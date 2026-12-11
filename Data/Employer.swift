@@ -8,6 +8,7 @@ final class Employer {
     private(set) var name: String
     private(set) var colorKey: String
     private(set) var iconName: String
+    private(set) var archivedAt: Date?
     @Relationship(deleteRule: .cascade) private(set) var terms: [EmploymentTerms]
 
     init(name: String, colorKey: String, iconName: String, initialTerms: EmploymentTerms) {
@@ -16,6 +17,24 @@ final class Employer {
         self.colorKey = colorKey
         self.iconName = iconName
         terms = [initialTerms]
+    }
+
+    var termsByNewestDate: [EmploymentTerms] {
+        terms.sorted { $0.effectiveDate > $1.effectiveDate }
+    }
+
+    func updateProfile(name: String, colorKey: String, iconName: String) {
+        self.name = name
+        self.colorKey = colorKey
+        self.iconName = iconName
+    }
+
+    func appendTerms(_ newTerms: EmploymentTerms) {
+        terms.append(newTerms)
+    }
+
+    func setArchived(_ archived: Bool, at date: Date = .now) {
+        archivedAt = archived ? archivedAt ?? date : nil
     }
 }
 

@@ -29,7 +29,7 @@ enum AppAppearance: String, CaseIterable {
 struct SettingsView: View {
     static let reportingCurrencyKey = "reportingCurrency"
 
-    @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency?
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
     @Binding var appearance: AppAppearance
 
     var body: some View {
@@ -44,9 +44,8 @@ struct SettingsView: View {
                 .pickerStyle(.navigationLink)
 
                 Picker("Reporting currency", selection: $reportingCurrency) {
-                    Text("Not set").tag(nil as Currency?)
                     ForEach(Currency.allCases, id: \.self) { currency in
-                        Text(currencyLabel(currency)).tag(Optional(currency))
+                        Text(currencyLabel(currency)).tag(currency)
                     }
                 }
                 .pickerStyle(.navigationLink)
