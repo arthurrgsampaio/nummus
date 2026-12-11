@@ -15,7 +15,7 @@ final class InfrastructureCounter {
     }
 
     static func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
-        let schema = Schema([InfrastructureCounter.self])
+        let schema = Schema(versionedSchema: NummusSchemaV1.self)
         let configuration: ModelConfiguration
         if let storeURL {
             configuration = ModelConfiguration(

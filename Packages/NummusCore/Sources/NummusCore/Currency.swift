@@ -1,4 +1,4 @@
-public enum Currency: String, CaseIterable, Sendable {
+public enum Currency: String, CaseIterable, Hashable, Sendable {
     case brl = "BRL"
     case eur = "EUR"
     case gbp = "GBP"

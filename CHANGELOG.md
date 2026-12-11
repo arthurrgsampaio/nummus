@@ -8,6 +8,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Native Home, Work, Money, Budget, and Funds tabs with truthful empty states.
 - Settings accessible from Home with a persistent System, Light, or Dark appearance preference.
 - Portable currency and money types with exact minor-unit conversion and checked arithmetic.
+- A reporting currency preference saved locally in Settings.
+- A versioned SwiftData baseline with a compatibility test for the existing counter store.
 
 ### Changed
 - Move the infrastructure counter and test notification to Settings > Diagnostics.

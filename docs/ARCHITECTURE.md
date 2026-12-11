@@ -61,7 +61,7 @@ Dates: store absolute instants for shift start/end and separate local calendar d
 
 The initial `NummusCore.Money` value stores signed `Int64` minor units and an ISO 4217 currency. The first supported set is BRL, EUR, GBP, JPY, KWD and USD. Decimal conversion rejects excess fractional precision and overflow. Addition and subtraction require matching currencies. Payroll and FX rounding policies belong at their respective use-case boundaries.
 
-Open the synthetic SwiftData store from Diagnostics, using the existing schema and store location. Home and the tabs render independently of that store. When a screen needs persisted records, load its content within its existing navigation and keep loading, empty and error states distinct.
+Open the synthetic SwiftData store from Diagnostics. The versioned baseline preserves the existing counter entity and store location, and the compatibility test opens a store created with the earlier schema declaration. Add a migration stage when the persistent model first changes. Settings stores the user's optional reporting currency locally and leaves it unset until chosen. Home and the tabs render independently of that store. When a screen needs persisted records, load its content within its existing navigation and keep loading, empty and error states distinct.
 
 ## Offline and safety
 
