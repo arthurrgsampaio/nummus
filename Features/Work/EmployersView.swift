@@ -43,6 +43,12 @@ struct EmployersView: View {
                 }
             }
         }
+        .navigationTitle("Employers")
+        .navigationDestination(for: UUID.self) { id in
+            if let employer = employers.first(where: { $0.id == id }) {
+                EmployerDetailView(employer: employer, isArchived: archivedIDs.contains(id))
+            }
+        }
         .toolbar {
             if !employers.isEmpty {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -76,9 +82,7 @@ struct EmployersView: View {
     }
 
     private func employerLink(_ employer: Employer) -> some View {
-        NavigationLink {
-            EmployerDetailView(employer: employer)
-        } label: {
+        NavigationLink(value: employer.id) {
             employerRow(employer)
         }
     }

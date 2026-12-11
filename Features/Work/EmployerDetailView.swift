@@ -3,23 +3,23 @@ import SwiftUI
 
 struct EmployerDetailView: View {
     @Environment(\.calendar) private var calendar
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
-    @Query private var archives: [EmployerArchive]
     @State private var showsEditProfile = false
     @State private var showsNewTerms = false
     @State private var showsSaveError = false
+    @State private var confirmsArchiveChange = false
 
     let employer: Employer
-
-    init(employer: Employer) {
-        self.employer = employer
-        _archives = Query(filter: EmployerArchive.matching(employer.id))
-    }
+    let isArchived: Bool
 
     var body: some View {
         List {
             Section("Employer") {
+                if isArchived {
+                    Label("Archived", systemImage: "archivebox")
+                }
                 Button("Edit employer") { showsEditProfile = true }
             }
 
@@ -31,11 +31,23 @@ struct EmployerDetailView: View {
             }
 
             Section {
-                Button(archives.isEmpty ? "Archive employer" : "Restore employer") {
-                    toggleArchive()
+                Button(archiveAction) {
+                    confirmsArchiveChange = true
                 }
             } footer: {
                 Text("Archived employers keep their pay history.")
+            }
+        }
+        .alert(archiveAction, isPresented: $confirmsArchiveChange) {
+            Button("Cancel", role: .cancel) {}
+            Button(isArchived ? "Restore" : "Archive", action: toggleArchive)
+        } message: {
+            if isArchived {
+                Text("This employer will be available for new shifts again.")
+            } else {
+                Text(
+                    "This employer will move to Archived employers. Its pay terms and shifts will stay available."
+                )
             }
         }
         .navigationTitle(employer.name)
@@ -54,6 +66,10 @@ struct EmployerDetailView: View {
         } message: {
             Text("Nummus could not save the archive status. Try again.")
         }
+    }
+
+    private var archiveAction: LocalizedStringKey {
+        isArchived ? "Restore employer" : "Archive employer"
     }
 
     private func termRow(_ terms: EmploymentTerms) -> some View {
@@ -76,7 +92,8 @@ struct EmployerDetailView: View {
     private func toggleArchive() {
         do {
             try EmployerArchive.setArchived(
-                archives.isEmpty, employerID: employer.id, in: modelContext)
+                !isArchived, employerID: employer.id, in: modelContext)
+            dismiss()
         } catch {
             showsSaveError = true
         }

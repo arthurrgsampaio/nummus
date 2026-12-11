@@ -1,0 +1,50 @@
+import XCTest
+
+final class WorkFlowTests: XCTestCase {
+    @MainActor
+    func testArchivesAndRestoresEmployerFromWork() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--ui-testing-in-memory", "-AppleLanguages", "(en)", "-AppleLocale", "en_IE",
+        ]
+        app.launch()
+
+        app.tabBars.buttons["Work"].tap()
+        let employerButton = app.navigationBars.buttons["Employers"]
+        XCTAssertTrue(employerButton.waitForExistence(timeout: 10))
+        employerButton.tap()
+        let addEmployer = app.buttons["Add employer"]
+        XCTAssertTrue(addEmployer.waitForExistence(timeout: 5))
+        addEmployer.tap()
+
+        let name = app.textFields["Employer name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Sample Employer")
+        let hourlyRate = app.textFields["Hourly rate"]
+        if !hourlyRate.isHittable { app.swipeUp() }
+        hourlyRate.tap()
+        hourlyRate.typeText("15")
+        app.navigationBars.buttons["Save"].tap()
+
+        let employer = app.buttons.containing(.staticText, identifier: "Sample Employer").firstMatch
+        XCTAssertTrue(employer.waitForExistence(timeout: 5))
+        employer.tap()
+
+        app.buttons["Archive employer"].tap()
+        let archive = app.alerts.buttons["Archive"]
+        XCTAssertTrue(archive.waitForExistence(timeout: 5))
+        archive.tap()
+
+        let archivedSection = app.staticTexts["Archived employers"]
+        XCTAssertTrue(archivedSection.waitForExistence(timeout: 5))
+        employer.tap()
+        app.buttons["Restore employer"].tap()
+        let restore = app.alerts.buttons["Restore"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        restore.tap()
+
+        XCTAssertTrue(app.navigationBars["Employers"].waitForExistence(timeout: 5))
+        XCTAssertFalse(archivedSection.exists)
+    }
+}

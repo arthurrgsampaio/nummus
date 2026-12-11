@@ -15,9 +15,9 @@ struct RootTabView: View {
 
             NavigationStack {
                 LocalStorageView {
-                    EmployersView()
+                    WorkCalendarView()
                 }
-                .navigationTitle("Employers")
+                .navigationTitle("Work")
             }
             .tabItem {
                 Label("Work", systemImage: "calendar")

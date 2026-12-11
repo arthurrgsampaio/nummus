@@ -82,7 +82,13 @@ The first Foundation slice uses a native tab bar and starts Home in its empty st
 
 ## Employer registration
 
-Work starts with the employer list from reference 03. The native form follows reference 04 with name, color, icon, hourly rate, currency, and an effective date. Payroll frequency, cutoffs, deductions and breaks will get controls in their own slices. Employer rows open a detail screen with profile editing, dated pay history, and archive and restore actions. The form shows labeled, individually colored swatches with a visible and accessible selection. The list shows the rate and currency effective today, or just the employer name before the first term takes effect.
+Work opens on the calendar. Its Employers destination follows reference 03. The native form follows reference 04 with name, color, icon, hourly rate, currency, and an effective date. Payroll frequency, cutoffs, deductions and breaks will get controls in their own slices. Employer rows open a detail screen with profile editing, dated pay history, and archive and restore actions. The form shows labeled, individually colored swatches with a visible and accessible selection. The list shows the rate and currency effective today, or just the employer name before the first term takes effect.
+
+The archive and restore actions ask for confirmation, then return to the employer list. Archived employers have a visible status in their detail view.
+
+## Work calendar and shift entry
+
+The native calendar follows references 02, 05 and 06. It uses employer color indicators and accessible shift counts, with the selected day's shifts directly below. An overnight shift appears on both dates it touches. The form shows duration, manual unpaid break, paid time and an estimated gross amount when pay terms apply. Automatic breaks, estimated net and monthly monetary totals are pending their underlying rules. Overlap warnings use text, identify the affected employer and let the user correct the times or explicitly confirm the overlap.
 
 ## State and accessibility checklist
 

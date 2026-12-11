@@ -1,0 +1,273 @@
+import SwiftData
+import SwiftUI
+
+struct WorkCalendarView: View {
+    @Environment(\.calendar) private var calendar
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
+    @Query(sort: \Employer.name) private var employers: [Employer]
+    @Query private var archives: [EmployerArchive]
+    @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
+    @State private var selectedDay: Date = .now
+    @State private var employerFilter: UUID?
+    @State private var editor: Editor?
+
+    var body: some View {
+        List {
+            Section {
+                monthCalendar
+            }
+            if employers.count > 1 {
+                Picker("Employer", selection: $employerFilter) {
+                    Text("All employers").tag(UUID?.none)
+                    ForEach(employers) { employer in
+                        Text(employer.name).tag(Optional(employer.id))
+                    }
+                }
+            }
+            Section {
+                if dayShifts.isEmpty {
+                    Text("No shifts for this day")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(dayShifts) { shift in
+                    Button {
+                        openEditor(for: shift)
+                    } label: {
+                        shiftRow(shift)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Edit shift")
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        if activeEmployers.contains(where: { $0.id == shift.employerID }) {
+                            Button {
+                                openEditor(for: shift, duplicate: true)
+                            } label: {
+                                Label("Duplicate", systemImage: "plus.square.on.square")
+                            }
+                        }
+                    }
+                }
+            } header: {
+                Text(selectedDay, format: .dateTime.weekday(.wide).day().month(.wide))
+            }
+            Section {
+                if activeEmployers.isEmpty {
+                    NavigationLink("Manage employers") { EmployersView() }
+                } else {
+                    Button(action: addShift) {
+                        Label("Add shift", systemImage: "plus")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .listRowBackground(Color.clear)
+                }
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    EmployersView()
+                } label: {
+                    Label("Employers", systemImage: "briefcase")
+                }
+            }
+        }
+        .sheet(item: $editor) { editor in
+            NavigationStack {
+                ShiftForm(
+                    draft: editor.draft, calendar: editor.calendar,
+                    employers: activeEmployers
+                        + employers.filter {
+                            $0.id == editor.editing?.employerID
+                                && !activeEmployerIDs.contains($0.id)
+                        },
+                    otherShifts: shifts, editing: editor.editing
+                ) { date in
+                    selectedDay = date
+                    employerFilter = nil
+                }
+            }
+        }
+    }
+
+    private var activeEmployerIDs: Set<UUID> {
+        Set(employers.map(\.id)).subtracting(archives.map(\.employerID))
+    }
+
+    private var activeEmployers: [Employer] {
+        let ids = activeEmployerIDs
+        return employers.filter { ids.contains($0.id) }
+    }
+
+    private var dayShifts: [ShiftRecord] {
+        shifts(on: selectedDay, in: visibleShifts)
+    }
+
+    private var visibleShifts: [ShiftRecord] {
+        shifts.filter { employerFilter == nil || $0.employerID == employerFilter }
+    }
+
+    private var monthCalendar: some View {
+        let month = calendar.dateInterval(of: .month, for: selectedDay)
+        let first = month?.start ?? selectedDay
+        let dayCount = calendar.range(of: .day, in: .month, for: first)?.count ?? 0
+        let weekdayOffset =
+            (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+        let monthShifts = visibleShifts.filter { shift in
+            guard let month else { return false }
+            return shift.timing?.touches(month) == true
+        }
+
+        return VStack(spacing: 8) {
+            HStack {
+                Text(first, format: .dateTime.month(.wide).year())
+                    .font(.headline)
+                Spacer()
+                monthButton(-1, title: "Previous month", icon: "chevron.left")
+                monthButton(1, title: "Next month", icon: "chevron.right")
+            }
+            LazyVGrid(columns: columns, spacing: 0) {
+                ForEach(0..<7, id: \.self) { column in
+                    Text(
+                        calendar.veryShortStandaloneWeekdaySymbols[
+                            (column + calendar.firstWeekday - 1) % 7
+                        ]
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                }
+                ForEach(0..<(dayCount + weekdayOffset), id: \.self) { index in
+                    if index < weekdayOffset {
+                        Color.clear.frame(height: 44).accessibilityHidden(true)
+                    } else if let date = calendar.date(
+                        byAdding: .day, value: index - weekdayOffset, to: first)
+                    {
+                        dayButton(date, shifts: shifts(on: date, in: monthShifts))
+                    }
+                }
+            }
+        }
+        .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+    }
+
+    private func dayButton(_ date: Date, shifts: [ShiftRecord]) -> some View {
+        let selected = calendar.isDate(date, inSameDayAs: selectedDay)
+        let theme = NummusTheme(colorScheme: colorScheme)
+        let ids = Set(shifts.map(\.employerID))
+        let dots = employers.filter { ids.contains($0.id) }
+
+        return Button {
+            selectedDay = date
+        } label: {
+            VStack(spacing: 2) {
+                Text(calendar.component(.day, from: date), format: .number)
+                    .font(.subheadline)
+                HStack(spacing: 2) {
+                    ForEach(dots.prefix(3)) { employer in
+                        Circle().fill(employerColor(employer)).frame(width: 4, height: 4)
+                    }
+                }
+                .frame(height: 4)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background {
+                if selected {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(theme.accent, lineWidth: 1)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).day().month(.wide)))
+        .accessibilityValue(Text("\(shifts.count) shifts"))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func monthButton(_ offset: Int, title: LocalizedStringKey, icon: String) -> some View {
+        Button {
+            if let date = calendar.date(byAdding: .month, value: offset, to: selectedDay) {
+                selectedDay = date
+            }
+        } label: {
+            Image(systemName: icon)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(title))
+    }
+
+    private func shifts(on date: Date, in records: [ShiftRecord]) -> [ShiftRecord] {
+        guard let day = calendar.dateInterval(of: .day, for: date) else { return [] }
+        return records.filter { $0.timing?.touches(day) == true }
+    }
+
+    private func shiftRow(_ shift: ShiftRecord) -> some View {
+        let employer = employers.first { $0.id == shift.employerID }
+        let shiftCalendar = localCalendar(for: shift)
+        let style = Date.FormatStyle(
+            date: .omitted, time: .shortened, locale: locale, calendar: shiftCalendar,
+            timeZone: shiftCalendar.timeZone)
+
+        return VStack(alignment: .leading, spacing: 4) {
+            Text(employer?.name ?? String(localized: "Employer"))
+                .font(.headline)
+                .foregroundStyle(employerColor(employer))
+            Text("\(shift.start.formatted(style)) – \(shift.end.formatted(style))")
+            if !shiftCalendar.isDate(shift.start, inSameDayAs: shift.end) {
+                Label("Ends next day", systemImage: "moon")
+            }
+            HStack {
+                Text(shift.status.title)
+                Spacer()
+                if shift.status != .cancelled, let timing = shift.timing {
+                    Text("\(minutesText(timing.paidMinutes)) paid")
+                }
+            }
+            .foregroundStyle(.secondary)
+            if let gross = shift.estimatedGross, let code = shift.currencyCode {
+                Text("Estimated gross \(gross.formatted(.currency(code: code)))")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func employerColor(_ employer: Employer?) -> Color {
+        let option = employer.flatMap { EmployerColor(rawValue: $0.colorKey) } ?? .forest
+        return option.color(using: NummusTheme(colorScheme: colorScheme))
+    }
+
+    private func localCalendar(for shift: ShiftRecord) -> Calendar {
+        var local = calendar
+        local.timeZone = TimeZone(identifier: shift.timeZoneIdentifier) ?? calendar.timeZone
+        return local
+    }
+
+    private func addShift() {
+        let employer = activeEmployers.first { $0.id == employerFilter } ?? activeEmployers.first
+        guard let employer else { return }
+        editor = Editor(
+            draft: ShiftDraft(employerID: employer.id, day: selectedDay, calendar: calendar),
+            calendar: calendar, editing: nil)
+    }
+
+    private func openEditor(for shift: ShiftRecord, duplicate: Bool = false) {
+        let local = localCalendar(for: shift)
+        let duplicateDay = duplicate ? local.date(byAdding: .day, value: 1, to: shift.start) : nil
+        editor = Editor(
+            draft: ShiftDraft(shift: shift, calendar: local, duplicateOn: duplicateDay),
+            calendar: local, editing: duplicate ? nil : shift)
+    }
+
+    private struct Editor: Identifiable {
+        let id = UUID()
+        let draft: ShiftDraft
+        let calendar: Calendar
+        let editing: ShiftRecord?
+    }
+}

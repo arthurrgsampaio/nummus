@@ -13,13 +13,19 @@ final class NummusStore {
     }
 
     static func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: NummusSchemaV3.self)
+        let schema = Schema(versionedSchema: NummusSchemaV4.self)
         let configuration: ModelConfiguration
         if let storeURL {
             configuration = ModelConfiguration(
                 schema: schema, url: storeURL, cloudKitDatabase: .none)
         } else {
-            configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
+            #if DEBUG
+                let inMemory = ProcessInfo.processInfo.arguments.contains("--ui-testing-in-memory")
+            #else
+                let inMemory = false
+            #endif
+            configuration = ModelConfiguration(
+                schema: schema, isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
         }
         return try ModelContainer(
             for: schema, migrationPlan: NummusMigrationPlan.self, configurations: [configuration])
