@@ -47,10 +47,12 @@ jobs:
           version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")"
           build_number="$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")"
           executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$plist")"
+          icon_name="$(/usr/libexec/PlistBuddy -c 'Print CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$plist")"
 
           [[ "$bundle_id" == 'com.arthurrodrigues.nummus' ]]
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           [[ "$build_number" == "$GITHUB_RUN_NUMBER" ]]
+          [[ "$icon_name" == 'AppIcon' ]]
           [[ "$(xcrun lipo -archs "$app/$executable")" == 'arm64' ]]
           printf 'Packaging %s %s (%s)\n' "$bundle_id" "$version" "$build_number"
 
