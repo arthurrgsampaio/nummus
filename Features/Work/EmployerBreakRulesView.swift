@@ -115,19 +115,21 @@ private struct BreakRuleForm: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Minimum shift (minutes)") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Minimum shift (minutes)").font(.subheadline)
+                        .accessibilityHidden(true)
                     TextField("Minutes", text: $minimum)
                         .accessibilityLabel("Minimum shift in minutes")
                         .accessibilityIdentifier("break-rule-threshold")
                         .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
                 }
-                LabeledContent("Break length (minutes)") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Break length (minutes)").font(.subheadline)
+                        .accessibilityHidden(true)
                     TextField("Minutes", text: $minutes)
                         .accessibilityLabel("Break length in minutes")
                         .accessibilityIdentifier("break-rule-length")
                         .keyboardType(.numberPad)
-                        .multilineTextAlignment(.trailing)
                 }
                 Toggle("Paid break", isOn: $paid)
             } footer: {

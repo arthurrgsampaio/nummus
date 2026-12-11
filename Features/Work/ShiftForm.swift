@@ -49,11 +49,12 @@ struct ShiftForm: View {
                     Text("Paid").tag(ShiftBreakMode.paid)
                 }
                 if draft.breakMode != .automatic {
-                    LabeledContent("Break length (minutes)") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Break length (minutes)").font(.subheadline)
+                            .accessibilityHidden(true)
                         TextField("Optional", text: $draft.breakText)
                             .accessibilityLabel("Break length in minutes")
                             .keyboardType(.numberPad)
-                            .multilineTextAlignment(.trailing)
                     }
                 }
             }
