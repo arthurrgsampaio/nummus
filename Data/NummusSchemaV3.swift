@@ -10,13 +10,14 @@ enum NummusSchemaV3: VersionedSchema {
 
 enum NummusMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
-        [NummusSchemaV1.self, NummusSchemaV2.self, NummusSchemaV3.self]
+        [NummusSchemaV1.self, NummusSchemaV2.self, NummusSchemaV3.self, NummusSchemaV4.self]
     }
 
     static var stages: [MigrationStage] {
         [
             .lightweight(fromVersion: NummusSchemaV1.self, toVersion: NummusSchemaV2.self),
             .lightweight(fromVersion: NummusSchemaV2.self, toVersion: NummusSchemaV3.self),
+            .lightweight(fromVersion: NummusSchemaV3.self, toVersion: NummusSchemaV4.self),
         ]
     }
 }

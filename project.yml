@@ -42,6 +42,16 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.arthurrodrigues.nummus.tests
     dependencies:
       - target: Nummus
+  NummusUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.arthurrodrigues.nummus.uitests
+    dependencies:
+      - target: Nummus
 schemes:
   Nummus:
     build:
@@ -50,3 +60,4 @@ schemes:
     test:
       targets:
         - NummusTests
+        - NummusUITests

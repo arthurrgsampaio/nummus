@@ -53,7 +53,16 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add a lightweight migration for employers and terms, retaining the existing counter.
 - [x] The owner confirmed that an employer created in [build 4](https://github.com/arthurrgsampaio/nummus/actions/runs/48881569953) remained after closing and reopening the app.
 - [x] Implement EUR defaults, individual color swatches, profile editing, dated pay history, and archive and restore.
-- [ ] Verify migration from build 4 and exercise the employer lifecycle on iPhone. The next Work slice covers shift entry. Breaks and payroll rules have dedicated scope.
+- [x] The owner confirmed the currency, colors and editing worked in build 5. Tapping Archive employer appeared to do nothing.
+- [ ] Verify archive and restore on iPhone after adding confirmation and navigation back to the updated employer list.
+
+### Work calendar and shift entry (SHIFT-01–04)
+
+- [x] Browse a monthly calendar across employers and filter by employer.
+- [x] Save, edit, duplicate or cancel individual shifts, including explicit overnight ends and manual unpaid breaks.
+- [x] Show paid time and an estimated gross amount based on saved pay terms. Check overlaps across employers and dates. Require confirmation for an overlap and reject exact duplicates.
+- [ ] Verify the shift and employer lifecycle on iPhone, including updating in place from build 5.
+- [ ] Add employer break rules, deduction settings, planned versus actual time entry, week duplication and monthly totals after the overnight allocation convention is confirmed.
 
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
 
