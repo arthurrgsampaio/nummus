@@ -27,7 +27,8 @@ final class WorkFlowTests: XCTestCase {
         hourlyRate.typeText("15")
         app.navigationBars.buttons["Save"].tap()
 
-        let employer = app.buttons.containing(.staticText, identifier: "Sample Employer").firstMatch
+        let employer = app.descendants(matching: .any).matching(identifier: "employer-row")
+            .firstMatch
         XCTAssertTrue(employer.waitForExistence(timeout: 5))
         employer.tap()
 

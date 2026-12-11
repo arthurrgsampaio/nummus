@@ -85,6 +85,7 @@ struct EmployersView: View {
         NavigationLink(value: employer.id) {
             employerRow(employer)
         }
+        .accessibilityIdentifier("employer-row")
     }
 
     private func employerRow(_ employer: Employer) -> some View {

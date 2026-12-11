@@ -167,7 +167,7 @@ struct ShiftForm: View {
         } catch ShiftDraftError.archivedEmployer {
             error = "Choose an active employer to save this shift."
         } catch {
-            error = "Your changes are still here. Try saving again."
+            self.error = "Your changes are still here. Try saving again."
         }
     }
 }

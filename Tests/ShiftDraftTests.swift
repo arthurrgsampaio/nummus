@@ -25,7 +25,8 @@ func workStoreUpgradesFromBuildFiveAndKeepsArchivedEmployersAndShiftHistory() th
         let context = ModelContext(oldContainer)
         var employerDraft = EmployerDraft()
         employerDraft.hourlyRate = "15"
-        employerDraft.effectiveDate = day
+        employerDraft.effectiveDate = try #require(
+            calendar.date(byAdding: .day, value: -1, to: day))
         employerDraft.name = "Night"
         try employerDraft.save(in: context, locale: Locale(identifier: "en_IE"), calendar: calendar)
         employerDraft.name = "Day"
@@ -75,6 +76,11 @@ func workStoreUpgradesFromBuildFiveAndKeepsArchivedEmployersAndShiftHistory() th
         let shifts = try context.fetch(FetchDescriptor<ShiftRecord>())
         let savedNight = try #require(shifts.first { $0.employerID == nightID })
         let savedDay = try #require(shifts.first { $0.employerID == dayID })
+        nightEmployer.appendTerms(
+            EmploymentTerms(
+                hourlyRate: 20, currency: .gbp, effectiveDate: day,
+                timeZoneIdentifier: calendar.timeZone.identifier))
+        try context.save()
         early.status = .cancelled
         try early.save(employer: dayEmployer, editing: savedDay, calendar: calendar, in: context)
         overnight.status = .completed
@@ -95,6 +101,8 @@ func workStoreUpgradesFromBuildFiveAndKeepsArchivedEmployersAndShiftHistory() th
     #expect(completed.timing?.paidMinutes == 270)
     #expect(completed.estimatedGross == Decimal(675) / 10)
     #expect(completed.currencyCode == "EUR")
+    let duplicate = try #require(shifts.first { $0.status == .scheduled })
+    #expect(duplicate.currencyCode == "GBP")
     #expect(shifts.first { $0.status == .cancelled }?.estimatedGross == nil)
     #expect(try context.fetch(FetchDescriptor<EmployerArchive>()).map(\.employerID) == [nightID])
 }
