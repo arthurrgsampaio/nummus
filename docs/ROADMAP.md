@@ -30,7 +30,7 @@ Local checks have passed for Swift formatting and workflow syntax. The Windows r
 
 On 2026-12-10, the [Sprint 0 PR](https://github.com/arthurrgsampaio/nummus/pull/1) merged into `main`. Its [CI run](https://github.com/arthurrgsampaio/nummus/actions/runs/48601529094) passed two Linux core tests and one SwiftData persistence test on the iPhone 17 simulator (iOS 26.5, Xcode 26.6, Apple Swift 6.3.3, XcodeGen 2.49.0). The merged commit `da0f2ae` had the same file tree as the tested revision. The [IPA workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48602807128) produced `Nummus.ipa` version `0.0.1`, build `1`. The downloaded archive passed integrity checks and contained an iPhoneOS arm64 app with `com.arthurrodrigues.nummus` and minimum iOS 17.0.
 
-On 2026-12-11, the owner reported that build 1 installed and the counter worked on an iPhone 17 running iOS 27 after following the Sideloadly setup. The owner reported the missing Home Screen icon. Offline relaunch, signing refresh, in-place update and notification delivery are pending.
+On 2026-12-11, the owner reported that build 1 installed and the counter worked on an iPhone 17 running iOS 27 using iLoader directly over USB from Windows. The phone uses 5G without access to a Wi-Fi network. The owner reported the missing Home Screen icon. Offline relaunch, signing refresh, in-place update and notification delivery are pending.
 
 ## Backlog after v1.0
 

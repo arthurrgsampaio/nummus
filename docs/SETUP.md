@@ -56,6 +56,12 @@ The artifact contains `Nummus.ipa` with `Payload/Nummus.app`. The local signing 
 
 ## 4. Set up local signing on iPhone
 
+### iLoader over USB
+
+Connect the iPhone to Windows over USB, select the device in [iLoader](https://github.com/nab138/iloader#how-to-use), and import the Nummus IPA using a free Apple Account. The phone can use mobile data for this USB workflow. For an in-place update or re-signing test, import the IPA over the existing installation using the same account and bundle identifier. Verify that the counter survives. Build 1 was installed through this route.
+
+### Sideloadly alternative
+
 For Sideloadly on Windows, install the Apple components linked by the [official installer](https://sideloadly.io/), connect the phone over USB and enable Wi-Fi syncing in iTunes. Import the IPA in Sideloadly, enable automatic refresh and sign with a free Apple Account. The background process can attempt refresh when the phone is reachable over Wi-Fi or USB. Use the same signing account and bundle identifier for updates. See the [Sideloadly guide](https://sideloadly.io/faq.html).
 
 ### SideStore alternative
@@ -66,7 +72,7 @@ Follow the current [SideStore prerequisites](https://docs.sidestore.io/docs/inst
 
 1. Import the IPA into your chosen signing tool and install it. Open Nummus and verify that the counter starts at zero on first install. Increment twice and record the value.
 2. With Wi-Fi and cellular data off, close and reopen Nummus. Verify the saved value, increment again and reopen to verify that offline writes persist.
-3. Reconnect the phone and verify a successful refresh in your signing tool. Reopen Nummus to check the counter.
+3. Reconnect the phone and renew the signature using the same build and signing identity. With iLoader, test importing the same IPA over USB. Reopen Nummus to check the counter.
 4. Dispatch a second IPA build. Install it over the first using the same signing identity and bundle identifier, with the original app still installed. Verify the higher build number and confirm the counter still matches after relaunch in airplane mode.
 5. In airplane mode, tap **Send test notification**, grant permission and return to the Home Screen within ten seconds. Confirm delivery. Check the Home Screen icon, both app appearances, a large accessibility text size, VoiceOver order and labels, and safe areas.
 6. Record the CI run links, build numbers, iOS version, effective signing identity verification and device test outcomes in the [roadmap](ROADMAP.md). Keep account identifiers and signing credentials out of the report.
