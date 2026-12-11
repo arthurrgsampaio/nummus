@@ -69,7 +69,10 @@ Local store with explicit error handling, migration plan and versioned backup. N
 
 Schema V4 adds ShiftRecord with an employer ID, absolute start/end times, entry time zone, unpaid minutes, status and the applied hourly rate and currency snapshot. An edit within the same employer and local work day preserves the saved pay snapshot. Moving employers or work days uses terms in effect for the new start. Calendar display can show overnight shifts on both touched days. Gross estimates stay in their original currency and never post to a ledger.
 
+Schema V5 adds employer break rules and paid-break snapshots in separate tables. Existing unpaid minutes stay on each shift, and changes to a rule only affect shifts that use automatic breaks when saved. Start and end are stored as instants with the original entry time zone. The weekly schedule groups each shift by its start once and shows scheduled and completed paid time separately. It does not allocate hours to payroll periods.
+
 ## Build and release
+
 
 The Sprint 0 CI workflow defines portable package tests and formatting checks on Linux and an app persistence test on the iOS simulator. A manual macOS workflow generates an arm64 iPhoneOS app with XcodeGen and xcodebuild, disables signing and packages `Payload/Nummus.app` as an IPA for SideStore. Workflows pin toolchain selection and action commits and log actual versions. The first runs are pending. CI uses no developer credentials or certificates. SideStore may alter signing and bundle metadata. Verify install, refresh, update, persistence and notifications on a device. Verify Face ID and a backup and recovery path before using real data.
 

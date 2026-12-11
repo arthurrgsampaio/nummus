@@ -21,6 +21,7 @@ struct EmployerDetailView: View {
                     Label("Archived", systemImage: "archivebox")
                 }
                 Button("Edit employer") { showsEditProfile = true }
+                NavigationLink("Break rules") { EmployerBreakRulesView(employerID: employer.id) }
             }
 
             Section("Pay terms") {

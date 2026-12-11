@@ -4,63 +4,59 @@ import SwiftData
 
 struct ShiftDraft {
     var employerID: UUID
-    var day: Date
-    var startTime: Date
-    var endTime: Date
-    var endsNextDay: Bool
-    var breakText: String
+    var start: Date
+    var end: Date
+    var breakMode: ShiftBreakMode = .automatic
+    var breakText = ""
     var status: ShiftStatus
 
     init(employerID: UUID, day: Date, calendar: Calendar) {
         self.employerID = employerID
-        self.day = day
-        startTime = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
-        endTime = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: day) ?? day
-        endsNextDay = false
-        breakText = ""
+        start = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
+        end = calendar.date(bySettingHour: 17, minute: 0, second: 0, of: day) ?? day
         status = .scheduled
     }
 
-    init(shift: ShiftRecord, calendar: Calendar, duplicateOn day: Date?) {
+    init(shift: ShiftRecord, calendar: Calendar, duplicate: Bool, paidBreakMinutes: Int = 0) {
         employerID = shift.employerID
-        self.day = day ?? shift.start
-        startTime = shift.start
-        endTime = shift.end
-        endsNextDay = !calendar.isDate(shift.start, inSameDayAs: shift.end)
-        breakText = shift.unpaidBreakMinutes == 0 ? "" : String(shift.unpaidBreakMinutes)
-        status = day == nil ? shift.status : .scheduled
+        let dayOffset = duplicate ? 1 : 0
+        start = calendar.date(byAdding: .day, value: dayOffset, to: shift.start) ?? shift.start
+        end = calendar.date(byAdding: .day, value: dayOffset, to: shift.end) ?? shift.end
+        breakMode = paidBreakMinutes > 0 ? .paid : .unpaid
+        let minutes = paidBreakMinutes > 0 ? paidBreakMinutes : shift.unpaidBreakMinutes
+        breakText = minutes == 0 ? "" : String(minutes)
+        status = duplicate ? .scheduled : shift.status
     }
 
-    func timing(in calendar: Calendar) throws -> ShiftTiming {
-        let start = try localTime(startTime, on: day, calendar: calendar)
-        guard let endDay = calendar.date(byAdding: .day, value: endsNextDay ? 1 : 0, to: day)
-        else { throw ShiftDraftError.invalidLocalTime }
-        let end = try localTime(endTime, on: endDay, calendar: calendar)
-        let input = breakText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let minutes = input.isEmpty ? 0 : Int(input) else {
-            throw ShiftTimingError.invalidBreak
+    func resolve(in calendar: Calendar, rules: [BreakRule]) throws -> ShiftTimeSummary {
+        let start = calendar.dateInterval(of: .minute, for: start)?.start ?? start
+        let end = calendar.dateInterval(of: .minute, for: end)?.start ?? end
+        let period = try ShiftTiming(start: start, end: end, unpaidBreakMinutes: 0)
+        let rule = BreakRule.applicable(to: period.durationMinutes, among: rules)
+        let minutes: Int
+        if breakMode == .automatic {
+            minutes = rule?.breakMinutes ?? 0
+        } else {
+            let input = breakText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard let entered = input.isEmpty ? 0 : Int(input),
+                (0...period.durationMinutes).contains(entered)
+            else { throw ShiftTimingError.invalidBreak }
+            minutes = entered
         }
-        return try ShiftTiming(start: start, end: end, unpaidBreakMinutes: minutes)
+        let isPaid = breakMode == .automatic ? rule?.isPaid == true : breakMode == .paid
+        let timing = try ShiftTiming(
+            start: start, end: end, unpaidBreakMinutes: isPaid ? 0 : minutes)
+        return ShiftTimeSummary(timing: timing, paidBreakMinutes: isPaid ? minutes : 0)
     }
 
-    private func localTime(_ time: Date, on day: Date, calendar: Calendar) throws -> Date {
-        let clock = calendar.dateComponents([.hour, .minute], from: time)
-        // Strict matching rejects nonexistent clock times at the spring DST transition.
-        guard
-            let date = calendar.nextDate(
-                after: calendar.startOfDay(for: day).addingTimeInterval(-1),
-                matching: clock, matchingPolicy: .strict, repeatedTimePolicy: .first),
-            calendar.isDate(day, inSameDayAs: date)
-        else { throw ShiftDraftError.invalidLocalTime }
-        return date
-    }
-
+    @discardableResult
     @MainActor
     func save(
         employer: Employer, editing shift: ShiftRecord?, calendar: Calendar,
-        allowOverlap: Bool = false, in context: ModelContext
-    ) throws {
-        let timing = try timing(in: calendar)
+        rules: [BreakRule] = [], allowOverlap: Bool = false, in context: ModelContext
+    ) throws -> Date {
+        let summary = try resolve(in: calendar, rules: rules)
+        let timing = summary.timing
         if employer.id != shift?.employerID,
             try context.fetch(FetchDescriptor(predicate: EmployerArchive.matching(employer.id)))
                 .first != nil
@@ -72,23 +68,27 @@ struct ShiftDraft {
         }
 
         let terms = employer.termsByNewestDate.first { $0.effectiveDate <= timing.start }
-        if let shift {
-            shift.update(
-                employerID: employer.id, timing: timing, status: status, calendar: calendar,
-                terms: terms)
-        } else {
-            context.insert(
-                ShiftRecord(
+        do {
+            let record: ShiftRecord
+            if let shift {
+                shift.update(
+                    employerID: employer.id, timing: timing, status: status, calendar: calendar,
+                    terms: terms)
+                record = shift
+            } else {
+                record = ShiftRecord(
                     employerID: employer.id, timing: timing,
                     timeZoneIdentifier: calendar.timeZone.identifier,
-                    status: status, terms: terms))
-        }
-        do {
+                    status: status, terms: terms)
+                context.insert(record)
+            }
+            try ShiftPaidBreak.apply(minutes: summary.paidBreakMinutes, to: record.id, in: context)
             try context.save()
         } catch {
             context.rollback()
             throw ShiftDraftError.saveFailed
         }
+        return timing.start
     }
 
     @MainActor
@@ -115,9 +115,17 @@ struct ShiftDraft {
 }
 
 enum ShiftDraftError: Error, Equatable {
-    case invalidLocalTime
     case archivedEmployer
     case duplicate
     case overlap([UUID])
     case saveFailed
+}
+
+enum ShiftBreakMode: CaseIterable {
+    case automatic, unpaid, paid
+}
+
+struct ShiftTimeSummary {
+    let timing: ShiftTiming
+    let paidBreakMinutes: Int
 }

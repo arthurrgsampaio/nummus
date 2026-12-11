@@ -62,7 +62,9 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Save, edit, duplicate or cancel individual shifts, including explicit overnight ends and manual unpaid breaks.
 - [x] Show paid time and an estimated gross amount based on saved pay terms. Check overlaps across employers and dates. Require confirmation for an overlap and reject exact duplicates.
 - [ ] Verify the shift and employer lifecycle on iPhone, including updating in place from build 5.
-- [ ] Add employer break rules, deduction settings, planned versus actual time entry, week duplication and monthly totals after the overnight allocation convention is confirmed.
+- [x] Add full start and end dates, employer-specific paid and unpaid break rules, shift overrides, and a weekly view of scheduled and completed paid time.
+- [ ] Verify multi-day dates, automatic breaks and their overrides on iPhone.
+- [ ] Add deduction settings, separate planned and actual time entry, week duplication and monthly totals after the overnight allocation convention is confirmed.
 
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
 

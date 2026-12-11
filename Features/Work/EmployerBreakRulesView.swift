@@ -1,0 +1,192 @@
+import NummusCore
+import SwiftData
+import SwiftUI
+
+struct EmployerBreakRulesView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query private var rules: [EmployerBreakRule]
+    @State private var editor: Editor?
+    @State private var ruleToRemove: EmployerBreakRule?
+    @State private var showsSaveError = false
+
+    let employerID: UUID
+
+    init(employerID: UUID) {
+        self.employerID = employerID
+        _rules = Query(
+            filter: EmployerBreakRule.matching(employerID),
+            sort: \EmployerBreakRule.minimumShiftMinutes)
+    }
+
+    var body: some View {
+        List {
+            Section {
+                if rules.isEmpty {
+                    Text("No automatic breaks")
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(rules) { rule in
+                    Button {
+                        editor = Editor(rule: rule)
+                    } label: {
+                        LabeledContent {
+                            Text(
+                                rule.isPaid
+                                    ? "\(minutesText(rule.breakMinutes)) paid"
+                                    : "\(minutesText(rule.breakMinutes)) unpaid")
+                        } label: {
+                            Text("From \(minutesText(rule.minimumShiftMinutes))")
+                        }
+                    }
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("break-rule-row")
+                    .swipeActions(allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            ruleToRemove = rule
+                        } label: {
+                            Label("Remove", systemImage: "trash")
+                        }
+                    }
+                }
+                Button("Add break rule") {
+                    editor = Editor(rule: nil)
+                }
+            } footer: {
+                Text(
+                    "Automatic breaks use the highest threshold the shift meets. Changes apply when using the rule on a shift. Saved breaks keep their original values."
+                )
+            }
+        }
+        .navigationTitle("Break rules")
+        .sheet(item: $editor) { editor in
+            NavigationStack {
+                BreakRuleForm(employerID: employerID, editing: editor.rule)
+            }
+        }
+        .alert("Remove break rule?", isPresented: confirmsRemoval, presenting: ruleToRemove) {
+            rule in
+            Button("Cancel", role: .cancel) {}
+            Button("Remove", role: .destructive) {
+                modelContext.delete(rule)
+                do {
+                    try modelContext.save()
+                } catch {
+                    modelContext.rollback()
+                    showsSaveError = true
+                }
+            }
+        } message: { _ in
+            Text("Previously saved shifts keep their breaks.")
+        }
+        .alert("Could not remove break rule", isPresented: $showsSaveError) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    private var confirmsRemoval: Binding<Bool> {
+        Binding(get: { ruleToRemove != nil }, set: { if !$0 { ruleToRemove = nil } })
+    }
+
+    private struct Editor: Identifiable {
+        let id = UUID()
+        let rule: EmployerBreakRule?
+    }
+}
+
+private struct BreakRuleForm: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @State private var minimum: String
+    @State private var minutes: String
+    @State private var paid: Bool
+    @State private var message: LocalizedStringKey?
+
+    let employerID: UUID
+    let editing: EmployerBreakRule?
+
+    init(employerID: UUID, editing: EmployerBreakRule?) {
+        self.employerID = employerID
+        self.editing = editing
+        _minimum = State(initialValue: editing.map { String($0.minimumShiftMinutes) } ?? "")
+        _minutes = State(initialValue: editing.map { String($0.breakMinutes) } ?? "")
+        _paid = State(initialValue: editing?.isPaid ?? false)
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Minimum shift (minutes)").font(.subheadline)
+                        .accessibilityHidden(true)
+                    TextField("Minutes", text: $minimum)
+                        .accessibilityLabel("Minimum shift in minutes")
+                        .accessibilityIdentifier("break-rule-threshold")
+                        .keyboardType(.numberPad)
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Break length (minutes)").font(.subheadline)
+                        .accessibilityHidden(true)
+                    TextField("Minutes", text: $minutes)
+                        .accessibilityLabel("Break length in minutes")
+                        .accessibilityIdentifier("break-rule-length")
+                        .keyboardType(.numberPad)
+                }
+                Toggle("Paid break", isOn: $paid)
+            } footer: {
+                Text("For example, enter 360 for a 6-hour threshold.")
+            }
+        }
+        .navigationTitle(editing == nil ? "New break rule" : "Edit break rule")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save", action: save).bold()
+            }
+        }
+        .alert("Could not save break rule", isPresented: hasMessage) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            if let message { Text(message) }
+        }
+    }
+
+    private var hasMessage: Binding<Bool> {
+        Binding(get: { message != nil }, set: { if !$0 { message = nil } })
+    }
+
+    private func save() {
+        guard let minimum = Int(minimum), let minutes = Int(minutes),
+            let rule = BreakRule(minimumShiftMinutes: minimum, breakMinutes: minutes, isPaid: paid)
+        else {
+            message = "Enter positive whole minutes. The break must fit within the minimum shift."
+            return
+        }
+
+        do {
+            let descriptor = FetchDescriptor(predicate: EmployerBreakRule.matching(employerID))
+            let existing = try modelContext.fetch(descriptor)
+            guard
+                !existing.contains(where: {
+                    $0.minimumShiftMinutes == minimum
+                        && $0.persistentModelID != editing?.persistentModelID
+                })
+            else {
+                message = "A rule already uses this minimum shift length."
+                return
+            }
+            if let editing {
+                editing.update(rule)
+            } else {
+                modelContext.insert(EmployerBreakRule(employerID: employerID, rule: rule))
+            }
+            try modelContext.save()
+            dismiss()
+        } catch {
+            modelContext.rollback()
+            message = "Your changes are still here. Try saving again."
+        }
+    }
+}

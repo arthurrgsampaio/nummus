@@ -37,6 +37,7 @@ final class WorkFlowTests: XCTestCase {
             return
         }
         employer.tap()
+        addAndOpenBreakRule(in: app)
 
         app.buttons["Archive employer"].tap()
         let archive = app.alerts.buttons["Archive"]
@@ -56,5 +57,30 @@ final class WorkFlowTests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Employers"].waitForExistence(timeout: 5))
         XCTAssertFalse(archivedSection.exists)
+    }
+
+    @MainActor
+    private func addAndOpenBreakRule(in app: XCUIApplication) {
+        app.buttons["Break rules"].tap()
+        app.buttons["Add break rule"].tap()
+        let threshold = app.textFields["break-rule-threshold"]
+        XCTAssertTrue(threshold.waitForExistence(timeout: 5))
+        threshold.tap()
+        threshold.typeText("360")
+        let length = app.textFields["break-rule-length"]
+        length.tap()
+        length.typeText("30")
+        app.navigationBars.buttons["Save"].tap()
+
+        let rule = app.descendants(matching: .any).matching(identifier: "break-rule-row").firstMatch
+        guard rule.waitForExistence(timeout: 5) else {
+            XCTFail("Expected saved break rule. \(app.debugDescription)")
+            return
+        }
+        rule.tap()
+        XCTAssertTrue(app.navigationBars["Edit break rule"].waitForExistence(timeout: 5))
+        XCTAssertEqual(length.value as? String, "30")
+        app.navigationBars.buttons["Cancel"].tap()
+        app.navigationBars["Break rules"].buttons.firstMatch.tap()
     }
 }

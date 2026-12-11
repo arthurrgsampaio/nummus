@@ -46,11 +46,11 @@ func workStoreUpgradesFromBuildFiveAndKeepsArchivedEmployersAndShiftHistory() th
         #expect(try context.fetch(FetchDescriptor<EmployerArchive>()).map(\.employerID) == [dayID])
 
         var overnight = ShiftDraft(employerID: nightID, day: day, calendar: calendar)
-        overnight.startTime = try #require(
+        overnight.start = try #require(
             calendar.date(bySettingHour: 22, minute: 0, second: 0, of: day))
-        overnight.endTime = try #require(
-            calendar.date(bySettingHour: 3, minute: 0, second: 0, of: day))
-        overnight.endsNextDay = true
+        overnight.end = try #require(
+            calendar.date(bySettingHour: 3, minute: 0, second: 0, of: nextDay))
+        overnight.breakMode = .unpaid
         overnight.breakText = "30"
         try overnight.save(employer: nightEmployer, editing: nil, calendar: calendar, in: context)
         #expect(throws: ShiftDraftError.duplicate) {
@@ -60,7 +60,7 @@ func workStoreUpgradesFromBuildFiveAndKeepsArchivedEmployersAndShiftHistory() th
         }
 
         var early = ShiftDraft(employerID: dayID, day: nextDay, calendar: calendar)
-        early.startTime = try #require(
+        early.start = try #require(
             calendar.date(bySettingHour: 2, minute: 0, second: 0, of: nextDay))
         #expect(throws: ShiftDraftError.archivedEmployer) {
             try early.save(employer: dayEmployer, editing: nil, calendar: calendar, in: context)
@@ -86,7 +86,7 @@ func workStoreUpgradesFromBuildFiveAndKeepsArchivedEmployersAndShiftHistory() th
         overnight.status = .completed
         try overnight.save(
             employer: nightEmployer, editing: savedNight, calendar: calendar, in: context)
-        var duplicate = ShiftDraft(shift: savedNight, calendar: calendar, duplicateOn: nextDay)
+        var duplicate = ShiftDraft(shift: savedNight, calendar: calendar, duplicate: true)
         #expect(duplicate.status == .scheduled)
         duplicate.breakText = "15"
         try duplicate.save(employer: nightEmployer, editing: nil, calendar: calendar, in: context)
