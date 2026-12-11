@@ -6,9 +6,11 @@ struct ShiftForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query private var employerBreakRules: [EmployerBreakRule]
+    @Query private var deductions: [EstimatedDeduction]
     @State private var draft: ShiftDraft
     @State private var error: LocalizedStringKey?
     @State private var overlapNames: String?
+    @State private var confirmsDeletion = false
 
     let calendar: Calendar
     let employers: [Employer]
@@ -82,7 +84,14 @@ struct ShiftForm: View {
                     if draft.status != .cancelled {
                         LabeledContent("Paid time", value: minutesText(timing.paidMinutes))
                         if let estimate = estimate(for: timing) {
-                            LabeledContent("Estimated gross", value: estimate)
+                            LabeledContent(
+                                "Estimated gross",
+                                value: estimate.pay.gross.formatted(.currency(code: estimate.code)))
+                            if let net = estimate.pay.net {
+                                LabeledContent(
+                                    "Estimated net",
+                                    value: net.formatted(.currency(code: estimate.code)))
+                            }
                         }
                     }
                 }
@@ -91,6 +100,13 @@ struct ShiftForm: View {
                         Label(
                             "Two employers on the same day", systemImage: "exclamationmark.triangle"
                         )
+                    }
+                }
+            }
+            if editing != nil {
+                Section {
+                    Button("Delete shift", role: .destructive) {
+                        confirmsDeletion = true
                     }
                 }
             }
@@ -107,7 +123,7 @@ struct ShiftForm: View {
                 Button("Save") { save() }.bold()
             }
         }
-        .alert("Could not save shift", isPresented: hasError) {
+        .alert("Could not update shift", isPresented: hasError) {
             Button("OK", role: .cancel) {}
         } message: {
             if let error { Text(error) }
@@ -121,6 +137,14 @@ struct ShiftForm: View {
                     "This shift overlaps with \(overlapNames). Confirm only if both records are correct."
                 )
             }
+        }
+        .alert("Delete this shift?", isPresented: $confirmsDeletion) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete shift", role: .destructive, action: deleteShift)
+        } message: {
+            Text(
+                "This shift will be removed from the calendar and its hours will be removed from your totals."
+            )
         }
     }
 
@@ -136,21 +160,41 @@ struct ShiftForm: View {
         employerBreakRules.filter { $0.employerID == draft.employerID }.compactMap(\.rule)
     }
 
-    private func estimate(for timing: ShiftTiming) -> String? {
+    private func estimate(for timing: ShiftTiming) -> (pay: PayEstimate, code: String)? {
         let terms = employers.first { $0.id == draft.employerID }?.termsEffective(at: timing.start)
-        if let editing, editing.employerID == draft.employerID,
-            calendar.isDate(editing.start, inSameDayAs: timing.start)
+        if let editing,
+            editing.keepsPaySnapshot(
+                employerID: draft.employerID, start: timing.start, calendar: calendar)
         {
-            return grossText(rate: editing.hourlyRate, code: editing.currencyCode, timing: timing)
+            guard let rate = editing.hourlyRate, let code = editing.currencyCode,
+                let gross = timing.grossEstimate(hourlyRate: rate)
+            else { return nil }
+            return (
+                PayEstimate(gross: gross, deductionPercentage: deduction(for: .shift(editing.id))),
+                code
+            )
         }
-        return grossText(rate: terms?.hourlyRate, code: terms?.currencyCode, timing: timing)
-    }
-
-    private func grossText(rate: Decimal?, code: String?, timing: ShiftTiming) -> String? {
-        guard let rate, let code, let gross = timing.grossEstimate(hourlyRate: rate) else {
+        guard let terms, let gross = timing.grossEstimate(hourlyRate: terms.hourlyRate) else {
             return nil
         }
-        return gross.formatted(.currency(code: code))
+        return (
+            PayEstimate(gross: gross, deductionPercentage: deduction(for: .terms(terms.id))),
+            terms.currencyCode
+        )
+    }
+
+    private func deduction(for owner: EstimatedDeduction.Owner) -> Decimal? {
+        deductions.first { $0.key == owner.key }?.percentage
+    }
+
+    private func deleteShift() {
+        guard let editing else { return }
+        do {
+            try editing.delete(in: modelContext)
+            dismiss()
+        } catch {
+            self.error = "Nummus could not delete this shift. Try again."
+        }
     }
 
     private func hasAnotherEmployer(for timing: ShiftTiming) -> Bool {

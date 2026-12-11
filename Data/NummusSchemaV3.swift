@@ -12,7 +12,7 @@ enum NummusMigrationPlan: SchemaMigrationPlan {
     static var schemas: [any VersionedSchema.Type] {
         [
             NummusSchemaV1.self, NummusSchemaV2.self, NummusSchemaV3.self, NummusSchemaV4.self,
-            NummusSchemaV5.self,
+            NummusSchemaV5.self, NummusSchemaV6.self,
         ]
     }
 
@@ -22,6 +22,7 @@ enum NummusMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: NummusSchemaV2.self, toVersion: NummusSchemaV3.self),
             .lightweight(fromVersion: NummusSchemaV3.self, toVersion: NummusSchemaV4.self),
             .lightweight(fromVersion: NummusSchemaV4.self, toVersion: NummusSchemaV5.self),
+            .lightweight(fromVersion: NummusSchemaV5.self, toVersion: NummusSchemaV6.self),
         ]
     }
 }

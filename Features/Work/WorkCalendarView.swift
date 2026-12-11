@@ -10,6 +10,7 @@ struct WorkCalendarView: View {
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
     @Query private var paidBreaks: [ShiftPaidBreak]
+    @Query private var deductions: [EstimatedDeduction]
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
     @State private var selectedDay: Date = .now
     @State private var employerFilter: UUID?
@@ -45,6 +46,7 @@ struct WorkCalendarView: View {
                         shiftRow(shift)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("shift-row")
                     .accessibilityHint("Edit shift")
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                         if activeEmployers.contains(where: { $0.id == shift.employerID }) {
@@ -354,8 +356,14 @@ struct WorkCalendarView: View {
             }
             .foregroundStyle(.secondary)
             if let gross = shift.estimatedGross, let code = shift.currencyCode {
+                let key = EstimatedDeduction.Owner.shift(shift.id).key
+                let deduction = deductions.first { $0.key == key }?.percentage
                 Text("Estimated gross \(gross.formatted(.currency(code: code)))")
                     .foregroundStyle(.secondary)
+                if let net = PayEstimate(gross: gross, deductionPercentage: deduction).net {
+                    Text("Estimated net \(net.formatted(.currency(code: code)))")
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .font(.subheadline)

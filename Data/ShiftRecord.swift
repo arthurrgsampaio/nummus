@@ -48,12 +48,29 @@ final class ShiftRecord {
         return timing?.grossEstimate(hourlyRate: hourlyRate)
     }
 
+    func keepsPaySnapshot(employerID: UUID, start: Date, calendar: Calendar) -> Bool {
+        self.employerID == employerID && calendar.isDate(self.start, inSameDayAs: start)
+    }
+
+    @MainActor
+    func delete(in context: ModelContext) throws {
+        do {
+            try ShiftPaidBreak.apply(minutes: 0, to: id, in: context)
+            try EstimatedDeduction.apply(nil, to: .shift(id), in: context)
+            context.delete(self)
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
     func update(
         employerID: UUID, timing: ShiftTiming, status: ShiftStatus, calendar: Calendar,
         terms: EmploymentTerms?
     ) {
         // Preserve the saved pay snapshot when correcting hours, breaks, or status on the same day.
-        if self.employerID != employerID || !calendar.isDate(start, inSameDayAs: timing.start) {
+        if !keepsPaySnapshot(employerID: employerID, start: timing.start, calendar: calendar) {
             hourlyRate = terms?.hourlyRate
             currencyCode = terms?.currencyCode
         }

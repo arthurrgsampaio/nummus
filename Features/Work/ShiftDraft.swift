@@ -87,6 +87,9 @@ struct ShiftDraft {
         }
 
         let terms = employer.termsEffective(at: timing.start)
+        let keepsDeduction =
+            shift?.keepsPaySnapshot(
+                employerID: employer.id, start: timing.start, calendar: calendar) == true
         let record: ShiftRecord
         if let shift {
             shift.update(
@@ -101,6 +104,15 @@ struct ShiftDraft {
             context.insert(record)
         }
         try ShiftPaidBreak.apply(minutes: summary.paidBreakMinutes, to: record.id, in: context)
+        if !keepsDeduction {
+            let percentage =
+                if let terms {
+                    try EstimatedDeduction.find(.terms(terms.id), in: context)?.percentage
+                } else {
+                    nil as Decimal?
+                }
+            try EstimatedDeduction.apply(percentage, to: .shift(record.id), in: context)
+        }
         return timing.start
     }
 

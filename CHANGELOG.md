@@ -20,6 +20,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - A weekly summary that separates scheduled and completed paid time.
 - Copy a week's active-employer shifts to the following week, with one save and conflict detection.
 - Move directly between weeks and see shift duration, unpaid breaks and paid time separately.
+- Delete a shift after confirming. The shift and its snapshots are removed together.
+- Estimate net pay with an optional deduction percentage in dated pay terms. Each shift retains the applied estimate inputs.
 
 ### Changed
 - Use the owner's default unpaid break thresholds when an employer has no custom rules.

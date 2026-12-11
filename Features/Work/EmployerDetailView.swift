@@ -6,6 +6,7 @@ struct EmployerDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
+    @Query private var deductions: [EstimatedDeduction]
     @State private var showsEditProfile = false
     @State private var showsNewTerms = false
     @State private var showsSaveError = false
@@ -87,6 +88,15 @@ struct EmployerDetailView: View {
             Text("Effective \(terms.effectiveDate.formatted(dateFormat))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            if let deduction = deductions.first(where: {
+                $0.key == EstimatedDeduction.Owner.terms(terms.id).key
+            }) {
+                let percentage = (deduction.percentage / 100).formatted(
+                    .percent.locale(locale).precision(.significantDigits(1...38)))
+                Text("\(percentage) estimated deduction")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
