@@ -11,7 +11,9 @@ struct EmployerDraft {
     var icon: EmployerIcon = .briefcase
 
     @MainActor
-    func save(in context: ModelContext, locale: Locale, calendar: Calendar) throws {
+    func save(in context: ModelContext, locale: Locale, calendar: Calendar)
+        throws(EmployerDraftError)
+    {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedName.isEmpty else { throw EmployerDraftError.missingName }
         let rate = try parseHourlyRate(locale: locale)
@@ -35,7 +37,7 @@ struct EmployerDraft {
         }
     }
 
-    private func parseHourlyRate(locale: Locale) throws -> Decimal {
+    private func parseHourlyRate(locale: Locale) throws(EmployerDraftError) -> Decimal {
         let input = hourlyRate.trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = input.components(separatedBy: locale.decimalSeparator ?? ".")
         let digits = parts.joined()

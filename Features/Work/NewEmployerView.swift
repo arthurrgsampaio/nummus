@@ -9,7 +9,7 @@ struct NewEmployerView: View {
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
     @State private var draft = EmployerDraft()
-    @State private var error: EmployerDraftError?
+    @State private var saveError: EmployerDraftError?
 
     var body: some View {
         let theme = NummusTheme(colorScheme: colorScheme)
@@ -60,27 +60,25 @@ struct NewEmployerView: View {
                 Button("Save", action: save)
             }
         }
-        .alert("Could not save employer", isPresented: errorIsPresented) {
-            Button("OK", role: .cancel) { error = nil }
+        .alert("Could not save employer", isPresented: showsSaveError) {
+            Button("OK", role: .cancel) { saveError = nil }
         } message: {
-            if let error {
-                Text(message(for: error))
+            if let saveError {
+                Text(message(for: saveError))
             }
         }
     }
 
-    private var errorIsPresented: Binding<Bool> {
-        Binding(get: { error != nil }, set: { if !$0 { error = nil } })
+    private var showsSaveError: Binding<Bool> {
+        Binding(get: { saveError != nil }, set: { if !$0 { saveError = nil } })
     }
 
     private func save() {
         do {
             try draft.save(in: modelContext, locale: locale, calendar: calendar)
             dismiss()
-        } catch let failure as EmployerDraftError {
-            error = failure
         } catch {
-            error = .saveFailed
+            saveError = error
         }
     }
 
