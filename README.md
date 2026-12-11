@@ -4,7 +4,7 @@ Your time. Your money. Your future.
 
 Nummus is a private, native iOS app for tracking work, payroll, personal finances, budgets and savings funds. It is offline-first, with optional online exchange-rate updates. No bank credentials, backend or user account are required.
 
-**Status:** v0.0.1 infrastructure passed CI and produced its first unsigned IPA. Initial iPhone installation and counter interaction were confirmed by the owner. Further device validation is pending.
+**Status:** v0.0.1 infrastructure was verified on iPhone. The first v0.1.0 Foundation slice adds native navigation and a saved appearance preference. Foundation build and device checks are pending.
 
 ## Core capabilities
 
@@ -22,7 +22,7 @@ Swift 6, SwiftUI, SwiftData, Swift Charts, Swift Package Manager, Swift Testing,
 
 ## Getting started
 
-Follow [Setup](docs/SETUP.md) to run the portable tests, build an IPA in GitHub Actions and validate it with local signing. The Sprint 0 app has a synthetic local counter and an opt-in test notification. The iOS build workflow generates the Xcode project from `project.yml` on macOS CI.
+Follow [Setup](docs/SETUP.md) to run the portable tests, build an IPA in GitHub Actions and validate it with local signing. Settings includes diagnostics for checking local counter persistence and notification delivery. The iOS build workflow generates the Xcode project from `project.yml` on macOS CI.
 
 ## Documentation
 

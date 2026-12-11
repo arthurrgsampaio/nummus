@@ -65,7 +65,7 @@ Nummus connects work, pay, balances, expenses and future plans. Native iPhone ap
 ### SYS — Data, privacy and release
 - SYS-01: local persistence, no login, no backend, no bank connection. No tracking/telemetry by default. Optional Face ID/passcode policy; sensitive UI redacted on lock/app switcher when practical. OS sandbox/data protection. Local auth is not itself database encryption.
 - SYS-02: versioned backup to Files, restore/validation with preview, atomic or recoverable replacement; optional password-protected backup with vetted KDF + authenticated encryption, no homemade crypto. Explicit warning for plaintext CSV/backup. Backup before migrations and reinstall. No secrets in repo or logs.
-- SYS-03: migrations preserve data. Native signed IPA via SideStore, offline usability while signature valid, refresh required roughly every 7 days for free signing. Test first install, refresh, update with persistent data, mode airplane and notifications on device.
+- SYS-03: migrations preserve data. Native IPA installed with local signing, using iLoader over USB or SideStore. The app remains usable offline with a valid signature. Free signing requires renewal roughly every seven days. Test first install, refresh, update with persistent data, mode airplane and notifications on device.
 
 ## Out of scope before v1.0
 Apple Wallet/Shortcuts/App Intents purchase automation; bank statement import or open banking; roster/payslip OCR; full Irish PAYE/USC/PRSI engine; widgets; iCloud sync; Watch/iPad-specific UI. No automatic financial transactions or banking credentials.
