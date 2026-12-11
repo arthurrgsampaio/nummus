@@ -10,7 +10,7 @@ Nummus connects work, pay, balances, expenses and future plans. Native iPhone ap
 
 ### EMP — Employers
 - EMP-01: create, edit and archive unlimited employers with name, color/icon, hourly rate, currency, optional additions (overtime, Sunday/holiday rates, commissions/bonuses), estimated deduction percentage and effective dates. Archive preserves history.
-- EMP-02: configurable duration thresholds, paid/unpaid break rules and per-shift overrides. The owner's automatic preset is unpaid: 5h→15m, 6h→30m, 7h→45m, 8h+→60m, below 5h→0m. Custom employer rules replace the preset. Saved shift breaks retain their values.
+- EMP-02: configurable duration thresholds, paid/unpaid break rules and per-shift overrides. The owner's automatic preset is unpaid: 5h→15m, 6h→30m, 7h→45m, 8h+→60m, below 5h→0m. Employers can edit the preset thresholds individually. The first edit saves the other preset thresholds for that employer. Saved shift breaks retain their values.
 - EMP-03: payroll schedule weekly, every two weeks (anchor required), monthly or irregular/manual. Cutoff and payment separate; support weekday/day of month/last day/last weekday/business-day convention, next-period payment and explicit date overrides. Bank holiday adjustments manual until reliable holiday data is implemented. No fixed Ray-Ban or Golden Chest defaults.
 
 ### SHIFT — Shifts and calendar

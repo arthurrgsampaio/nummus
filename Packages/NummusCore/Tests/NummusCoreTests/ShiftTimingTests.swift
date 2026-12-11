@@ -4,6 +4,28 @@ import Testing
 @testable import NummusCore
 
 @Test
+func multidayDecemberShiftDistinguishesWholeHoursFromPaidTime() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.firstWeekday = 1
+    calendar.timeZone = try #require(TimeZone(identifier: "Europe/Dublin"))
+    let start = try #require(
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 10, hour: 9)))
+    let end = try #require(
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 2)))
+    let timing = try ShiftTiming(start: start, end: end, unpaidBreakMinutes: 60)
+
+    let first = try #require(calendar.dateInterval(of: .weekOfYear, for: start))
+    let second = try #require(calendar.dateInterval(of: .weekOfYear, for: first.end))
+    let third = try #require(calendar.dateInterval(of: .weekOfYear, for: end))
+    let weeks = [first, second, third]
+
+    #expect(weeks.map { timing.durationMinutes(in: $0) } == [63 * 60, 168 * 60, 50 * 60])
+    #expect(
+        weeks.map { timing.paidMinutes(in: $0) } == [62 * 60 + 47, 167 * 60 + 24, 49 * 60 + 49])
+    #expect(weeks.map { timing.paidMinutes(in: $0) }.reduce(0, +) == timing.paidMinutes)
+}
+
+@Test
 func paidTimeSplitsAtPeriodBoundaryWithoutLosingAnOddBreakMinute() throws {
     let boundary = Date(timeIntervalSince1970: 86_400)
     let timing = try ShiftTiming(

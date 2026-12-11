@@ -25,9 +25,15 @@ struct EmployerBreakRulesView: View {
                     Text("Default unpaid breaks")
                         .font(.headline)
                     ForEach(AutomaticBreaks.defaults, id: \.minimumShiftMinutes) { rule in
-                        LabeledContent(
-                            "From \(minutesText(rule.minimumShiftMinutes))",
-                            value: minutesText(rule.breakMinutes))
+                        Button {
+                            editor = Editor(preset: rule)
+                        } label: {
+                            LabeledContent(
+                                "From \(minutesText(rule.minimumShiftMinutes))",
+                                value: minutesText(rule.breakMinutes))
+                        }
+                        .foregroundStyle(.primary)
+                        .accessibilityIdentifier("default-break-\(rule.minimumShiftMinutes)")
                     }
                 }
                 ForEach(rules) { rule in
@@ -44,7 +50,7 @@ struct EmployerBreakRulesView: View {
                         }
                     }
                     .foregroundStyle(.primary)
-                    .accessibilityIdentifier("break-rule-row")
+                    .accessibilityIdentifier("break-rule-\(rule.minimumShiftMinutes)")
                     .swipeActions(allowsFullSwipe: false) {
                         Button(role: .destructive) {
                             ruleToRemove = rule
@@ -58,14 +64,14 @@ struct EmployerBreakRulesView: View {
                 }
             } footer: {
                 Text(
-                    "Custom rules replace the defaults. Automatic breaks use the highest threshold the shift meets. Saved shifts keep their breaks."
+                    "Tap a rule to personalize it for this employer. Automatic breaks use the highest threshold the shift meets. Saved shifts keep their breaks."
                 )
             }
         }
         .navigationTitle("Break rules")
         .sheet(item: $editor) { editor in
             NavigationStack {
-                BreakRuleForm(employerID: employerID, editing: editor.rule)
+                BreakRuleForm(employerID: employerID, editing: editor.rule, preset: editor.preset)
             }
         }
         .alert("Remove break rule?", isPresented: confirmsRemoval, presenting: ruleToRemove) {
@@ -94,7 +100,8 @@ struct EmployerBreakRulesView: View {
 
     private struct Editor: Identifiable {
         let id = UUID()
-        let rule: EmployerBreakRule?
+        var rule: EmployerBreakRule? = nil
+        var preset: BreakRule? = nil
     }
 }
 
@@ -108,13 +115,16 @@ private struct BreakRuleForm: View {
 
     let employerID: UUID
     let editing: EmployerBreakRule?
+    let preset: BreakRule?
 
-    init(employerID: UUID, editing: EmployerBreakRule?) {
+    init(employerID: UUID, editing: EmployerBreakRule?, preset: BreakRule?) {
         self.employerID = employerID
         self.editing = editing
-        _minimum = State(initialValue: editing.map { String($0.minimumShiftMinutes) } ?? "")
-        _minutes = State(initialValue: editing.map { String($0.breakMinutes) } ?? "")
-        _paid = State(initialValue: editing?.isPaid ?? false)
+        self.preset = preset
+        let current = editing?.rule ?? preset
+        _minimum = State(initialValue: current.map { String($0.minimumShiftMinutes) } ?? "")
+        _minutes = State(initialValue: current.map { String($0.breakMinutes) } ?? "")
+        _paid = State(initialValue: current?.isPaid ?? false)
     }
 
     var body: some View {
@@ -143,7 +153,7 @@ private struct BreakRuleForm: View {
                 )
             }
         }
-        .navigationTitle(editing == nil ? "New break rule" : "Edit break rule")
+        .navigationTitle(editing == nil && preset == nil ? "New break rule" : "Edit break rule")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -175,7 +185,14 @@ private struct BreakRuleForm: View {
         do {
             let descriptor = FetchDescriptor(predicate: EmployerBreakRule.matching(employerID))
             let existing = try modelContext.fetch(descriptor)
+            let inherited =
+                existing.isEmpty
+                ? AutomaticBreaks.defaults.filter {
+                    $0.minimumShiftMinutes != (preset?.minimumShiftMinutes ?? minimum)
+                }
+                : []
             guard
+                !inherited.contains(where: { $0.minimumShiftMinutes == minimum }),
                 !existing.contains(where: {
                     $0.minimumShiftMinutes == minimum
                         && $0.persistentModelID != editing?.persistentModelID
@@ -187,6 +204,10 @@ private struct BreakRuleForm: View {
             if let editing {
                 editing.update(rule)
             } else {
+                for defaultRule in inherited {
+                    modelContext.insert(
+                        EmployerBreakRule(employerID: employerID, rule: defaultRule))
+                }
                 modelContext.insert(EmployerBreakRule(employerID: employerID, rule: rule))
             }
             try modelContext.save()

@@ -86,7 +86,7 @@ struct ShiftDraft {
             try validateConflicts(timing, editing: shift, allowOverlap: allowOverlap, in: context)
         }
 
-        let terms = employer.termsByNewestDate.first { $0.effectiveDate <= timing.start }
+        let terms = employer.termsEffective(at: timing.start)
         let record: ShiftRecord
         if let shift {
             shift.update(

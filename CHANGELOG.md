@@ -19,6 +19,7 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Employer-specific automatic paid and unpaid break rules with shift overrides. Saved breaks retain their values when rules change.
 - A weekly summary that separates scheduled and completed paid time.
 - Copy a week's active-employer shifts to the following week, with one save and conflict detection.
+- Move directly between weeks and see shift duration, unpaid breaks and paid time separately.
 
 ### Changed
 - Use the owner's default unpaid break thresholds when an employer has no custom rules.
@@ -27,6 +28,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Show Home and the tab bar immediately. Open the counter store when Diagnostics is opened.
 
 ### Fixed
+- Show the latest effective hourly rate in Employers, or label the first future rate with its start date.
+- Edit the default break thresholds from the employer screen while retaining the other thresholds for that employer.
 - Divide paid minutes between the calendar weeks a shift actually spans.
 - Center the Work add-shift button, use theme-appropriate text contrast and label the break input.
 - Confirm employer archive and restore actions, then return to the employer list with the updated status.

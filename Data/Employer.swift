@@ -22,6 +22,14 @@ final class Employer {
         terms.sorted { $0.effectiveDate > $1.effectiveDate }
     }
 
+    func termsEffective(at date: Date) -> EmploymentTerms? {
+        termsByNewestDate.first { $0.effectiveDate <= date }
+    }
+
+    func nextTerms(after date: Date) -> EmploymentTerms? {
+        termsByNewestDate.last { $0.effectiveDate > date }
+    }
+
     func updateProfile(name: String, colorKey: String, iconName: String) {
         self.name = name
         self.colorKey = colorKey

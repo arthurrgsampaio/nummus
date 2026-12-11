@@ -137,8 +137,7 @@ struct ShiftForm: View {
     }
 
     private func estimate(for timing: ShiftTiming) -> String? {
-        let terms = employers.first { $0.id == draft.employerID }?.termsByNewestDate
-            .first { $0.effectiveDate <= timing.start }
+        let terms = employers.first { $0.id == draft.employerID }?.termsEffective(at: timing.start)
         if let editing, editing.employerID == draft.employerID,
             calendar.isDate(editing.start, inSameDayAs: timing.start)
         {
