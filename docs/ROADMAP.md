@@ -21,11 +21,16 @@ All milestones pending. Versions are planned, not released. Scope frozen at v1.0
 - [x] Commit the documentation baseline locally. Select `com.arthurrodrigues.nummus`, iOS 17 and a stable CI toolchain for the first build.
 - [x] Implement the branded SwiftUI screen, synthetic SwiftData counter, local notification probe, portable core package and tests.
 - [x] Add XcodeGen, CI and a manual unsigned IPA workflow.
-- [ ] Run the first CI jobs, pass the portable and simulator tests, and produce and download the unsigned IPA.
-- [ ] Confirm SideStore setup. Install on iPhone, change the counter, relaunch offline, refresh signing and update in place. Verify that the counter survives each step, check accessibility and deliver a test notification.
+- [x] Pass the portable and simulator tests in CI. Produce and download the first unsigned IPA.
+- [x] Install build 1 and increment the counter on a physical iPhone.
+- [ ] Verify offline relaunch, signing refresh and in-place update with the same installation identity. Check the icon, accessibility and local test notification on iPhone.
 - [ ] Record build/device outcomes, known constraints, and release tag only if verified. If signing fails, resolve before expanding features.
 
-Local checks have passed for Swift formatting and workflow syntax. The Windows run of SwiftPM 6.4.3 stopped during manifest compilation because the compiler could not find `stdlib.h`. Check the MSVC and Windows SDK prerequisites before retrying local tests. The initial branches are on the private remote. GitHub returned an internal error when creating the pull request through GraphQL and REST. The CI workflow also runs on pushes to the Sprint 0 branch to allow validation before the pull request is available.
+Local checks have passed for Swift formatting and workflow syntax. The Windows run of SwiftPM 6.4.3 stopped during manifest compilation because the compiler could not find `stdlib.h`. Check the MSVC and Windows SDK prerequisites before retrying local tests.
+
+On 2026-12-10, the [Sprint 0 PR](https://github.com/arthurrgsampaio/nummus/pull/1) merged into `main`. Its [CI run](https://github.com/arthurrgsampaio/nummus/actions/runs/48601529094) passed two Linux core tests and one SwiftData persistence test on the iPhone 17 simulator (iOS 26.5, Xcode 26.6, Apple Swift 6.3.3, XcodeGen 2.49.0). The merged commit `da0f2ae` had the same file tree as the tested revision. The [IPA workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48602807128) produced `Nummus.ipa` version `0.0.1`, build `1`. The downloaded archive passed integrity checks and contained an iPhoneOS arm64 app with `com.arthurrodrigues.nummus` and minimum iOS 17.0.
+
+On 2026-12-11, the owner reported that build 1 installed and the counter worked on an iPhone 17 running iOS 27 using iLoader directly over USB from Windows. The phone uses 5G without access to a Wi-Fi network. The owner reported the missing Home Screen icon. Offline relaunch, signing refresh, in-place update and notification delivery are pending.
 
 ## Backlog after v1.0
 

@@ -13,8 +13,11 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Portable NummusCore package with Swift Testing smoke tests and an iOS integration test for reopening the local store.
 - XcodeGen project specification, automated CI and a manual unsigned IPA workflow for SideStore.
 
+### Fixed
+- Add the Nummus coin mark to the iPhone Home Screen icon in light and dark appearances.
+
 ### Clarified
 - Payroll reconciliation requires atomic actual ledger posting before a receipt changes account balances; milestone ordering now makes this dependency explicit.
 - Keep planned savings, actual fund contributions and remaining lifestyle budgets separate to avoid duplicate deductions.
 
-The first CI build, IPA and iPhone verification are pending.
+The first unsigned v0.0.1 IPA was built after the core and simulator checks passed. Initial iPhone installation and counter interaction were reported as successful. The remaining device checks are pending.

@@ -6,7 +6,7 @@
 
 Nummus — *Your time. Your money. Your future.*
 
-Premium but understated, native, readable and calm. Use a forest/mint accent, neutral surfaces, confident monetary typography, rounded cards, generous whitespace, subtle dividers, and restrained color. The application is for everyday personal use, not an administrative dashboard. The letter N inside a coin outline is the proposed mark, not a finalized App Store icon. The reference screens retain the concepts approved in the planning conversation; they are recreated, not pixel-exact captures.
+Premium but understated, native, readable and calm. Use a forest/mint accent, neutral surfaces, confident monetary typography, rounded cards, generous whitespace, subtle dividers, and restrained color. The application is for everyday personal use, not an administrative dashboard. The letter N inside a coin outline is the Nummus mark used for the Sprint 0 Home Screen icon. The reference screens retain the concepts approved in the planning conversation; they are recreated, not pixel-exact captures.
 
 ## Source of truth and handoff
 
@@ -74,7 +74,7 @@ Use Swift Charts for actual charts; provide a useful accessible text summary (e.
 
 ## Sprint 0 screen
 
-The infrastructure screen uses the coin mark and tagline from reference 29 and the vertical hierarchy of reference 25. One counter card and an opt-in notification action take the place of account and employer onboarding. The five-tab navigation is scheduled for Foundation. The app draws the mark and controls natively and follows the system appearance. Simulator and device reviews are pending.
+The infrastructure screen uses the coin mark and tagline from reference 29 and the vertical hierarchy of reference 25. One counter card and an opt-in notification action take the place of account and employer onboarding. The five-tab navigation is scheduled for Foundation. The app draws the in-app mark and controls natively and follows the system appearance. The Home Screen icon uses the same coin motif in a dedicated catalog with standard and dark assets. iOS supplies the icon mask. Review the rendered layout and icon on a device.
 
 ## State and accessibility checklist
 
