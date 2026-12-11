@@ -42,7 +42,9 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Run the appearance and SwiftData integration tests on macOS CI.
 - [x] Install build 3 for the five-tab and appearance smoke check on iPhone.
 - [ ] Complete the Foundation Dynamic Type and VoiceOver review on iPhone.
-- [ ] Continue with portable monetary types and the minimum persistence and migration work required by the next functional slice.
+- [x] Add portable, exact monetary types and load the diagnostics store only when needed.
+- [ ] Run the monetary tests in CI and verify startup, Diagnostics and counter persistence on the next iPhone build.
+- [ ] Continue with the minimum persistence and migration work required by the next functional slice.
 
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
 

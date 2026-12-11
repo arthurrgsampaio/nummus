@@ -41,9 +41,7 @@ struct SettingsView: View {
 
             Section("Testing") {
                 NavigationLink("Diagnostics") {
-                    InfrastructureView()
-                        .navigationTitle("Diagnostics")
-                        .navigationBarTitleDisplayMode(.inline)
+                    DiagnosticsView()
                 }
             }
         }

@@ -7,9 +7,11 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ### Added
 - Native Home, Work, Money, Budget, and Funds tabs with truthful empty states.
 - Settings accessible from Home with a persistent System, Light, or Dark appearance preference.
+- Portable currency and money types with exact minor-unit conversion and checked arithmetic.
 
 ### Changed
 - Move the infrastructure counter and test notification to Settings > Diagnostics.
+- Show Home and the tab bar immediately. Open the counter store when Diagnostics is opened.
 
 ## [0.0.1] - 2026-12-11
 

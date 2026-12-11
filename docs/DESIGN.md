@@ -78,7 +78,7 @@ The infrastructure screen uses the coin mark and tagline from reference 29 and t
 
 ## Foundation navigation
 
-The first Foundation slice uses a native tab bar and starts Home in its empty state. Accounts and employer onboarding actions appear when their forms are available. The other tabs display empty states for their own modules. Settings follows reference 22 with a working appearance picker. Review both themes and the navigation stack before adding more controls.
+The first Foundation slice uses a native tab bar and starts Home in its empty state. Accounts and employer onboarding actions appear when their forms are available. The other tabs display empty states for their own modules. Settings follows reference 22 with a working appearance picker. Review both themes and the navigation stack before adding more controls. Home and the tab bar render immediately. For screens that load records, retain the navigation and show a skeleton only in the loading regions. Use a concise accessible loading status, and replace the skeleton with the real content, empty state or error when the load finishes.
 
 ## State and accessibility checklist
 

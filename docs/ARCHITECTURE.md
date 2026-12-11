@@ -59,6 +59,10 @@ Money: amount + ISO currency as a value object. Use integer minor units with cur
 
 Dates: store absolute instants for shift start/end and separate local calendar days for payroll, budget and bills. Persist applicable time zone (default proposal Europe/Dublin); inject clock/calendar in tests. Use half-open ranges for overlaps and period boundaries; handle overnight, DST, leap years, short months, fortnightly anchors and cutoff overrides explicitly. Store original reconciled forecast snapshots and actual receipts separately. Do not equate month worked and month paid.
 
+The initial `NummusCore.Money` value stores signed `Int64` minor units and an ISO 4217 currency. The first supported set is BRL, EUR, GBP, JPY, KWD and USD. Decimal conversion rejects excess fractional precision and overflow. Addition and subtraction require matching currencies. Payroll and FX rounding policies belong at their respective use-case boundaries.
+
+Open the synthetic SwiftData store from Diagnostics, using the existing schema and store location. Home and the tabs render independently of that store. When a screen needs persisted records, load its content within its existing navigation and keep loading, empty and error states distinct.
+
 ## Offline and safety
 
 Local store with explicit error handling, migration plan and versioned backup. No logging of real balances, payslips or credentials. Optional app lock is distinct from encryption. Password backup requires a reviewed KDF, random salt/nonce and authenticated encryption; defer implementation until selected, never invent cryptography. Verify restore before destructive replacement. FX requests carry currency codes only; cache quote and fetch dates; missing quotes yield incomplete aggregate, never fake rate. Local notification scheduling is bounded and refreshed on app launch/edits; iOS background execution is not guaranteed. Protect personal data in app-switcher and notification previews as appropriate.
