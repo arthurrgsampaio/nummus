@@ -5,8 +5,7 @@ import SwiftUI
 struct EmployerBreakRulesView: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var rules: [EmployerBreakRule]
-    @State private var showsRuleForm = false
-    @State private var editedRule: EmployerBreakRule?
+    @State private var editor: Editor?
     @State private var ruleToRemove: EmployerBreakRule?
     @State private var showsSaveError = false
 
@@ -28,8 +27,7 @@ struct EmployerBreakRulesView: View {
                 }
                 ForEach(rules) { rule in
                     Button {
-                        editedRule = rule
-                        showsRuleForm = true
+                        editor = Editor(rule: rule)
                     } label: {
                         LabeledContent {
                             Text(
@@ -41,6 +39,7 @@ struct EmployerBreakRulesView: View {
                         }
                     }
                     .foregroundStyle(.primary)
+                    .accessibilityIdentifier("break-rule-row")
                     .swipeActions(allowsFullSwipe: false) {
                         Button(role: .destructive) {
                             ruleToRemove = rule
@@ -50,8 +49,7 @@ struct EmployerBreakRulesView: View {
                     }
                 }
                 Button("Add break rule") {
-                    editedRule = nil
-                    showsRuleForm = true
+                    editor = Editor(rule: nil)
                 }
             } footer: {
                 Text(
@@ -60,16 +58,16 @@ struct EmployerBreakRulesView: View {
             }
         }
         .navigationTitle("Break rules")
-        .sheet(isPresented: $showsRuleForm) {
+        .sheet(item: $editor) { editor in
             NavigationStack {
-                BreakRuleForm(employerID: employerID, editing: editedRule)
+                BreakRuleForm(employerID: employerID, editing: editor.rule)
             }
         }
-        .alert("Remove break rule?", isPresented: confirmsRemoval) {
+        .alert("Remove break rule?", isPresented: confirmsRemoval, presenting: ruleToRemove) {
+            rule in
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
-                guard let ruleToRemove else { return }
-                modelContext.delete(ruleToRemove)
+                modelContext.delete(rule)
                 do {
                     try modelContext.save()
                 } catch {
@@ -77,7 +75,7 @@ struct EmployerBreakRulesView: View {
                     showsSaveError = true
                 }
             }
-        } message: {
+        } message: { _ in
             Text("Previously saved shifts keep their breaks.")
         }
         .alert("Could not remove break rule", isPresented: $showsSaveError) {
@@ -87,6 +85,11 @@ struct EmployerBreakRulesView: View {
 
     private var confirmsRemoval: Binding<Bool> {
         Binding(get: { ruleToRemove != nil }, set: { if !$0 { ruleToRemove = nil } })
+    }
+
+    private struct Editor: Identifiable {
+        let id = UUID()
+        let rule: EmployerBreakRule?
     }
 }
 
@@ -115,12 +118,14 @@ private struct BreakRuleForm: View {
                 LabeledContent("Minimum shift (minutes)") {
                     TextField("Minutes", text: $minimum)
                         .accessibilityLabel("Minimum shift in minutes")
+                        .accessibilityIdentifier("break-rule-threshold")
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
                 }
                 LabeledContent("Break length (minutes)") {
                     TextField("Minutes", text: $minutes)
                         .accessibilityLabel("Break length in minutes")
+                        .accessibilityIdentifier("break-rule-length")
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
                 }
