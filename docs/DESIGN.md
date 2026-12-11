@@ -74,7 +74,11 @@ Use Swift Charts for actual charts; provide a useful accessible text summary (e.
 
 ## Sprint 0 screen
 
-The infrastructure screen uses the coin mark and tagline from reference 29 and the vertical hierarchy of reference 25. One counter card and an opt-in notification action take the place of account and employer onboarding. The five-tab navigation is scheduled for Foundation. The app draws the in-app mark and controls natively and follows the system appearance. The Home Screen icon uses the same coin motif in a dedicated catalog with standard and dark assets. iOS supplies the icon mask. Review the rendered layout and icon on a device.
+The infrastructure screen uses the coin mark and tagline from reference 29 and the vertical hierarchy of reference 25. One counter card and an opt-in notification action take the place of account and employer onboarding. The infrastructure screen remains available in Settings > Diagnostics. It uses the same native mark and appearance as Home. The Home Screen icon uses the same coin motif in a dedicated catalog with standard and dark assets. iOS supplies the icon mask. Review the rendered layout and icon on a device.
+
+## Foundation navigation
+
+The first Foundation slice uses a native tab bar and starts Home in its empty state. Accounts and employer onboarding actions appear when their forms are available. The other tabs display empty states for their own modules. Settings follows reference 22 with a working appearance picker. Review both themes and the navigation stack before adding more controls.
 
 ## State and accessibility checklist
 

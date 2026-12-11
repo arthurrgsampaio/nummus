@@ -20,4 +20,4 @@ Work in small vertical slices. Before implementing, identify requirement IDs, in
 
 ## Current milestone
 
-The Sprint 0 app, portable core tests, XcodeGen project specification and workflows are implemented locally. See ROADMAP.md for verified checks and blockers. Complete the first CI runs and IPA build, then validate SideStore installation, offline launch, refresh, update, persistence and local notifications before expanding scope. Keep README concise, ROADMAP honest and ADRs current.
+Sprint 0 is verified on iPhone using iLoader over USB. Foundation starts with the five native tabs, the empty Home screen and locally saved appearance settings. See ROADMAP.md for verified checks, pending tests and the next slice. Keep README concise, ROADMAP honest and ADRs current.
