@@ -32,7 +32,8 @@ struct ShiftDraft {
         let start = calendar.dateInterval(of: .minute, for: start)?.start ?? start
         let end = calendar.dateInterval(of: .minute, for: end)?.start ?? end
         let period = try ShiftTiming(start: start, end: end, unpaidBreakMinutes: 0)
-        let rule = BreakRule.applicable(to: period.durationMinutes, among: rules)
+        let rule = BreakRule.applicable(
+            to: period.durationMinutes, among: AutomaticBreaks.rules(using: rules))
         let minutes: Int
         if breakMode == .automatic {
             minutes = rule?.breakMinutes ?? 0
@@ -55,6 +56,24 @@ struct ShiftDraft {
         employer: Employer, editing shift: ShiftRecord?, calendar: Calendar,
         rules: [BreakRule] = [], allowOverlap: Bool = false, in context: ModelContext
     ) throws -> Date {
+        do {
+            let start = try stage(
+                employer: employer, editing: shift, calendar: calendar, rules: rules,
+                allowOverlap: allowOverlap, in: context)
+            try context.save()
+            return start
+        } catch {
+            context.rollback()
+            throw error
+        }
+    }
+
+    @discardableResult
+    @MainActor
+    func stage(
+        employer: Employer, editing shift: ShiftRecord?, calendar: Calendar,
+        rules: [BreakRule] = [], allowOverlap: Bool = false, in context: ModelContext
+    ) throws -> Date {
         let summary = try resolve(in: calendar, rules: rules)
         let timing = summary.timing
         if employer.id != shift?.employerID,
@@ -68,26 +87,20 @@ struct ShiftDraft {
         }
 
         let terms = employer.termsByNewestDate.first { $0.effectiveDate <= timing.start }
-        do {
-            let record: ShiftRecord
-            if let shift {
-                shift.update(
-                    employerID: employer.id, timing: timing, status: status, calendar: calendar,
-                    terms: terms)
-                record = shift
-            } else {
-                record = ShiftRecord(
-                    employerID: employer.id, timing: timing,
-                    timeZoneIdentifier: calendar.timeZone.identifier,
-                    status: status, terms: terms)
-                context.insert(record)
-            }
-            try ShiftPaidBreak.apply(minutes: summary.paidBreakMinutes, to: record.id, in: context)
-            try context.save()
-        } catch {
-            context.rollback()
-            throw ShiftDraftError.saveFailed
+        let record: ShiftRecord
+        if let shift {
+            shift.update(
+                employerID: employer.id, timing: timing, status: status, calendar: calendar,
+                terms: terms)
+            record = shift
+        } else {
+            record = ShiftRecord(
+                employerID: employer.id, timing: timing,
+                timeZoneIdentifier: calendar.timeZone.identifier,
+                status: status, terms: terms)
+            context.insert(record)
         }
+        try ShiftPaidBreak.apply(minutes: summary.paidBreakMinutes, to: record.id, in: context)
         return timing.start
     }
 
@@ -118,7 +131,6 @@ enum ShiftDraftError: Error, Equatable {
     case archivedEmployer
     case duplicate
     case overlap([UUID])
-    case saveFailed
 }
 
 enum ShiftBreakMode: CaseIterable {

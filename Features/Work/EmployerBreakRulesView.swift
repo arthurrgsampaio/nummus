@@ -22,8 +22,13 @@ struct EmployerBreakRulesView: View {
         List {
             Section {
                 if rules.isEmpty {
-                    Text("No automatic breaks")
-                        .foregroundStyle(.secondary)
+                    Text("Default unpaid breaks")
+                        .font(.headline)
+                    ForEach(AutomaticBreaks.defaults, id: \.minimumShiftMinutes) { rule in
+                        LabeledContent(
+                            "From \(minutesText(rule.minimumShiftMinutes))",
+                            value: minutesText(rule.breakMinutes))
+                    }
                 }
                 ForEach(rules) { rule in
                     Button {
@@ -53,7 +58,7 @@ struct EmployerBreakRulesView: View {
                 }
             } footer: {
                 Text(
-                    "Automatic breaks use the highest threshold the shift meets. Changes apply when using the rule on a shift. Saved breaks keep their original values."
+                    "Custom rules replace the defaults. Automatic breaks use the highest threshold the shift meets. Saved shifts keep their breaks."
                 )
             }
         }
@@ -133,7 +138,9 @@ private struct BreakRuleForm: View {
                 }
                 Toggle("Paid break", isOn: $paid)
             } footer: {
-                Text("For example, enter 360 for a 6-hour threshold.")
+                Text(
+                    "Enter 360 for a 6-hour threshold, or a break length of zero to skip the break."
+                )
             }
         }
         .navigationTitle(editing == nil ? "New break rule" : "Edit break rule")
@@ -161,7 +168,7 @@ private struct BreakRuleForm: View {
         guard let minimum = Int(minimum), let minutes = Int(minutes),
             let rule = BreakRule(minimumShiftMinutes: minimum, breakMinutes: minutes, isPaid: paid)
         else {
-            message = "Enter positive whole minutes. The break must fit within the minimum shift."
+            message = "Enter a positive minimum and a break length between zero and that minimum."
             return
         }
 

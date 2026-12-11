@@ -1,3 +1,4 @@
+import NummusCore
 import SwiftData
 import SwiftUI
 
@@ -5,6 +6,7 @@ struct WorkCalendarView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
     @Query private var paidBreaks: [ShiftPaidBreak]
@@ -12,6 +14,8 @@ struct WorkCalendarView: View {
     @State private var selectedDay: Date = .now
     @State private var employerFilter: UUID?
     @State private var editor: Editor?
+    @State private var confirmsWeekCopy = false
+    @State private var copyError: LocalizedStringKey?
 
     var body: some View {
         List {
@@ -91,6 +95,19 @@ struct WorkCalendarView: View {
                 }
             }
         }
+        .alert("Copy to next week?", isPresented: $confirmsWeekCopy) {
+            Button("Cancel", role: .cancel) {}
+            Button("Copy week", action: copyWeek)
+        } message: {
+            Text(
+                "Copy shifts starting in the selected week for the employers shown. Copies are scheduled and keep the original break lengths."
+            )
+        }
+        .alert("Could not copy week", isPresented: showsCopyError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            if let copyError { Text(copyError) }
+        }
     }
 
     private var activeEmployerIDs: Set<UUID> {
@@ -129,23 +146,58 @@ struct WorkCalendarView: View {
     }
 
     private func weeklySummary(_ week: DateInterval) -> some View {
-        let startingThisWeek = visibleShifts.filter {
+        let activeIDs = activeEmployerIDs
+        let canCopy = visibleShifts.contains {
             $0.start >= week.start && $0.start < week.end
+                && WeekCopy.canCopy($0, activeEmployerIDs: activeIDs)
         }
         return Section {
-            LabeledContent("Scheduled paid time", value: paidTime(.scheduled, in: startingThisWeek))
-            LabeledContent("Completed paid time", value: paidTime(.completed, in: startingThisWeek))
+            LabeledContent("Scheduled paid time", value: paidTime(.scheduled, in: week))
+            LabeledContent("Completed paid time", value: paidTime(.completed, in: week))
+            if canCopy {
+                Button("Copy to next week") { confirmsWeekCopy = true }
+            }
         } header: {
             Text("Week of \(week.start.formatted(.dateTime.day().month(.abbreviated)))")
         } footer: {
-            Text("Counts shifts starting this week.")
+            Text(
+                "Unpaid breaks in shifts spanning weeks are split in proportion to the time in each week."
+            )
         }
     }
 
-    private func paidTime(_ status: ShiftStatus, in records: [ShiftRecord]) -> String {
-        let minutes = records.filter { $0.status == status }.compactMap { $0.timing?.paidMinutes }
+    private func paidTime(_ status: ShiftStatus, in week: DateInterval) -> String {
+        let minutes = visibleShifts.filter { $0.status == status }
+            .compactMap { $0.timing?.paidMinutes(in: week) }
             .reduce(0, +)
         return minutesText(minutes)
+    }
+
+    private var showsCopyError: Binding<Bool> {
+        Binding(get: { copyError != nil }, set: { if !$0 { copyError = nil } })
+    }
+
+    private func copyWeek() {
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: selectedDay) else { return }
+        do {
+            selectedDay = try WeekCopy.save(
+                week, employerFilter: employerFilter, calendar: calendar, in: modelContext)
+        } catch ShiftDraftError.duplicate {
+            copyError =
+                "A shift already exists at the destination. Review next week or duplicate individual shifts."
+        } catch ShiftDraftError.overlap(_), WeekCopyError.overlapWithinCopy {
+            copyError =
+                "The copies would overlap. Review next week or duplicate the shifts individually to resolve conflicts."
+        } catch WeekCopyError.invalidLocalTime, ShiftTimingError.invalidBreak, ShiftTimingError
+            .invalidDuration
+        {
+            copyError =
+                "A shift does not fit next week at the same local time. Duplicate that shift individually and review its dates and break."
+        } catch WeekCopyError.noShifts {
+            copyError = "There are no shifts for active employers to copy."
+        } catch {
+            copyError = "The week could not be saved. Try again."
+        }
     }
 
     private var monthCalendar: some View {
