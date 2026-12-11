@@ -13,7 +13,15 @@ struct RootTabView: View {
                 Label("Home", systemImage: "house")
             }
 
-            emptyTab("Work", emptyTitle: "No shifts yet", systemImage: "calendar")
+            NavigationStack {
+                LocalStorageView {
+                    EmployersView()
+                }
+                .navigationTitle("Employers")
+            }
+            .tabItem {
+                Label("Work", systemImage: "calendar")
+            }
             emptyTab("Money", emptyTitle: "No accounts yet", systemImage: "wallet.bifold")
             emptyTab("Budget", emptyTitle: "No budget yet", systemImage: "chart.pie")
             emptyTab("Funds", emptyTitle: "No funds yet", systemImage: "banknote")

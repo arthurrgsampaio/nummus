@@ -1,3 +1,5 @@
+import Foundation
+import NummusCore
 import SwiftUI
 
 enum AppAppearance: String, CaseIterable {
@@ -25,11 +27,14 @@ enum AppAppearance: String, CaseIterable {
 }
 
 struct SettingsView: View {
+    static let reportingCurrencyKey = "reportingCurrency"
+
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency?
     @Binding var appearance: AppAppearance
 
     var body: some View {
         Form {
-            Section("Appearance") {
+            Section("Appearance & Currency") {
                 Picker("Theme", selection: $appearance) {
                     ForEach(AppAppearance.allCases, id: \.self) { option in
                         Text(option.title)
@@ -37,16 +42,28 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.navigationLink)
+
+                Picker("Reporting currency", selection: $reportingCurrency) {
+                    Text("Not set").tag(nil as Currency?)
+                    ForEach(Currency.allCases, id: \.self) { currency in
+                        Text(currencyLabel(currency)).tag(Optional(currency))
+                    }
+                }
+                .pickerStyle(.navigationLink)
             }
 
             Section("Testing") {
                 NavigationLink("Diagnostics") {
-                    InfrastructureView()
-                        .navigationTitle("Diagnostics")
-                        .navigationBarTitleDisplayMode(.inline)
+                    DiagnosticsView()
                 }
             }
         }
         .navigationTitle("Settings")
+    }
+
+    private func currencyLabel(_ currency: Currency) -> String {
+        let code = currency.rawValue
+        let name = Locale(identifier: "en").localizedString(forCurrencyCode: code)
+        return name.map { "\(code) - \($0)" } ?? code
     }
 }

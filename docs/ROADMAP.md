@@ -39,8 +39,21 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 
 - [x] Implement the five native tabs, the empty Home screen and Settings access.
 - [x] Add a local appearance preference with System, Light and Dark options. Keep the existing SwiftData counter available in Settings > Diagnostics for upgrade checks.
-- [ ] Run the appearance test and app integration test on macOS CI. Verify tab navigation, theme persistence across relaunch, Dynamic Type and VoiceOver on iPhone.
-- [ ] Continue with portable monetary types and the minimum persistence and migration work required by the next functional slice.
+- [x] Run the appearance and SwiftData integration tests on macOS CI.
+- [x] Install build 3 for the five-tab and appearance smoke check on iPhone.
+- [ ] Complete the Foundation Dynamic Type and VoiceOver review on iPhone.
+- [x] Add portable, exact monetary types and load the diagnostics store only when needed.
+- [x] Add an optional reporting currency preference and version the current SwiftData schema.
+- [ ] Run the monetary, preference, previous-store and employer persistence tests in the grouped PR. Verify launch, reporting currency, the diagnostic counter and employer creation in one iPhone build.
+- [ ] Define the versioned backup format and complete the remaining Foundation checks before tagging v0.1.0.
+
+### Employer registration preview (EMP-01)
+
+- [x] Add the Work employer list and registration form. Save the employer and the initial effective-dated terms together.
+- [x] Add a lightweight migration for employers and terms, retaining the existing counter.
+- [ ] Verify on the next 0.1.0 development build. Employer editing, archival, additional terms, breaks and payroll rules remain in the Work milestone.
+
+[PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
 
 ## Backlog after v1.0
 

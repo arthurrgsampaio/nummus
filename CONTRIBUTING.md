@@ -15,6 +15,8 @@ Comments explain why, non-obvious invariants, tradeoffs, rounding or payroll pol
 5. Update README only for setup/status changes, requirements for changed scope, architecture/ADR for design decisions, and changelog for user-visible changes. Update docs in same commit/PR.
 6. Merge after checks; tag verified releases only.
 
+Keep commits focused and group related commits in one PR that can be reviewed and verified together. Run CI for the PR. Generate a device IPA when the integrated PR is ready for an iPhone check. The IPA build number identifies a particular build. Tag a SemVer release after its milestone gates pass.
+
 Use Conventional Commits (`feat(work): add shift registration`, `fix(payroll): preserve cutoff overrides`, `test(core): cover overnight conflicts`, `docs: update setup`). SemVer with pre-1.0 milestones; do not claim a version is released before a verified build. Changelog follows Keep a Changelog: Unreleased, Added, Changed, Fixed, Security, Removed as applicable; no exhaustive commit dump. No fake completed checkboxes.
 
 ## Test strategy

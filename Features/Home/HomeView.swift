@@ -14,7 +14,7 @@ struct HomeView: View {
                     Text("Your time. Your money. Your future.")
                         .font(.title2.bold())
                         .accessibilityAddTraits(.isHeader)
-                    Text("No accounts or employers yet.")
+                    Text("Manage your employers in Work.")
                         .foregroundStyle(theme.secondaryText)
                 }
                 .multilineTextAlignment(.center)

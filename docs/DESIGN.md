@@ -78,7 +78,11 @@ The infrastructure screen uses the coin mark and tagline from reference 29 and t
 
 ## Foundation navigation
 
-The first Foundation slice uses a native tab bar and starts Home in its empty state. Accounts and employer onboarding actions appear when their forms are available. The other tabs display empty states for their own modules. Settings follows reference 22 with a working appearance picker. Review both themes and the navigation stack before adding more controls.
+The first Foundation slice uses a native tab bar and starts Home in its empty state. Accounts and employer onboarding actions appear when their forms are available. The other tabs display their own empty states until a feature is available. Settings follows reference 22 with working appearance and reporting currency pickers. Review both themes and the navigation stack before adding more controls. Home and the tab bar render immediately. For screens that load records, retain the navigation and show a skeleton only in the loading regions. Use a concise accessible loading status, and replace the skeleton with the real content, empty state or error when the load finishes.
+
+## Employer registration
+
+Work starts with the employer list from reference 03. The native form follows reference 04 with name, color, icon, hourly rate, currency, and an effective date. Payroll frequency, cutoffs, deductions and breaks will get controls in their own slices. Employer rows show the saved rate and currency.
 
 ## State and accessibility checklist
 

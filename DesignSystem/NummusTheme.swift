@@ -10,6 +10,9 @@ struct NummusTheme {
     var onAccent: Color { adaptive(light: 0xFFFFFF, dark: 0x193127) }
     var text: Color { adaptive(light: 0x101317, dark: 0xF5F6F5) }
     var secondaryText: Color { adaptive(light: 0x58636C, dark: 0xA0A6AD) }
+    var information: Color { adaptive(light: 0x365EA0, dark: 0x8BADE5) }
+    var warning: Color { adaptive(light: 0x8A5E13, dark: 0xE4BB69) }
+    var purple: Color { adaptive(light: 0x7550A0, dark: 0xB49AD5) }
     var error: Color { adaptive(light: 0xAE3546, dark: 0xEE8585) }
 
     private func adaptive(light: UInt32, dark: UInt32) -> Color {
