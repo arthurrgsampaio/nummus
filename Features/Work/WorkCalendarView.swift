@@ -7,6 +7,7 @@ struct WorkCalendarView: View {
     @Environment(\.locale) private var locale
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
+    @Query private var paidBreaks: [ShiftPaidBreak]
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
     @State private var selectedDay: Date = .now
     @State private var employerFilter: UUID?
@@ -24,6 +25,9 @@ struct WorkCalendarView: View {
                         Text(employer.name).tag(Optional(employer.id))
                     }
                 }
+            }
+            if let week = calendar.dateInterval(of: .weekOfYear, for: selectedDay) {
+                weeklySummary(week)
             }
             Section {
                 if dayShifts.isEmpty {
@@ -51,17 +55,15 @@ struct WorkCalendarView: View {
             } header: {
                 Text(selectedDay, format: .dateTime.weekday(.wide).day().month(.wide))
             }
-            Section {
-                if activeEmployers.isEmpty {
+            if activeEmployers.isEmpty {
+                Section {
                     NavigationLink("Manage employers") { EmployersView() }
-                } else {
-                    Button(action: addShift) {
-                        Label("Add shift", systemImage: "plus")
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .listRowBackground(Color.clear)
                 }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !activeEmployers.isEmpty {
+                addShiftButton
             }
         }
         .toolbar {
@@ -106,6 +108,44 @@ struct WorkCalendarView: View {
 
     private var visibleShifts: [ShiftRecord] {
         shifts.filter { employerFilter == nil || $0.employerID == employerFilter }
+    }
+
+    private var addShiftButton: some View {
+        let theme = NummusTheme(colorScheme: colorScheme)
+        return Button(action: addShift) {
+            Label("Add shift", systemImage: "plus")
+                .font(.headline)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.vertical, 4)
+                .foregroundStyle(theme.onAccent)
+                .background(theme.accent, in: RoundedRectangle(cornerRadius: 13))
+                .contentShape(RoundedRectangle(cornerRadius: 13))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+        .background(.bar)
+    }
+
+    private func weeklySummary(_ week: DateInterval) -> some View {
+        let startingThisWeek = visibleShifts.filter {
+            $0.start >= week.start && $0.start < week.end
+        }
+        return Section {
+            LabeledContent("Scheduled paid time", value: paidTime(.scheduled, in: startingThisWeek))
+            LabeledContent("Completed paid time", value: paidTime(.completed, in: startingThisWeek))
+        } header: {
+            Text("Week of \(week.start.formatted(.dateTime.day().month(.abbreviated)))")
+        } footer: {
+            Text("Counts shifts starting this week.")
+        }
+    }
+
+    private func paidTime(_ status: ShiftStatus, in records: [ShiftRecord]) -> String {
+        let minutes = records.filter { $0.status == status }.compactMap { $0.timing?.paidMinutes }
+            .reduce(0, +)
+        return minutesText(minutes)
     }
 
     private var monthCalendar: some View {
@@ -208,8 +248,10 @@ struct WorkCalendarView: View {
     private func shiftRow(_ shift: ShiftRecord) -> some View {
         let employer = employers.first { $0.id == shift.employerID }
         let shiftCalendar = localCalendar(for: shift)
+        let crossesDates = !shiftCalendar.isDate(shift.start, inSameDayAs: shift.end)
         let style = Date.FormatStyle(
-            date: .omitted, time: .shortened, locale: locale, calendar: shiftCalendar,
+            date: crossesDates ? .abbreviated : .omitted, time: .shortened, locale: locale,
+            calendar: shiftCalendar,
             timeZone: shiftCalendar.timeZone)
 
         return VStack(alignment: .leading, spacing: 4) {
@@ -217,9 +259,6 @@ struct WorkCalendarView: View {
                 .font(.headline)
                 .foregroundStyle(employerColor(employer))
             Text("\(shift.start.formatted(style)) – \(shift.end.formatted(style))")
-            if !shiftCalendar.isDate(shift.start, inSameDayAs: shift.end) {
-                Label("Ends next day", systemImage: "moon")
-            }
             HStack {
                 Text(shift.status.title)
                 Spacer()
@@ -258,9 +297,10 @@ struct WorkCalendarView: View {
 
     private func openEditor(for shift: ShiftRecord, duplicate: Bool = false) {
         let local = localCalendar(for: shift)
-        let duplicateDay = duplicate ? local.date(byAdding: .day, value: 1, to: shift.start) : nil
+        let paidMinutes = paidBreaks.first { $0.shiftID == shift.id }?.minutes ?? 0
         editor = Editor(
-            draft: ShiftDraft(shift: shift, calendar: local, duplicateOn: duplicateDay),
+            draft: ShiftDraft(
+                shift: shift, calendar: local, duplicate: duplicate, paidBreakMinutes: paidMinutes),
             calendar: local, editing: duplicate ? nil : shift)
     }
 

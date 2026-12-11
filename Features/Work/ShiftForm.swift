@@ -5,6 +5,7 @@ import SwiftUI
 struct ShiftForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Query private var employerBreakRules: [EmployerBreakRule]
     @State private var draft: ShiftDraft
     @State private var error: LocalizedStringKey?
     @State private var overlapNames: String?
@@ -35,17 +36,28 @@ struct ShiftForm: View {
                         Label(employer.name, systemImage: employer.iconName).tag(employer.id)
                     }
                 }
-                DatePicker("Date", selection: $draft.day, displayedComponents: .date)
                 DatePicker(
-                    "Start", selection: $draft.startTime, displayedComponents: .hourAndMinute)
-                DatePicker("End", selection: $draft.endTime, displayedComponents: .hourAndMinute)
-                Toggle("Ends next day", isOn: $draft.endsNextDay)
+                    "Starts", selection: $draft.start, displayedComponents: [.date, .hourAndMinute])
+                DatePicker(
+                    "Ends", selection: $draft.end, displayedComponents: [.date, .hourAndMinute])
             }
 
+            Section("Break") {
+                Picker("Break type", selection: $draft.breakMode) {
+                    Text("Automatic").tag(ShiftBreakMode.automatic)
+                    Text("Unpaid").tag(ShiftBreakMode.unpaid)
+                    Text("Paid").tag(ShiftBreakMode.paid)
+                }
+                if draft.breakMode != .automatic {
+                    LabeledContent("Break length (minutes)") {
+                        TextField("Optional", text: $draft.breakText)
+                            .accessibilityLabel("Break length in minutes")
+                            .keyboardType(.numberPad)
+                            .multilineTextAlignment(.trailing)
+                    }
+                }
+            }
             Section {
-                TextField("Unpaid break in minutes", text: $draft.breakText, prompt: Text("0"))
-                    .accessibilityLabel("Unpaid break in minutes")
-                    .keyboardType(.numberPad)
                 Picker("Status", selection: $draft.status) {
                     ForEach(ShiftStatus.allCases, id: \.self) { status in
                         Text(status.title).tag(status)
@@ -53,9 +65,19 @@ struct ShiftForm: View {
                 }
             }
 
-            if let timing = try? draft.timing(in: calendar) {
+            if let summary = try? draft.resolve(in: calendar, rules: rules) {
+                let timing = summary.timing
                 Section("Summary") {
                     LabeledContent("Duration", value: minutesText(timing.durationMinutes))
+                    LabeledContent("Break") {
+                        if summary.paidBreakMinutes > 0 {
+                            Text("\(minutesText(summary.paidBreakMinutes)) paid")
+                        } else if timing.unpaidBreakMinutes > 0 {
+                            Text("\(minutesText(timing.unpaidBreakMinutes)) unpaid")
+                        } else {
+                            Text("None")
+                        }
+                    }
                     if draft.status != .cancelled {
                         LabeledContent("Paid time", value: minutesText(timing.paidMinutes))
                         if let estimate = estimate(for: timing) {
@@ -109,6 +131,10 @@ struct ShiftForm: View {
         Binding(get: { overlapNames != nil }, set: { if !$0 { overlapNames = nil } })
     }
 
+    private var rules: [BreakRule] {
+        employerBreakRules.filter { $0.employerID == draft.employerID }.compactMap(\.rule)
+    }
+
     private func estimate(for timing: ShiftTiming) -> String? {
         let terms = employers.first { $0.id == draft.employerID }?.termsByNewestDate
             .first { $0.effectiveDate <= timing.start }
@@ -128,13 +154,12 @@ struct ShiftForm: View {
     }
 
     private func hasAnotherEmployer(for timing: ShiftTiming) -> Bool {
-        let days = [
-            calendar.dateInterval(of: .day, for: timing.start),
-            calendar.dateInterval(of: .day, for: timing.end.addingTimeInterval(-1)),
-        ].compactMap { $0 }
+        guard let lastDay = calendar.dateInterval(of: .day, for: timing.end.addingTimeInterval(-1))
+        else { return false }
+        let days = DateInterval(start: calendar.startOfDay(for: timing.start), end: lastDay.end)
         return otherShifts.contains { shift in
             shift.status != .cancelled && shift.employerID != draft.employerID
-                && days.contains { shift.timing?.touches($0) == true }
+                && shift.timing?.touches(days) == true
         }
     }
 
@@ -143,11 +168,11 @@ struct ShiftForm: View {
             guard let employer = employers.first(where: { $0.id == draft.employerID }) else {
                 throw ShiftDraftError.archivedEmployer
             }
-            try draft.save(
+            let start = try draft.save(
                 employer: employer, editing: editing, calendar: calendar,
-                allowOverlap: allowOverlap,
+                rules: rules, allowOverlap: allowOverlap,
                 in: modelContext)
-            onSave(try draft.timing(in: calendar).start)
+            onSave(start)
             dismiss()
         } catch ShiftDraftError.overlap(let ids) {
             let names = Set(
@@ -159,11 +184,9 @@ struct ShiftForm: View {
         } catch ShiftDraftError.duplicate {
             error = "A shift already exists for this employer and these times."
         } catch ShiftTimingError.invalidDuration {
-            error = "End must be after start. Turn on Ends next day for an overnight shift."
+            error = "Choose an end date and time after the start."
         } catch ShiftTimingError.invalidBreak {
-            error = "Enter an unpaid break in whole minutes between zero and the shift duration."
-        } catch ShiftDraftError.invalidLocalTime {
-            error = "Choose a valid local time for this date."
+            error = "Enter a break in whole minutes between zero and the shift duration."
         } catch ShiftDraftError.archivedEmployer {
             error = "Choose an active employer to save this shift."
         } catch {

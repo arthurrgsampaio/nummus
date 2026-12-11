@@ -16,12 +16,16 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Unified Work calendar with employer filters and local shift creation, editing, duplication and cancellation.
 - Overnight shifts, manual unpaid breaks, paid time and gross estimates based on saved pay terms.
 - A confirmation for overlapping shifts and duplicate detection across the work calendar.
+- Employer-specific automatic paid and unpaid break rules with shift overrides. Saved breaks retain their values when rules change.
+- A weekly summary that separates scheduled and completed paid time.
 
 ### Changed
+- Select a complete start and end date and time when creating or editing a shift, including shifts spanning several days.
 - Move the infrastructure counter and test notification to Settings > Diagnostics.
 - Show Home and the tab bar immediately. Open the counter store when Diagnostics is opened.
 
 ### Fixed
+- Center the Work add-shift button, use theme-appropriate text contrast and label the break input.
 - Confirm employer archive and restore actions, then return to the employer list with the updated status.
 - Render calendar color swatches in their assigned colors and mark the selection independently.
 
