@@ -44,6 +44,8 @@ struct WorkCalendarView: View {
                         openEditor(for: shift)
                     } label: {
                         shiftRow(shift)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("shift-row")

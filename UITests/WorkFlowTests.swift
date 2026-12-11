@@ -71,12 +71,16 @@ final class WorkFlowTests: XCTestCase {
         add.tap()
         app.navigationBars.buttons["Save"].tap()
         let shift = app.descendants(matching: .any).matching(identifier: "shift-row").firstMatch
-        if !shift.isHittable { app.swipeUp() }
+        app.swipeUp()
         guard shift.waitForExistence(timeout: 5) else {
             XCTFail("Expected the saved shift. \(app.debugDescription)")
             return
         }
         shift.tap()
+        guard app.navigationBars["Edit shift"].waitForExistence(timeout: 5) else {
+            XCTFail("Expected the shift editor. \(app.debugDescription)")
+            return
+        }
         let delete = app.buttons["Delete shift"]
         if !delete.isHittable { app.swipeUp() }
         delete.tap()
