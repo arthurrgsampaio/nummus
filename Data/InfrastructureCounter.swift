@@ -14,18 +14,6 @@ final class InfrastructureCounter {
         self.value = value
     }
 
-    static func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: NummusSchemaV1.self)
-        let configuration: ModelConfiguration
-        if let storeURL {
-            configuration = ModelConfiguration(
-                schema: schema, url: storeURL, cloudKitDatabase: .none)
-        } else {
-            configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
-        }
-        return try ModelContainer(for: schema, configurations: [configuration])
-    }
-
     static func read(in context: ModelContext) throws -> Int {
         try record(in: context)?.value ?? 0
     }

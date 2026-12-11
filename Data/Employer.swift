@@ -1,0 +1,37 @@
+import Foundation
+import NummusCore
+import SwiftData
+
+@Model
+final class Employer {
+    @Attribute(.unique) private(set) var id: UUID
+    private(set) var name: String
+    private(set) var colorKey: String
+    private(set) var iconName: String
+    @Relationship(deleteRule: .cascade) private(set) var terms: [EmploymentTerms]
+
+    init(name: String, colorKey: String, iconName: String, initialTerms: EmploymentTerms) {
+        id = UUID()
+        self.name = name
+        self.colorKey = colorKey
+        self.iconName = iconName
+        terms = [initialTerms]
+    }
+}
+
+@Model
+final class EmploymentTerms {
+    @Attribute(.unique) private(set) var id: UUID
+    private(set) var hourlyRate: Decimal
+    private(set) var currencyCode: String
+    private(set) var effectiveDate: Date
+    private(set) var timeZoneIdentifier: String
+
+    init(hourlyRate: Decimal, currency: Currency, effectiveDate: Date, timeZoneIdentifier: String) {
+        id = UUID()
+        self.hourlyRate = hourlyRate
+        currencyCode = currency.rawValue
+        self.effectiveDate = effectiveDate
+        self.timeZoneIdentifier = timeZoneIdentifier
+    }
+}

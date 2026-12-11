@@ -10,6 +10,7 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Portable currency and money types with exact minor-unit conversion and checked arithmetic.
 - A reporting currency preference saved locally in Settings.
 - A versioned SwiftData baseline with a compatibility test for the existing counter store.
+- Employer registration from Work with calendar color, icon, hourly rate, currency, and effective date. Employers and their initial pay terms are saved locally.
 
 ### Changed
 - Move the infrastructure counter and test notification to Settings > Diagnostics.

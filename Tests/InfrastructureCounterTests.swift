@@ -13,7 +13,7 @@ func counterSurvivesReopeningLocalStore() throws {
     let storeURL = directory.appendingPathComponent("counter.store")
 
     do {
-        let container = try InfrastructureCounter.makeContainer(storeURL: storeURL)
+        let container = try NummusStore.makeContainer(storeURL: storeURL)
         let context = ModelContext(container)
         let initialValue = try InfrastructureCounter.read(in: context)
         let firstIncrement = try InfrastructureCounter.increment(in: context)
@@ -23,7 +23,7 @@ func counterSurvivesReopeningLocalStore() throws {
         #expect(secondIncrement == 2)
     }
 
-    let reopenedContainer = try InfrastructureCounter.makeContainer(storeURL: storeURL)
+    let reopenedContainer = try NummusStore.makeContainer(storeURL: storeURL)
     let reopenedValue = try InfrastructureCounter.read(in: ModelContext(reopenedContainer))
     #expect(reopenedValue == 2)
 }
@@ -45,7 +45,7 @@ func counterSurvivesVersioningAnExistingStore() throws {
         #expect(initialValue == 1)
     }
 
-    let updatedContainer = try InfrastructureCounter.makeContainer(storeURL: storeURL)
+    let updatedContainer = try NummusStore.makeContainer(storeURL: storeURL)
     let context = ModelContext(updatedContainer)
     #expect(try InfrastructureCounter.read(in: context) == 1)
     #expect(try InfrastructureCounter.increment(in: context) == 2)
