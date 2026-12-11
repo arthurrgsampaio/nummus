@@ -7,6 +7,7 @@ struct EmployersView: View {
     @Environment(\.locale) private var locale
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
     @Query(sort: \Employer.name) private var employers: [Employer]
+    @Query private var archives: [EmployerArchive]
     @State private var showsNewEmployer = false
 
     var body: some View {
@@ -60,12 +61,18 @@ struct EmployersView: View {
         }
     }
 
+    private var archivedIDs: Set<UUID> {
+        Set(archives.map(\.employerID))
+    }
+
     private var activeEmployers: [Employer] {
-        employers.filter { $0.archivedAt == nil }
+        let ids = archivedIDs
+        return employers.filter { !ids.contains($0.id) }
     }
 
     private var archivedEmployers: [Employer] {
-        employers.filter { $0.archivedAt != nil }
+        let ids = archivedIDs
+        return employers.filter { ids.contains($0.id) }
     }
 
     private func employerLink(_ employer: Employer) -> some View {

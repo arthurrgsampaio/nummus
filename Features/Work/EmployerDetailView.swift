@@ -5,11 +5,17 @@ struct EmployerDetailView: View {
     @Environment(\.calendar) private var calendar
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
+    @Query private var archives: [EmployerArchive]
     @State private var showsEditProfile = false
     @State private var showsNewTerms = false
     @State private var showsSaveError = false
 
     let employer: Employer
+
+    init(employer: Employer) {
+        self.employer = employer
+        _archives = Query(filter: EmployerArchive.matching(employer.id))
+    }
 
     var body: some View {
         List {
@@ -25,7 +31,7 @@ struct EmployerDetailView: View {
             }
 
             Section {
-                Button(employer.archivedAt == nil ? "Archive employer" : "Restore employer") {
+                Button(archives.isEmpty ? "Archive employer" : "Restore employer") {
                     toggleArchive()
                 }
             } footer: {
@@ -68,11 +74,10 @@ struct EmployerDetailView: View {
     }
 
     private func toggleArchive() {
-        employer.setArchived(employer.archivedAt == nil)
         do {
-            try modelContext.save()
+            try EmployerArchive.setArchived(
+                archives.isEmpty, employerID: employer.id, in: modelContext)
         } catch {
-            modelContext.rollback()
             showsSaveError = true
         }
     }

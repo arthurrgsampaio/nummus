@@ -8,7 +8,6 @@ final class Employer {
     private(set) var name: String
     private(set) var colorKey: String
     private(set) var iconName: String
-    private(set) var archivedAt: Date?
     @Relationship(deleteRule: .cascade) private(set) var terms: [EmploymentTerms]
 
     init(name: String, colorKey: String, iconName: String, initialTerms: EmploymentTerms) {
@@ -31,10 +30,6 @@ final class Employer {
 
     func appendTerms(_ newTerms: EmploymentTerms) {
         terms.append(newTerms)
-    }
-
-    func setArchived(_ archived: Bool, at date: Date = .now) {
-        archivedAt = archived ? archivedAt ?? date : nil
     }
 }
 

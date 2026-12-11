@@ -16,7 +16,7 @@ func migratesExistingEmployersThenEditsArchivesAndRestoresWithoutLosingTerms() t
     let initialDate = try #require(
         calendar.date(from: DateComponents(year: 2026, month: 7, day: 1)))
     let raiseDate = try #require(calendar.date(from: DateComponents(year: 2026, month: 9, day: 1)))
-    let employerID = UUID()
+    let employerID: UUID
 
     do {
         let schema = Schema(versionedSchema: NummusSchemaV2.self)
@@ -27,9 +27,9 @@ func migratesExistingEmployersThenEditsArchivesAndRestoresWithoutLosingTerms() t
         let initialTerms = EmploymentTerms(
             hourlyRate: 14, currency: .gbp, effectiveDate: initialDate,
             timeZoneIdentifier: calendar.timeZone.identifier)
-        let original = NummusSchemaV2.Employer(
-            id: employerID, name: "Original", colorKey: "forest", iconName: "briefcase",
-            terms: [initialTerms])
+        let original = Employer(
+            name: "Original", colorKey: "forest", iconName: "briefcase", initialTerms: initialTerms)
+        employerID = original.id
         oldContext.insert(original)
         try oldContext.save()
         #expect(try InfrastructureCounter.increment(in: oldContext) == 1)
@@ -40,7 +40,7 @@ func migratesExistingEmployersThenEditsArchivesAndRestoresWithoutLosingTerms() t
         let context = ModelContext(container)
         let employer = try #require(try context.fetch(FetchDescriptor<Employer>()).first)
         #expect(employer.id == employerID)
-        #expect(employer.archivedAt == nil)
+        #expect(try context.fetch(FetchDescriptor<EmployerArchive>()).isEmpty)
         #expect(try InfrastructureCounter.read(in: context) == 1)
 
         var draft = EmployerDraft()
@@ -56,8 +56,7 @@ func migratesExistingEmployersThenEditsArchivesAndRestoresWithoutLosingTerms() t
             try draft.addTerms(
                 to: employer, in: context, locale: Locale(identifier: "en_IE"), calendar: calendar)
         }
-        employer.setArchived(true, at: raiseDate)
-        try context.save()
+        try EmployerArchive.setArchived(true, employerID: employerID, in: context, at: raiseDate)
     }
 
     let reopened = try NummusStore.makeContainer(storeURL: storeURL)
@@ -66,14 +65,15 @@ func migratesExistingEmployersThenEditsArchivesAndRestoresWithoutLosingTerms() t
     #expect(employer.name == "Renamed")
     #expect(employer.colorKey == "blue")
     #expect(employer.iconName == "building.2")
-    #expect(employer.archivedAt == raiseDate)
+    let archived = try #require(try context.fetch(FetchDescriptor<EmployerArchive>()).first)
+    #expect(archived.employerID == employerID)
+    #expect(archived.archivedAt == raiseDate)
     #expect(employer.termsByNewestDate.map(\.currencyCode) == ["EUR", "GBP"])
     #expect(employer.termsByNewestDate.map(\.effectiveDate) == [raiseDate, initialDate])
     let originalTerms = try #require(employer.termsByNewestDate.last)
     #expect(originalTerms.hourlyRate == 14)
     #expect(originalTerms.timeZoneIdentifier == calendar.timeZone.identifier)
-    employer.setArchived(false)
-    try context.save()
-    #expect(employer.archivedAt == nil)
+    try EmployerArchive.setArchived(false, employerID: employerID, in: context)
+    #expect(try context.fetch(FetchDescriptor<EmployerArchive>()).isEmpty)
     #expect(employer.terms.count == 2)
 }
