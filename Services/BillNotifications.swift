@@ -95,13 +95,22 @@ enum BillNotifications {
                         == true
             }
             let keepSnoozes = Set(snoozes.map(\.identifier))
-            let stale = billRequests.map(\.identifier).filter { !keepSnoozes.contains($0) }
             let slots = max(0, 48 - (pending.count - billRequests.count) - snoozes.count)
             let schedule = BillReminderSchedule.make(
                 open: open, reminders: reminders, now: now, today: today, end: end,
                 timeZone: timeZone)
-            center.removePendingNotificationRequests(withIdentifiers: stale)
-            for item in schedule.prefix(slots) {
+            let desired = schedule.prefix(slots).map { item in
+                let identifier =
+                    prefix + item.occurrenceID + "."
+                    + String(Int64(item.date.timeIntervalSince1970))
+                return (identifier, item)
+            }
+            let existing = Dictionary(
+                uniqueKeysWithValues: billRequests.map { ($0.identifier, $0) })
+            let keep = keepSnoozes.union(desired.map { $0.0 })
+            center.removePendingNotificationRequests(
+                withIdentifiers: existing.keys.filter { !keep.contains($0) })
+            for (identifier, item) in desired {
                 guard Self.generation == generation, !Task.isCancelled else { return }
                 let content = UNMutableNotificationContent()
                 content.title =
@@ -115,12 +124,16 @@ enum BillNotifications {
                 content.sound = .default
                 content.categoryIdentifier = category
                 content.userInfo = ["billOccurrence": item.occurrenceID]
+                if let old = existing[identifier]?.content, old.title == content.title,
+                    old.body == content.body
+                {
+                    continue
+                }
                 var components = calendar.dateComponents(
                     [.year, .month, .day, .hour, .minute], from: item.date)
                 components.timeZone = .gmt
                 let request = UNNotificationRequest(
-                    identifier: prefix + item.occurrenceID + "."
-                        + String(Int64(item.date.timeIntervalSince1970)),
+                    identifier: identifier,
                     content: content,
                     trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
                 )

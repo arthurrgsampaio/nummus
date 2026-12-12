@@ -65,8 +65,8 @@ struct RootTabView: View {
             }
             .tag(Tab.funds)
         }
-        .onChange(of: billRoute.occurrenceID, initial: true) {
-            if billRoute.occurrenceID != nil { selectedTab = .budget }
+        .onChange(of: billRoute.occurrenceID, initial: true) { _, occurrenceID in
+            if occurrenceID != nil { selectedTab = .budget }
         }
         .tint(NummusTheme(colorScheme: colorScheme).accent)
     }
