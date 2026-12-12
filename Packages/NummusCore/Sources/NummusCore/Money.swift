@@ -64,6 +64,16 @@ public struct Money: Equatable, Sendable {
         }
         return Money(minorUnits: result, currency: currency)
     }
+
+    public static func total(minorUnits amounts: some Sequence<Int64>, currency: Currency) throws
+        -> Money
+    {
+        // Accumulate exactly without overflowing Int64 before offsetting movements are applied.
+        var total = amounts.reduce(Decimal.zero) { $0 + Decimal($1) }
+        let text = NSDecimalString(&total, Locale(identifier: "en_US_POSIX"))
+        guard let minorUnits = Int64(text) else { throw MoneyError.amountOutOfRange }
+        return Money(minorUnits: minorUnits, currency: currency)
+    }
 }
 
 public enum MoneyError: Error, Equatable, Sendable {

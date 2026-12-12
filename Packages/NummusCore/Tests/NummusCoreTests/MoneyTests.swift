@@ -3,6 +3,16 @@ import NummusCore
 import Testing
 
 @Test
+func balancesSumExactlyBeforeCheckingTheStoredRange() throws {
+    #expect(
+        try Money.total(minorUnits: [Int64.max, 10, -11], currency: .eur).minorUnits == Int64.max
+            - 1)
+    #expect(throws: MoneyError.amountOutOfRange) {
+        try Money.total(minorUnits: [Int64.max, 1], currency: .eur)
+    }
+}
+
+@Test
 func convertsExactAmountsUsingCurrencyPrecision() throws {
     let euros = try decimal("12.34")
     let yen = try decimal("12")

@@ -27,8 +27,17 @@ struct RootTabView: View {
                 Label("Work", systemImage: "calendar")
             }
             .tag(Tab.work)
-            emptyTab("Money", emptyTitle: "No accounts yet", systemImage: "wallet.bifold")
-                .tag(Tab.money)
+            ZStack {
+                LocalStorageView {
+                    NavigationStack {
+                        MoneyView()
+                    }
+                }
+            }
+            .tabItem {
+                Label("Money", systemImage: "wallet.bifold")
+            }
+            .tag(Tab.money)
             emptyTab("Budget", emptyTitle: "No budget yet", systemImage: "chart.pie")
                 .tag(Tab.budget)
             emptyTab("Funds", emptyTitle: "No funds yet", systemImage: "banknote")

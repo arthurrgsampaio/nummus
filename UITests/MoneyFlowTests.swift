@@ -1,0 +1,44 @@
+import XCTest
+
+final class MoneyFlowTests: XCTestCase {
+    @MainActor
+    func testOpeningBalanceAndUnassignedIncomeUpdateAccountBalance() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--ui-testing-in-memory", "-AppleLanguages", "(en)", "-AppleLocale", "en_IE",
+        ]
+        app.launch()
+
+        app.tabBars.buttons["Money"].tap()
+        let addAccount = app.buttons["Add account"]
+        guard addAccount.waitForExistence(timeout: 10) else {
+            XCTFail("Expected Money. \(app.debugDescription)")
+            return
+        }
+        addAccount.tap()
+        let name = app.textFields["Account name"]
+        name.tap()
+        name.typeText("Sample bank")
+        let opening = app.textFields["Opening balance"]
+        opening.tap()
+        opening.typeText("100")
+        app.navigationBars.buttons["Save"].tap()
+
+        let add = app.buttons["Add transaction"]
+        guard add.waitForExistence(timeout: 5) else {
+            XCTFail("Expected the saved account. \(app.debugDescription)")
+            return
+        }
+        add.tap()
+        app.buttons["Income"].tap()
+        let amount = app.textFields["Amount"]
+        amount.tap()
+        amount.typeText("20")
+        app.navigationBars.buttons["Save"].tap()
+
+        let account = app.buttons["money-account-row"]
+        XCTAssertTrue(account.waitForExistence(timeout: 5))
+        XCTAssertTrue(account.label.contains("120.00"), account.label)
+        XCTAssertTrue(app.buttons["money-transaction-row"].waitForExistence(timeout: 5))
+    }
+}
