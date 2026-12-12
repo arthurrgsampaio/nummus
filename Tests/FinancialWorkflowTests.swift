@@ -164,6 +164,56 @@ func moneyReportSeparatesFeesAndEscapesUserSuppliedCSVFields() throws {
     #expect(report.csv().contains(",EUR,20,"))
 }
 
+@MainActor
+@Test
+func variableSpendingPreservesTheExactTargetAfterSubtractingPostedSpending() throws {
+    let calendar = LedgerDates.calendar
+    let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 29)))
+    let month = try #require(calendar.dateInterval(of: .month, for: today))
+    let budget = MonthlyBudget(
+        month: month.start, currency: .eur, essential: 2_500,
+        discretionary: 1_000, savings: 2_000)
+    let byDay = try BudgetSpendingScenario.make(
+        for: .eur, plans: [budget], today: today, end: month.end
+    ) { _, bucket in
+        Money(minorUnits: bucket == .essential ? 2_000 : 999, currency: .eur)
+    }
+    #expect(byDay.count == 3)
+    #expect(byDay[today]?.minorUnits == 167)
+    #expect(
+        try Money.total(minorUnits: byDay.values.map(\.minorUnits), currency: .eur).minorUnits
+            == 501)
+    let flow = try BillCashFlow(
+        account: sampleAccount(), opening: Money(minorUnits: 500, currency: .eur),
+        pending: [], today: today, end: month.end, variableSpending: byDay)
+    #expect(flow.points.last?.unreserved.minorUnits == -1)
+    #expect(flow.modeledSpending.minorUnits == 501)
+}
+
+@MainActor
+@Test
+func cadenceChangePartitionsTheScheduleAndCopiesItsReminder() throws {
+    let container = try financeContainer()
+    let context = ModelContext(container)
+    let day = financialTestDay
+    let start = day.addingTimeInterval(3 * 86_400)
+    let end = day.addingTimeInterval(19 * 86_400)
+    let plan = BillPlan(
+        name: "Sample", accountID: UUID(), amount: 1_500, anchor: day, endDay: nil,
+        recurrence: .weekly, method: .manual, category: nil)
+    context.insert(plan)
+    context.insert(BillReminder(planID: plan.id, leadDays: 2, minuteOfDay: 540, followsUp: true))
+    try context.save()
+    try BillCadenceChange.replace(
+        plan, from: start, recurrence: .fortnightly, today: day, in: context)
+    let bills = try BillOccurrence.pending(
+        plans: context.fetch(FetchDescriptor<BillPlan>()), events: [], before: end)
+    #expect(bills.map(\.day) == [day, start, start.addingTimeInterval(14 * 86_400)])
+    #expect(bills.first?.plan.id == plan.id)
+    #expect(bills.last?.plan.id != plan.id)
+    #expect(try context.fetchCount(FetchDescriptor<BillReminder>()) == 2)
+}
+
 private var financialTestDay: Date { Date(timeIntervalSince1970: 86_400) }
 
 private func sampleAccount() -> CashAccount {

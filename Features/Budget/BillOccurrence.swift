@@ -204,6 +204,7 @@ enum BillIssue: Error {
     case endBeforeFirstDue
     case invalidRevisionDate
     case revisionConflicts
+    case unchangedCadence
     case invalidInstallment
     case hasInstallments
 }

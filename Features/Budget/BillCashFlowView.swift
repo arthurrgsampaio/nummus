@@ -14,12 +14,13 @@ struct BillCashFlow {
     let points: [Point]
     let bills: [BillOccurrence]
     let receipts: [ExpectedIncome]
+    let modeledSpending: Money
 
     var firstShortfall: Point? { points.first { $0.lowest.minorUnits < 0 } }
 
     init(
         account: CashAccount, opening: Money, pending: [BillOccurrence], today: Date, end: Date,
-        expected: [ExpectedIncome] = []
+        expected: [ExpectedIncome] = [], variableSpending: [Date: Money] = [:]
     )
         throws
     {
@@ -31,6 +32,12 @@ struct BillCashFlow {
                 && entry.dueDay.map { $0 >= today && $0 < end } == true
         }.sorted { ($0.dueDay ?? .distantFuture, $0.name) < ($1.dueDay ?? .distantFuture, $1.name) }
         let receiptsByDay = Dictionary(grouping: receipts, by: \.dueDay)
+        let spending = variableSpending.filter { $0.key >= today && $0.key < end }
+        guard spending.values.allSatisfy({ $0.currency == opening.currency }) else {
+            throw MoneyError.currencyMismatch
+        }
+        modeledSpending = try Money.total(
+            minorUnits: spending.values.map(\.minorUnits), currency: opening.currency)
         var balance = opening
         var timeline: [Point] = []
         var day = today
@@ -40,13 +47,14 @@ struct BillCashFlow {
                     minorUnits: [balance.minorUnits] + due.map { -$0.remaining },
                     currency: balance.currency)
             }
-            let afterBills = balance
+            if let variable = spending[day] { balance = try balance.subtracting(variable) }
+            let afterOutflows = balance
             if let incoming = receiptsByDay[day] {
                 balance = try Money.total(
                     minorUnits: [balance.minorUnits] + incoming.map(\.amount),
                     currency: balance.currency)
             }
-            timeline.append(Point(day: day, unreserved: balance, lowest: afterBills))
+            timeline.append(Point(day: day, unreserved: balance, lowest: afterOutflows))
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
         }
@@ -59,7 +67,12 @@ struct BillCashFlowView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedID: UUID?
     @State private var includesExpected = false
+    @State private var includesSpending = false
     @Query private var expectations: [ExpectedIncome]
+    @Query private var budgets: [MonthlyBudget]
+    @Query private var assignments: [SpendingAssignment]
+    @Query private var billEvents: [BillEvent]
+    @Query private var installments: [BillInstallment]
 
     let balances: FundBalances
     let pending: [BillOccurrence]
@@ -81,12 +94,13 @@ struct BillCashFlowView: View {
                 if expectations.contains(where: { $0.isOpen && $0.accountID == account.id }) {
                     Toggle("Include dated expected income", isOn: $includesExpected)
                 }
+                if budgets.contains(where: {
+                    $0.currencyCode == account.currencyCode && $0.month < end
+                }) {
+                    Toggle("Model remaining spending", isOn: $includesSpending)
+                }
                 if let opening = try? balances.snapshot(for: account).unreserved,
-                    let flow = try? BillCashFlow(
-                        account: account, opening: opening, pending: pending, today: today,
-                        end: end,
-                        expected: includesExpected ? expectations : []
-                    ),
+                    let flow = try? forecast(for: account, opening: opening),
                     let closing = flow.points.last
                 {
                     forecast(flow, opening: opening, closing: closing)
@@ -96,6 +110,27 @@ struct BillCashFlowView: View {
             }
         }
         .navigationTitle("Bill cash flow")
+    }
+
+    private func forecast(for account: CashAccount, opening: Money) throws -> BillCashFlow {
+        let spending: [Date: Money]
+        if includesSpending {
+            spending = try BudgetSpendingScenario.make(
+                for: opening.currency, plans: budgets, today: today, end: end
+            ) { window, bucket in
+                let activity = MonthlyPlanActivity(
+                    currency: opening.currency, window: window, accounts: balances.accounts,
+                    entries: balances.entries, assignments: assignments, billEvents: billEvents,
+                    billInstallments: installments, funds: balances.funds,
+                    movements: balances.movements)
+                return try activity.spending(bucket)
+            }
+        } else {
+            spending = [:]
+        }
+        return try BillCashFlow(
+            account: account, opening: opening, pending: pending, today: today, end: end,
+            expected: includesExpected ? expectations : [], variableSpending: spending)
     }
 
     private func forecast(_ flow: BillCashFlow, opening: Money, closing: BillCashFlow.Point)
@@ -121,11 +156,19 @@ struct BillCashFlowView: View {
                     )
                 }
             } footer: {
-                Text(
-                    includesExpected
-                        ? "Includes dated expected income from today onward. Bills are applied before same-day deposits. Undated and overdue income and variable spending are excluded."
-                        : "Includes unpaid bills, with overdue amounts applied today. Future income and variable spending are excluded."
-                )
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(
+                        "Overdue bills are applied today. Outflows come before expected receipts on the same day."
+                    )
+                    if includesExpected {
+                        Text("Only dated expected income from today onward is included.")
+                    }
+                    if includesSpending {
+                        Text(
+                            "The scenario spreads the remaining essential and discretionary targets across the rest of each month, using this account. Savings targets and unclassified expenses are excluded from the modeled amounts."
+                        )
+                    }
+                }
             }
             Section("Daily projection") {
                 Chart {
@@ -147,6 +190,12 @@ struct BillCashFlowView: View {
                     }
                 }
                 .frame(minHeight: 160)
+            }
+            if includesSpending {
+                Section("Spending scenario") {
+                    LabeledContent(
+                        "Modeled outflows", value: flow.modeledSpending.displayText(locale: locale))
+                }
             }
             if !flow.receipts.isEmpty {
                 Section("Expected income included") {

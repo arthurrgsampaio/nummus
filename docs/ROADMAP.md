@@ -100,7 +100,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add bill installments and restore the outstanding amount on reversal (BILL-03).
 - [x] Add dated and undated expected income, receipt matching and optional dated income in cash flow (PAY-06, MONEY-04).
 - [x] Add remaining transaction filters, recent category reuse, and monthly and yearly Money reports with local CSV export (MONEY-04, REPORT-02).
-- [ ] Add recurrence cadence changes, category lifecycle management, consolidated currency conversion, scheduled payroll receipts and variable spending scenarios.
+- [x] Add recurrence cadence changes and opt-in variable spending scenarios (BILL-01, BUD-03).
+- [ ] Add category lifecycle management, consolidated currency conversion and scheduled payroll receipts.
 
 ### Funds and Home overview (FUND-01/02, REPORT-01)
 

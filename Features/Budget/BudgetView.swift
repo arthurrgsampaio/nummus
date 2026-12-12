@@ -61,6 +61,8 @@ struct BudgetView: View {
                     }
                 case .reminder(let plan):
                     BillReminderForm(plan: plan, reminder: reminder(for: plan))
+                case .cadence(let plan):
+                    BillCadenceForm(plan: plan, today: today)
                 case .revision(let plan):
                     if let currency = accounts.first(where: { $0.id == plan.accountID })?.currency {
                         BillScheduleRevisionForm(
@@ -213,8 +215,15 @@ struct BudgetView: View {
                         ForEach(plans) { plan in
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(latestRevision(for: plan)?.name ?? plan.name).font(.headline)
-                                Text(plan.stoppedOn == nil ? plan.recurrence.title : "Stopped")
+                                if let stop = plan.stoppedOn {
+                                    Text(
+                                        stop <= today
+                                            ? "Stopped" : "Ends \(stop.formatted(dateStyle))"
+                                    )
                                     .foregroundStyle(.secondary)
+                                } else {
+                                    Text(plan.recurrence.title).foregroundStyle(.secondary)
+                                }
                                 Button {
                                     editor = Editor(mode: .reminder(plan))
                                 } label: {
@@ -228,6 +237,10 @@ struct BudgetView: View {
                                         editor = Editor(mode: .revision(plan))
                                     }
                                     .buttonStyle(.borderless)
+                                    Button("Change frequency") {
+                                        editor = Editor(mode: .cadence(plan))
+                                    }
+                                    .buttonStyle(.borderless)
                                     Button("Stop future bills", role: .destructive) {
                                         planToStop = plan
                                     }
@@ -239,6 +252,11 @@ struct BudgetView: View {
                 }
             }
         }
+    }
+
+    private var dateStyle: Date.FormatStyle {
+        Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: .gmt)
     }
 
     private var monthFormat: Date.FormatStyle {
@@ -390,6 +408,7 @@ struct BudgetView: View {
             case occurrence(BillOccurrence)
             case reminder(BillPlan)
             case revision(BillPlan)
+            case cadence(BillPlan)
         }
         let id = UUID()
         let mode: Mode

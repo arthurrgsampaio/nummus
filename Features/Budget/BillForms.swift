@@ -32,6 +32,7 @@ extension BillIssue {
             "Choose an effective date from today through the end of the schedule."
         case BillIssue.revisionConflicts:
             "Choose a date after later revisions and any occurrences you have already changed, skipped or paid."
+        case BillIssue.unchangedCadence: "Choose a new frequency or a different first due date."
         case BillIssue.invalidInstallment:
             "Enter a positive installment smaller than the amount due. Use Confirm payment to close the bill."
         case BillIssue.hasInstallments:

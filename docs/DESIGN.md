@@ -104,7 +104,7 @@ Work includes a Payroll list, with confirmed totals per currency, a payslip draf
 
 ## Bill management
 
-References 15, 16 and 28 inform the optional reminder indicator and reminder form. Reminder previews use generic manual-payment or direct-debit text to keep financial details private. The cash-flow screen follows reference 18 with an account picker, projected month-end balance, shortfall date, daily chart and included events. Dated expected income can be included explicitly. Forecast assumptions are visible with the chart. The Money report follows reference 26 with actual income and expense summaries and breakdown bars. It labels posted activity separately from forecasts and uses the native file export sheet.
+References 15, 16 and 28 inform the optional reminder indicator and reminder form. Reminder previews use generic manual-payment or direct-debit text to keep financial details private. The cash-flow screen follows reference 18 with an account picker, projected month-end balance, shortfall date, daily chart and included events. Dated expected income and remaining variable-spending targets can be included explicitly. Forecast assumptions are visible with the chart. The Money report follows reference 26 with actual income and expense summaries and breakdown bars. It labels posted activity separately from forecasts and uses the native file export sheet.
 
 ## Funds and Home overview
 
