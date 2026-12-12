@@ -6,6 +6,7 @@ struct TransactionEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
+    @Query private var entries: [LedgerEntry]
     @State private var draft: LedgerDraft
     @State private var error: LocalizedStringKey?
     @State private var confirmsReversal = false
@@ -54,6 +55,13 @@ struct TransactionEditor: View {
                 Section("Optional details") {
                     TextField(draft.kind == .income ? "Source or name" : "Name", text: $draft.name)
                     TextField("Category", text: $draft.category)
+                    if !categories.isEmpty {
+                        Menu("Use a recent category") {
+                            ForEach(categories, id: \.self) { category in
+                                Button(category) { draft.category = category }
+                            }
+                        }
+                    }
                     if draft.kind == .expense {
                         Picker("Monthly plan", selection: $draft.spendingBucket) {
                             Text("Unclassified").tag(SpendingBucket?.none)
@@ -107,6 +115,13 @@ struct TransactionEditor: View {
                 "Account balances will be recalculated. This transaction will stay in the history as reversed."
             )
         }
+    }
+
+    private var categories: [String] {
+        let active = entries.filter { $0.kind == draft.kind && $0.reversedAt == nil }
+            .sorted { $0.createdAt > $1.createdAt }
+        var seen = Set<String>()
+        return Array(active.compactMap(\.category).filter { seen.insert($0).inserted }.prefix(12))
     }
 
     private var source: CashAccount? {

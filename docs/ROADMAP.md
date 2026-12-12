@@ -97,7 +97,10 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add recurring bill revisions for name, amount, payment method and category without changing the recurrence anchor (BILL-01).
 - [x] Add a daily bill-only cash-flow view with per-account shortfall dates (BUD-02/03).
 - [ ] Validate alert delivery, opening a bill from a notification, and snoozing on iPhone.
-- [ ] Add partial bill payments, recurrence cadence changes, reusable category management, source filters, and consolidated currency conversion. Full cash-flow modeling still requires expected receipts and variable spending.
+- [x] Add bill installments and restore the outstanding amount on reversal (BILL-03).
+- [x] Add dated and undated expected income, receipt matching and optional dated income in cash flow (PAY-06, MONEY-04).
+- [x] Add remaining transaction filters, recent category reuse, and monthly and yearly Money reports with local CSV export (MONEY-04, REPORT-02).
+- [ ] Add recurrence cadence changes, category lifecycle management, consolidated currency conversion, scheduled payroll receipts and variable spending scenarios.
 
 ### Funds and Home overview (FUND-01/02, REPORT-01)
 

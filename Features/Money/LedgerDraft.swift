@@ -72,11 +72,14 @@ struct LedgerDraft {
         replacing original: LedgerEntry? = nil, locale: Locale, today: Date,
         in context: ModelContext
     ) throws {
-        if let original, try BillEvent.paymentLink(for: original.id, in: context) != nil {
+        if let original, try Self.isBillPayment(original.id, in: context) {
             throw LedgerIssue.billPayment
         }
         if let original, try PayrollReceipt.paymentLink(for: original.id, in: context) != nil {
             throw LedgerIssue.payrollPayment
+        }
+        if let original, try ExpectedIncome.hasLedgerLink(original.id, in: context) {
+            throw LedgerIssue.expectedIncomePayment
         }
         do {
             try stage(replacing: original, locale: locale, today: today, in: context)
@@ -121,14 +124,23 @@ struct LedgerDraft {
 
     @MainActor
     static func reverse(_ entry: LedgerEntry, in context: ModelContext) throws {
-        if try BillEvent.paymentLink(for: entry.id, in: context) != nil {
+        if try isBillPayment(entry.id, in: context) {
             throw LedgerIssue.billPayment
         }
         if try PayrollReceipt.paymentLink(for: entry.id, in: context) != nil {
             throw LedgerIssue.payrollPayment
         }
+        if try ExpectedIncome.hasLedgerLink(entry.id, in: context) {
+            throw LedgerIssue.expectedIncomePayment
+        }
         try stageReversal(entry, in: context)
         try commit(in: context)
+    }
+
+    @MainActor
+    private static func isBillPayment(_ id: UUID, in context: ModelContext) throws -> Bool {
+        try BillEvent.paymentLink(for: id, in: context) != nil
+            || BillInstallment.hasLedgerLink(id, in: context)
     }
 
     @MainActor
@@ -241,6 +253,7 @@ enum LedgerIssue: Error, Equatable {
     case alreadyReversed
     case billPayment
     case payrollPayment
+    case expectedIncomePayment
     case archivedAccount
     case accountHasHistory
 }

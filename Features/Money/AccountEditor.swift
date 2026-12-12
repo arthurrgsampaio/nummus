@@ -102,7 +102,7 @@ struct AccountEditor: View {
                     }
                 } footer: {
                     Text(
-                        "Archiving keeps the balance and history. Only accounts without transactions, bills or funds can be deleted."
+                        "Archiving keeps the balance and history. Only accounts without transactions, bills, funds or expected income can be deleted."
                     )
                 }
             }

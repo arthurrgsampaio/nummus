@@ -32,6 +32,10 @@ extension BillIssue {
             "Choose an effective date from today through the end of the schedule."
         case BillIssue.revisionConflicts:
             "Choose a date after later revisions and any occurrences you have already changed, skipped or paid."
+        case BillIssue.invalidInstallment:
+            "Enter a positive installment smaller than the amount due. Use Confirm payment to close the bill."
+        case BillIssue.hasInstallments:
+            "Reverse active installments before changing or skipping this bill."
         case BillIssue.missingPayment: "The linked payment could not be found."
         default: LedgerIssue.message(for: error)
         }
@@ -145,6 +149,7 @@ struct BillActionsView<Reminder: View>: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     @State private var confirmsChange = false
+    @State private var installmentToReverse: BillInstallment?
     @State private var error: LocalizedStringKey?
 
     let occurrence: BillOccurrence
@@ -161,6 +166,12 @@ struct BillActionsView<Reminder: View>: View {
                     "Scheduled amount",
                     value: Money(minorUnits: occurrence.amount, currency: currency)
                         .displayText(locale: locale))
+                if occurrence.isOpen, occurrence.hasInstallments {
+                    LabeledContent(
+                        "Remaining",
+                        value: Money(minorUnits: occurrence.remaining, currency: currency)
+                            .displayText(locale: locale))
+                }
                 LabeledContent("Due date") {
                     Text(occurrence.day, format: .dateTime.day().month(.abbreviated).year())
                 }
@@ -169,18 +180,47 @@ struct BillActionsView<Reminder: View>: View {
                 if occurrence.isOpen {
                     if accounts.contains(where: { $0.currency == currency }) {
                         NavigationLink("Confirm payment") { form(.pay) }
+                        NavigationLink("Record installment") { form(.installment) }
                     } else {
                         Text("Add or restore an account in this currency to confirm payment.")
                             .foregroundStyle(.secondary)
                     }
-                    NavigationLink("Edit this bill") { form(.revise) }
+                    if !occurrence.hasInstallments {
+                        NavigationLink("Edit this bill") { form(.revise) }
+                        Button("Skip this bill") { confirmsChange = true }
+                    }
                     NavigationLink("Bill reminders", destination: reminder)
-                    Button("Skip this bill") { confirmsChange = true }
                 } else if occurrence.isPaid {
                     Button("Reverse payment", role: .destructive) { confirmsChange = true }
                 } else {
                     Button("Restore bill") {
                         update { try occurrence.setSkipped(false, in: modelContext) }
+                    }
+                }
+            }
+            if !occurrence.installments.isEmpty {
+                Section("Installments") {
+                    ForEach(occurrence.installments.sorted { $0.day < $1.day }, id: \.id) {
+                        installment in
+                        VStack(alignment: .leading, spacing: 4) {
+                            LabeledContent {
+                                Text(
+                                    Money(minorUnits: installment.amount, currency: currency)
+                                        .displayText(locale: locale))
+                            } label: {
+                                Text(
+                                    installment.day,
+                                    format: .dateTime.day().month(.abbreviated).year())
+                            }
+                            if installment.reversedAt != nil {
+                                Text("Reversed").font(.caption).foregroundStyle(.secondary)
+                            } else if occurrence.isOpen {
+                                Button("Reverse installment", role: .destructive) {
+                                    installmentToReverse = installment
+                                }
+                                .buttonStyle(.borderless)
+                            }
+                        }
                     }
                 }
             }
@@ -210,7 +250,23 @@ struct BillActionsView<Reminder: View>: View {
                 Text("This occurrence will be removed from the forecast.")
             }
         }
+        .alert(
+            "Reverse installment?", isPresented: confirmsInstallment,
+            presenting: installmentToReverse
+        ) { installment in
+            Button("Cancel", role: .cancel) {}
+            Button("Reverse installment", role: .destructive) {
+                update { try occurrence.reverseInstallment(installment.id, in: modelContext) }
+            }
+        } message: { _ in
+            Text("Money will reverse this expense and the amount due will increase.")
+        }
         .modifier(LedgerSaveAlert(error: $error))
+    }
+
+    private var confirmsInstallment: Binding<Bool> {
+        Binding(
+            get: { installmentToReverse != nil }, set: { if !$0 { installmentToReverse = nil } })
     }
 
     private func form(_ action: BillOccurrenceForm.Action) -> some View {
@@ -230,13 +286,14 @@ struct BillActionsView<Reminder: View>: View {
 }
 
 private struct BillOccurrenceForm: View {
-    enum Action: Equatable { case pay, revise }
+    enum Action: Equatable { case pay, installment, revise }
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
     @State private var amount: String
     @State private var day: Date
+    @State private var installmentID = UUID()
     @State private var accountID: UUID
     @State private var error: LocalizedStringKey?
 
@@ -259,9 +316,13 @@ private struct BillOccurrenceForm: View {
         self.action = action
         self.onSave = onSave
         _amount = State(
-            initialValue: Money(minorUnits: occurrence.amount, currency: currency).entryText(
-                locale: locale))
-        _day = State(initialValue: action == .pay ? today : occurrence.day)
+            initialValue: action == .installment
+                ? ""
+                : Money(
+                    minorUnits: action == .pay ? occurrence.remaining : occurrence.amount,
+                    currency: currency
+                ).entryText(locale: locale))
+        _day = State(initialValue: action == .revise ? occurrence.day : today)
         let preferred = compatible.first { $0.id == occurrence.plan.accountID }
         _accountID = State(
             initialValue: (preferred ?? compatible.first)?.id ?? occurrence.plan.accountID)
@@ -272,7 +333,7 @@ private struct BillOccurrenceForm: View {
             Section {
                 Text(occurrence.name).font(.headline)
                 TextField("Amount (\(currency.rawValue))", text: $amount).keyboardType(.decimalPad)
-                if action == .pay {
+                if action != .revise {
                     Picker("Paid from", selection: $accountID) {
                         ForEach(accounts) { account in Text(account.name).tag(account.id) }
                     }
@@ -282,29 +343,42 @@ private struct BillOccurrenceForm: View {
                     DatePicker("Due date", selection: $day, displayedComponents: .date)
                 }
             } footer: {
-                if action == .pay {
-                    Text("Confirming records one actual expense in Money.")
+                if action != .revise {
+                    Text(
+                        action == .installment
+                            ? "This records an expense and leaves the rest of the bill open."
+                            : "Confirming records an expense and closes the bill, even if the amount differs from the remaining balance."
+                    )
                 }
             }
         }
-        .navigationTitle(action == .pay ? "Confirm payment" : "Edit this bill")
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button(action == .pay ? "Confirm" : "Save", action: save).bold()
+                Button(action == .revise ? "Save" : "Confirm", action: save).bold()
             }
         }
         .modifier(LedgerSaveAlert(error: $error))
     }
 
+    private var title: LocalizedStringKey {
+        switch action {
+        case .pay: "Confirm payment"
+        case .installment: "Record installment"
+        case .revise: "Edit this bill"
+        }
+    }
+
     private func save() {
         do {
             switch action {
-            case .pay:
+            case .pay, .installment:
                 try occurrence.recordPayment(
                     amount: amount, on: day, accountID: accountID, locale: locale,
-                    today: today, in: modelContext)
+                    today: today, in: modelContext,
+                    installmentID: action == .installment ? installmentID : nil)
             case .revise:
                 let money = try Money(entered: amount, currency: currency, locale: locale)
                 try occurrence.change(day: day, amount: money, in: modelContext)

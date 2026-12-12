@@ -5,6 +5,10 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Record, reconcile and reverse bill installments while keeping the unpaid remainder in forecasts.
+- Add dated or undated expected deposits. Match existing Money income or post a new receipt, and optionally include dated expectations in cash flow.
+- Add monthly and yearly Money reports by currency and account, category and income breakdowns, and local CSV export.
+- Filter transactions by currency, source, employer and category. Reuse recently used categories when entering transactions.
 - Optional per-bill local reminders with configurable lead time, local delivery time, weekly overdue follow-up, and snooze.
 - Effective-dated revisions for recurring bill details, preserving the original cadence and saved occurrences.
 - Daily bill cash-flow projection by account with the first projected shortfall and a list of unpaid bills.
@@ -57,9 +61,6 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [0.0.1] - 2026-12-11
 
 ### Added
-- Optional per-bill local reminders with configurable lead time, local delivery time, weekly overdue follow-up, and snooze.
-- Effective-dated revisions for recurring bill details, preserving the original cadence and saved occurrences.
-- Daily bill cash-flow projection by account with the first projected shortfall and a list of unpaid bills.
 - Initial v1.0 requirements baseline, including optional per-bill payment reminders for manual and automatic payments.
 - Architecture proposal, setup guide, roadmap, engineering conventions and coding-assistant context.
 - Unified visual design specification, semantic tokens, 58 individual mockups and six contact sheets in both themes, plus offline gallery.

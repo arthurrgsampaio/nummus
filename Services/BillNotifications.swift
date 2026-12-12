@@ -81,13 +81,15 @@ enum BillNotifications {
             }
             let events = try context.fetch(FetchDescriptor<BillEvent>())
             let revisions = try context.fetch(FetchDescriptor<BillScheduleRevision>())
+            let installments = try context.fetch(FetchDescriptor<BillInstallment>())
             let now = Date.now
             let timeZone = TimeZone.current
             let calendar = LedgerDates.calendar
             let today = LedgerDates.today(in: timeZone, now: now)
             guard let end = calendar.date(byAdding: .day, value: 60, to: today) else { return }
             let open = BillOccurrence.pending(
-                plans: plans, events: events, revisions: revisions, before: end)
+                plans: plans, events: events, revisions: revisions, installments: installments,
+                before: end)
             let openIDs = Set(open.map(\.id))
             let snoozes = billRequests.filter { request in
                 request.identifier.hasSuffix(".snooze")

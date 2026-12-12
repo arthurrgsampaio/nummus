@@ -39,7 +39,9 @@ private struct HomeOverview: View {
     @Query private var plans: [BillPlan]
     @Query private var billEvents: [BillEvent]
     @Query private var billRevisions: [BillScheduleRevision]
+    @Query private var billInstallments: [BillInstallment]
     @Query private var employers: [Employer]
+    @Query private var expectations: [ExpectedIncome]
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
 
     let openMoney: () -> Void
@@ -65,6 +67,7 @@ private struct HomeOverview: View {
                 } else {
                     balanceSection(theme)
                     billsSection(theme, now: now)
+                    expectedSection(theme, now: now)
                 }
                 shiftsSection(theme, now: now)
             }
@@ -126,7 +129,8 @@ private struct HomeOverview: View {
         let today = LedgerDates.today(in: timeZone, now: now)
         let end = LedgerDates.calendar.dateInterval(of: .month, for: today)?.end ?? today
         let upcoming = BillOccurrence.pending(
-            plans: plans, events: billEvents, revisions: billRevisions, before: end)
+            plans: plans, events: billEvents, revisions: billRevisions,
+            installments: billInstallments, before: end)
         let style = Date.FormatStyle(
             date: .abbreviated, time: .omitted, locale: locale,
             calendar: LedgerDates.calendar, timeZone: .gmt)
@@ -144,7 +148,7 @@ private struct HomeOverview: View {
                             .currency
                         {
                             Text(
-                                Money(minorUnits: bill.amount, currency: currency).displayText(
+                                Money(minorUnits: bill.remaining, currency: currency).displayText(
                                     locale: locale)
                             )
                             .font(.headline.monospacedDigit())
@@ -157,6 +161,40 @@ private struct HomeOverview: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
                     .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func expectedSection(_ theme: NummusTheme, now: Date) -> some View {
+        let today = LedgerDates.today(in: timeZone, now: now)
+        let upcoming = expectations.filter { $0.isOpen && ($0.dueDay.map { $0 >= today } ?? false) }
+            .sorted {
+                ($0.dueDay ?? .distantFuture, $0.name) < ($1.dueDay ?? .distantFuture, $1.name)
+            }
+        if !upcoming.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                sectionHeader("Expected income", actionTitle: "Money", action: openMoney)
+                ForEach(upcoming.prefix(3)) { expectation in
+                    if let day = expectation.dueDay,
+                        let currency = accounts.first(where: { $0.id == expectation.accountID })?
+                            .currency
+                    {
+                        VStack(alignment: .leading, spacing: 4) {
+                            LabeledContent(
+                                expectation.name,
+                                value: Money(minorUnits: expectation.amount, currency: currency)
+                                    .displayText(locale: locale))
+                            let style = Date.FormatStyle(
+                                date: .abbreviated, time: .omitted, locale: locale,
+                                calendar: LedgerDates.calendar, timeZone: .gmt)
+                            Text(day.formatted(style)).font(.subheadline).foregroundStyle(
+                                theme.secondaryText)
+                        }
+                        .padding(12)
+                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
+                    }
                 }
             }
         }

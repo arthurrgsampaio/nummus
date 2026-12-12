@@ -10,6 +10,7 @@ struct MonthlyPlanView: View {
     @Query private var entries: [LedgerEntry]
     @Query private var assignments: [SpendingAssignment]
     @Query private var billEvents: [BillEvent]
+    @Query private var billInstallments: [BillInstallment]
     @Query private var funds: [SavingsFund]
     @Query private var movements: [FundMovement]
     @State private var selectedCurrency: Currency?
@@ -70,7 +71,8 @@ struct MonthlyPlanView: View {
         let plan = saved ?? priorBudget(for: currency)
         let activity = MonthlyPlanActivity(
             currency: currency, window: window, accounts: accounts, entries: entries,
-            assignments: assignments, billEvents: billEvents, funds: funds, movements: movements)
+            assignments: assignments, billEvents: billEvents, billInstallments: billInstallments,
+            funds: funds, movements: movements)
         let month = Date.FormatStyle(
             locale: locale, calendar: LedgerDates.calendar, timeZone: .gmt
         ).month(.wide).year()
