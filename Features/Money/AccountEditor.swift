@@ -13,7 +13,6 @@ struct AccountEditor: View {
     @State private var opening = ""
     @State private var openingDay: Date
     @State private var color: AccentColor
-    @State private var icon: AccountIcon
     @State private var error: LocalizedStringKey?
 
     let account: CashAccount?
@@ -28,7 +27,6 @@ struct AccountEditor: View {
         _openingDay = State(initialValue: account?.openingDay ?? today)
         _color = State(
             initialValue: account.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .forest)
-        _icon = State(initialValue: account.flatMap { AccountIcon(rawValue: $0.iconName) } ?? .bank)
     }
 
     var body: some View {
@@ -37,7 +35,7 @@ struct AccountEditor: View {
                 TextField("Account name", text: $name)
                 Picker("Account type", selection: $kind) {
                     ForEach(AccountKind.allCases, id: \.self) { kind in
-                        Text(kind.title).tag(kind)
+                        Label(kind.title, systemImage: kind.iconName).tag(kind)
                     }
                 }
                 if account == nil {
@@ -62,12 +60,7 @@ struct AccountEditor: View {
                 }
             }
 
-            Section("Appearance") {
-                Picker("Icon", selection: $icon) {
-                    ForEach(AccountIcon.allCases, id: \.self) { icon in
-                        Label(icon.title, systemImage: icon.rawValue).tag(icon)
-                    }
-                }
+            Section("Color") {
                 HStack {
                     ForEach(AccentColor.allCases, id: \.self) { option in
                         Button {
@@ -108,7 +101,7 @@ struct AccountEditor: View {
             guard !name.isEmpty else { throw LedgerIssue.nameRequired }
             if let account {
                 account.updateProfile(
-                    name: name, kind: kind, colorKey: color.rawValue, iconName: icon.rawValue)
+                    name: name, kind: kind, colorKey: color.rawValue)
             } else {
                 let opening = opening.trimmingCharacters(in: .whitespacesAndNewlines)
                 let amount = try Money(
@@ -118,8 +111,7 @@ struct AccountEditor: View {
                 modelContext.insert(
                     CashAccount(
                         name: name, kind: kind, opening: amount, openingDay: day,
-                        colorKey: color.rawValue,
-                        iconName: icon.rawValue))
+                        colorKey: color.rawValue))
             }
             try LedgerDraft.commit(in: modelContext)
             dismiss()

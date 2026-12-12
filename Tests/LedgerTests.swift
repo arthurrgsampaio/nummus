@@ -5,6 +5,13 @@ import Testing
 
 @testable import Nummus
 
+@Test
+func accountTypesChooseTheirOwnSystemIcon() {
+    #expect(AccountKind.bank.iconName == "building.columns")
+    #expect(AccountKind.cash.iconName == "banknote")
+    #expect(AccountKind.other.iconName == "wallet.bifold")
+}
+
 @MainActor
 @Test
 func postsExactBalancesAndKeepsTransferCorrectionsInHistoryAcrossReopen() throws {
@@ -31,11 +38,11 @@ func postsExactBalancesAndKeepsTransferCorrectionsInHistoryAcrossReopen() throws
         let euro = CashAccount(
             name: "Sample Bank", kind: .bank,
             opening: Money(minorUnits: 100_000, currency: .eur), openingDay: day,
-            colorKey: "forest", iconName: "building.columns")
+            colorKey: "forest")
         let real = CashAccount(
             name: "Sample Cash", kind: .cash,
             opening: Money(minorUnits: 0, currency: .brl), openingDay: day,
-            colorKey: "blue", iconName: "banknote")
+            colorKey: "blue")
         eurID = euro.id
         brlID = real.id
         #expect(try InfrastructureCounter.read(in: context) == 1)
@@ -106,7 +113,7 @@ func preventsFuturePreOpeningAndFractionalMinorUnitEntries() throws {
     let day = Date(timeIntervalSince1970: 86_400)
     let jpy = CashAccount(
         name: "Sample", kind: .cash, opening: Money(minorUnits: 0, currency: .jpy),
-        openingDay: day, colorKey: "forest", iconName: "banknote")
+        openingDay: day, colorKey: "forest")
     context.insert(jpy)
     try context.save()
 

@@ -7,6 +7,7 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ### Added
 - Money accounts with independent currencies and opening balances, plus actual income, expenses, adjustments and transfers.
 - Transaction filters, corrections and reversal history. Cross-currency transfers retain both actual amounts and any separate fee.
+- Account details with the opening balance, account activity and a preselected account for new transactions.
 - Native Home, Work, Money, Budget, and Funds tabs with truthful empty states.
 - Settings accessible from Home with a persistent System, Light, or Dark appearance preference.
 - Portable currency and money types with exact minor-unit conversion and checked arithmetic.
@@ -26,6 +27,7 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Estimate net pay with an optional deduction percentage in dated pay terms. Each shift retains the applied estimate inputs.
 
 ### Changed
+- Account icons follow the account type automatically.
 - Use the owner's default unpaid break thresholds when an employer has no custom rules.
 - Select a complete start and end date and time when creating or editing a shift, including shifts spanning several days.
 - Move the infrastructure counter and test notification to Settings > Diagnostics.
