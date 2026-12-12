@@ -10,9 +10,13 @@ struct PayrollPeriodEstimate {
     let addition: Int64
 
     init(
-        shifts: [ShiftRecord], deductions: [EstimatedDeduction], currency: Currency, addition: Int64
+        shifts: [ShiftRecord], deductions: [EstimatedDeduction], currency: Currency,
+        addition: Int64,
+        premiums: [ShiftPayAddition] = []
     ) throws {
         let rates = Dictionary(uniqueKeysWithValues: deductions.map { ($0.key, $0.percentage) })
+        let byShift = Dictionary(
+            grouping: premiums.filter { $0.currencyCode == currency.rawValue }, by: \.shiftID)
         var gross: Decimal = 0
         var net: Decimal? = 0
         var minutes = 0
@@ -21,8 +25,10 @@ struct PayrollPeriodEstimate {
                 let timing = shift.timing, let rate = shift.hourlyRate,
                 let grossAmount = timing.grossEstimate(hourlyRate: rate)
             else { throw PayPeriodIssue.ineligibleShift }
+            let premium = try Money.total(
+                minorUnits: (byShift[shift.id] ?? []).map(\.gross), currency: currency)
             let estimate = PayEstimate(
-                gross: grossAmount,
+                gross: grossAmount + premium.majorUnits,
                 deductionPercentage: rates[EstimatedDeduction.Owner.shift(shift.id).key])
             gross += estimate.gross
             net = net.flatMap { accumulated in estimate.net.map { $0 + accumulated } }
@@ -94,8 +100,10 @@ enum PayrollPeriods {
             })
         else { throw PayPeriodIssue.ineligibleShift }
         let deductions = try context.fetch(FetchDescriptor<EstimatedDeduction>())
+        let premiums = try context.fetch(FetchDescriptor<ShiftPayAddition>())
         let forecast = try PayrollPeriodEstimate(
-            shifts: shifts, deductions: deductions, currency: currency, addition: addition)
+            shifts: shifts, deductions: deductions, currency: currency, addition: addition,
+            premiums: premiums)
         let saved: PayrollPeriod
         if let period {
             period.update(dates: normalized, forecast: forecast, accountID: accountID)

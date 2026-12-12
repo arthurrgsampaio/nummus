@@ -1,7 +1,5 @@
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
 
 struct PayrollView: View {
@@ -151,6 +149,7 @@ struct PayrollView: View {
     }
 }
 struct PayrollReceiptDetail: View {
+    @Query private var recordedHours: [PayrollReceiptHours]
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
@@ -180,6 +179,11 @@ struct PayrollReceiptDetail: View {
                         Text(
                             "Work period \(start.formatted(dayFormat)) – \(end.formatted(dayFormat))"
                         )
+                    }
+                    if let minutes = recordedHours.first(where: { $0.receiptID == receipt.id })?
+                        .minutes
+                    {
+                        LabeledContent("Paid time on payslip", value: minutesText(minutes))
                     }
                     if let reference = receipt.reference {
                         LabeledContent("Reference", value: reference)
@@ -224,7 +228,9 @@ struct PayrollReceiptDetail: View {
         .sheet(isPresented: $showsEditor) {
             NavigationStack {
                 PayrollEditor(
-                    draft: PayrollDraft(receipt: receipt, locale: locale),
+                    draft: PayrollDraft(
+                        receipt: receipt, locale: locale,
+                        paid: recordedHours.first { $0.receiptID == receipt.id }?.minutes),
                     employerID: receipt.employerID,
                     employers: employer.map { [$0] } ?? [], today: today, receipt: receipt)
             }

@@ -4,7 +4,7 @@ import SQLite3
 import SwiftData
 
 struct StoreArchive: Codable, Sendable {
-    static let storeSchema = 12
+    static let storeSchema = 13
     static let maximumFileBytes = 192 * 1024 * 1024
 
     let format: Int

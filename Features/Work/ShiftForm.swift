@@ -133,7 +133,10 @@ struct ShiftForm: View {
                     }
                 }
             }
-            if editing != nil {
+            if let editing {
+                Section {
+                    NavigationLink("Shift pay additions") { ShiftPayAdditionsView(shift: editing) }
+                }
                 Section {
                     Button("Delete shift", role: .destructive) {
                         confirmsDeletion = true
@@ -261,6 +264,9 @@ struct ShiftForm: View {
             error = "Choose an end date and time after the start."
         } catch ShiftTimingError.invalidBreak {
             error = "Enter a break in whole minutes between zero and the shift duration."
+        } catch ShiftDraftError.additionsRequireOriginalTerms {
+            error =
+                "Remove the pay additions before changing the employer or currency of this shift."
         } catch ShiftDraftError.archivedEmployer {
             error = "Choose an active employer to save this shift."
         } catch {

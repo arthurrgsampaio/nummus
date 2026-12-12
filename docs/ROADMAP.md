@@ -81,6 +81,7 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [ ] Verify payslip entry, linked income and corrections on iPhone using [build 13](https://github.com/arthurrgsampaio/nummus/actions/runs/48911089321), packaged from merged PR #15.
 - [x] Generate date suggestions from employer payroll rules, review shift allocations, snapshot the estimate, and reconcile confirmed payslips as partial or final payments.
 - [x] Record signed adjustment categories with explicit net effect.
+- [x] Record actual paid time, compare gross and paid time at final reconciliation, and include explicitly entered shift premiums in saved forecasts.
 - [ ] Verify configured payroll schedules, cutoff selection and reconciliation on iPhone.
 
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
@@ -120,12 +121,14 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Show outstanding expected payroll on Home separately from actual balances.
 - [x] Move savings into a separate tracked account with a linked transfer and reservation, including foreign amounts and a fee.
 - [x] Show an account-level safe-to-spend estimate in the selected budget scenario without including expected receipts.
-- [ ] Validate cash-flow assumptions and the overview on iPhone. A consolidated projection still requires explicit account-level spending allocation.
+- [x] Consolidate daily projections by currency while showing every account shortfall. Variable spending is assigned to one explicitly selected account.
+- [ ] Validate cash-flow assumptions and the overview on iPhone.
 
 ## v1.0 release checks
 
 - [x] Add English and Brazilian Portuguese to the app and introduce the updated indigo palette.
-- [ ] Review both languages and both appearance modes on iPhone, including Dynamic Type and decimal entry.
+- [x] The owner confirmed build 18 worked on iPhone and accepted the palette for v1. The iOS simulator verified switching in both directions.
+- [ ] Review Dynamic Type and decimal entry in both languages and appearances on iPhone.
 
 - [ ] Verify the integrated build on iPhone, including upgrading existing data, offline launch, signing renewal, Files backup and recovery, device authentication, notification delivery, and accessibility.
 - [ ] Confirm real employer cutoff conventions, holiday overrides, and optional overtime and premium rules before relying on estimates.

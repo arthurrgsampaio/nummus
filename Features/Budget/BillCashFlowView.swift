@@ -1,9 +1,6 @@
 import Charts
-
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
 
 struct BillCashFlow {
@@ -95,6 +92,7 @@ struct BillCashFlowView: View {
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedID: UUID?
+    @State private var spendingAccountID: UUID?
     @State private var includesExpected = false
     @State private var includesSpending = false
     @Query private var expectations: [ExpectedIncome]
@@ -114,16 +112,13 @@ struct BillCashFlowView: View {
 
     var body: some View {
         List {
-            if let account = balances.accounts.first(where: { $0.id == selectedID })
-                ?? balances.accounts.first
-            {
-                Picker(
-                    "Account",
-                    selection: Binding(
-                        get: { selectedID ?? account.id }, set: { selectedID = $0 })
-                ) {
-                    ForEach(balances.accounts) { Text($0.name).tag($0.id) }
+            if !balances.accounts.isEmpty {
+                Picker("Account", selection: $selectedID) {
+                    Text("All accounts").tag(UUID?.none)
+                    ForEach(balances.accounts) { Text($0.name).tag(Optional($0.id)) }
                 }
+            }
+            if let account = balances.accounts.first(where: { $0.id == selectedID }) {
                 if expectations.contains(where: { $0.isOpen && $0.accountID == account.id })
                     || payroll.contains(where: {
                         $0.accountID == account.id && $0.cancelledAt == nil
@@ -137,21 +132,59 @@ struct BillCashFlowView: View {
                     Toggle("Model remaining spending", isOn: $includesSpending)
                 }
                 if let opening = try? balances.snapshot(for: account).unreserved,
-                    let flow = try? forecast(for: account, opening: opening),
+                    let flow = try? forecast(
+                        for: account, opening: opening, modelSpending: includesSpending),
                     let closing = flow.points.last
                 {
                     forecast(flow, opening: opening, closing: closing)
                 } else {
                     Text("Projection unavailable")
                 }
+            } else if !balances.accounts.isEmpty {
+                Toggle("Include dated expected income", isOn: $includesExpected)
+                if !spendingAccounts.isEmpty {
+                    Picker("Model spending in", selection: $spendingAccountID) {
+                        Text("No modeled spending").tag(UUID?.none)
+                        ForEach(spendingAccounts) { Text($0.name).tag(Optional($0.id)) }
+                    }
+                }
+                ForEach(currencies, id: \.self) { currency in
+                    if let summary = try? combined(for: currency) {
+                        CombinedCashFlowSection(summary: summary)
+                    } else {
+                        Text("\(currency.rawValue) forecast unavailable")
+                    }
+                }
             }
         }
         .navigationTitle("Bill cash flow")
     }
 
-    private func forecast(for account: CashAccount, opening: Money) throws -> BillCashFlow {
+    private var currencies: [Currency] {
+        Set(balances.accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    private var spendingAccounts: [CashAccount] {
+        balances.accounts.filter { account in
+            budgets.contains { $0.currencyCode == account.currencyCode && $0.month < end }
+        }
+    }
+
+    private func combined(for currency: Currency) throws -> CombinedCashFlow {
+        let accounts = try balances.accounts.filter { $0.currency == currency }.map { account in
+            let opening = try balances.snapshot(for: account).unreserved
+            let flow = try forecast(
+                for: account, opening: opening, modelSpending: account.id == spendingAccountID)
+            return CombinedCashFlow.AccountFlow(account: account, opening: opening, flow: flow)
+        }
+        return try CombinedCashFlow(currency: currency, accounts: accounts)
+    }
+
+    private func forecast(for account: CashAccount, opening: Money, modelSpending: Bool) throws
+        -> BillCashFlow
+    {
         let spending: [Date: Money]
-        if includesSpending {
+        if modelSpending {
             spending = try BudgetSpendingScenario.make(
                 for: opening.currency, plans: budgets, today: today, end: end
             ) { window, bucket in

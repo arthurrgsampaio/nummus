@@ -473,6 +473,22 @@
         }
       }
     },
+    "Accounts are grouped by currency. Each account keeps its own shortfall warning.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accounts are grouped by currency. Each account keeps its own shortfall warning."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As contas são agrupadas por moeda. Cada conta mantém seu próprio aviso de falta de saldo."
+          }
+        }
+      }
+    },
     "Actions for %@": {
       "localizations": {
         "en": {
@@ -841,6 +857,22 @@
         }
       }
     },
+    "Add pay addition": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add pay addition"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar adicional"
+          }
+        }
+      }
+    },
     "Add pay terms": {
       "localizations": {
         "en": {
@@ -933,6 +965,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adicionar movimentação"
+          }
+        }
+      }
+    },
+    "Addition name": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Addition name"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome do adicional"
+          }
+        }
+      }
+    },
+    "Additional paid minutes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Additional paid minutes"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutos remunerados adicionais"
           }
         }
       }
@@ -4185,6 +4249,22 @@
         }
       }
     },
+    "Enter an addition name.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter an addition name."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informe o nome do adicional."
+          }
+        }
+      }
+    },
     "Enter an adjustment category.": {
       "localizations": {
         "en": {
@@ -4217,6 +4297,38 @@
         }
       }
     },
+    "Enter an hourly premium": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter an hourly premium"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informar adicional por hora"
+          }
+        }
+      }
+    },
+    "Enter eligible minutes up to the paid time of the shift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter eligible minutes up to the paid time of the shift."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informe os minutos com adicional, até o total de minutos remunerados do turno."
+          }
+        }
+      }
+    },
     "Enter the employer name.": {
       "localizations": {
         "en": {
@@ -4229,6 +4341,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Informe o nome do empregador."
+          }
+        }
+      }
+    },
+    "Enter whole hours and minutes from 0 to 59.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter whole hours and minutes from 0 to 59."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informe horas inteiras e minutos de 0 a 59."
           }
         }
       }
@@ -4745,6 +4873,22 @@
         }
       }
     },
+    "Extra amount per hour": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extra amount per hour"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valor adicional por hora"
+          }
+        }
+      }
+    },
     "Fee %@": {
       "localizations": {
         "en": {
@@ -5081,6 +5225,22 @@
         }
       }
     },
+    "Gross addition": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gross addition"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicional bruto"
+          }
+        }
+      }
+    },
     "Gross only": {
       "localizations": {
         "en": {
@@ -5109,6 +5269,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Valor bruto"
+          }
+        }
+      }
+    },
+    "Gross pay difference": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gross pay difference"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diferença no bruto"
+          }
+        }
+      }
+    },
+    "Gross received": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gross received"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bruto recebido"
           }
         }
       }
@@ -5785,6 +5977,22 @@
         }
       }
     },
+    "Minutes at this premium": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutes at this premium"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minutos com este adicional"
+          }
+        }
+      }
+    },
     "Missing deduction estimate": {
       "localizations": {
         "en": {
@@ -5829,6 +6037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Simular gastos restantes"
+          }
+        }
+      }
+    },
+    "Model spending in": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Model spending in"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simular gastos na conta"
           }
         }
       }
@@ -6553,6 +6777,22 @@
         }
       }
     },
+    "No modeled spending": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No modeled spending"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem simulação de gastos"
+          }
+        }
+      }
+    },
     "No movements yet": {
       "localizations": {
         "en": {
@@ -6565,6 +6805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhuma movimentação ainda"
+          }
+        }
+      }
+    },
+    "No pay additions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pay additions"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum adicional registrado"
           }
         }
       }
@@ -7417,6 +7673,22 @@
         }
       }
     },
+    "Paid hours (optional)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid hours (optional)"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horas remuneradas (opcional)"
+          }
+        }
+      }
+    },
     "Paid time": {
       "localizations": {
         "en": {
@@ -7433,6 +7705,22 @@
         }
       }
     },
+    "Paid time difference": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid time difference"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diferença no tempo remunerado"
+          }
+        }
+      }
+    },
     "Paid time forecast": {
       "localizations": {
         "en": {
@@ -7445,6 +7733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horas remuneradas previstas"
+          }
+        }
+      }
+    },
+    "Paid time on payslip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paid time on payslip"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo remunerado no holerite"
           }
         }
       }
@@ -8425,6 +8729,22 @@
         }
       }
     },
+    "Received per paid hour": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Received per paid hour"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recebido por hora remunerada"
+          }
+        }
+      }
+    },
     "Received this month": {
       "localizations": {
         "en": {
@@ -8485,6 +8805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrar horas trabalhadas"
+          }
+        }
+      }
+    },
+    "Record extra gross pay for this shift using the employer’s actual rule. Saved payroll estimates change only when you explicitly revise the period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record extra gross pay for this shift using the employer’s actual rule. Saved payroll estimates change only when you explicitly revise the period."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registre o valor bruto adicional deste turno conforme a regra do empregador. As previsões salvas só mudam quando você revisa o período."
           }
         }
       }
@@ -8757,6 +9093,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remover regra de pausa?"
+          }
+        }
+      }
+    },
+    "Remove pay addition?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove pay addition?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover o adicional?"
+          }
+        }
+      }
+    },
+    "Remove the pay additions before changing the employer or currency of this shift.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the pay additions before changing the employer or currency of this shift."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remova os adicionais antes de alterar o empregador ou a moeda deste turno."
           }
         }
       }
@@ -9845,6 +10213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sobreposição de turnos"
+          }
+        }
+      }
+    },
+    "Shift pay additions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shift pay additions"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionais do turno"
           }
         }
       }
@@ -11989,6 +12373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use um valor positivo ou negativo. Registre separadamente ajustes que afetam só o bruto. O ajuste explica o recebimento sem criar outra receita."
+          }
+        }
+      }
+    },
+    "Use only the extra amount above the standard rate. Enter the minutes that qualify, or use a flat addition for items such as a bonus or commission.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use only the extra amount above the standard rate. Enter the minutes that qualify, or use a flat addition for items such as a bonus or commission."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use apenas o valor adicional acima da tarifa normal. Informe quantos minutos se qualificam ou use um valor fixo para itens como bônus ou comissão."
           }
         }
       }

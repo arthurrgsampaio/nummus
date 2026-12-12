@@ -40,12 +40,12 @@ final class NummusStore {
 
     private static var defaultConfiguration: ModelConfiguration {
         ModelConfiguration(
-            schema: Schema(versionedSchema: NummusSchemaV12.self),
+            schema: Schema(versionedSchema: NummusSchemaV13.self),
             isStoredInMemoryOnly: inMemory, cloudKitDatabase: .none)
     }
 
     static func makeContainer(storeURL: URL? = nil) throws -> ModelContainer {
-        let schema = Schema(versionedSchema: NummusSchemaV12.self)
+        let schema = Schema(versionedSchema: NummusSchemaV13.self)
         let configuration: ModelConfiguration
         if let storeURL {
             configuration = ModelConfiguration(

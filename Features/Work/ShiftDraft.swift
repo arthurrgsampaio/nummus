@@ -93,6 +93,12 @@ struct ShiftDraft {
                 employerID: employer.id, start: timing.start, calendar: calendar) == true
         let record: ShiftRecord
         if let shift {
+            let currency = keepsDeduction ? shift.currencyCode : terms?.currencyCode
+            if shift.employerID != employer.id || shift.currencyCode != currency {
+                guard try ShiftPayAddition.entries(for: shift.id, in: context).isEmpty else {
+                    throw ShiftDraftError.additionsRequireOriginalTerms
+                }
+            }
             if shift.status == .scheduled, status == .completed {
                 try ShiftPlanSnapshot.capture(shift, in: context)
             }
@@ -147,6 +153,7 @@ struct ShiftDraft {
 enum ShiftDraftError: Error, Equatable {
     case archivedEmployer
     case duplicate
+    case additionsRequireOriginalTerms
     case overlap([UUID])
 }
 

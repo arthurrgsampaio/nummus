@@ -1,7 +1,5 @@
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
 
 extension PayrollIssue {
@@ -9,6 +7,7 @@ extension PayrollIssue {
         switch error {
         case PayrollIssue.finalized: "Only draft payslips can be changed."
         case PayrollIssue.futureReceipt: "Choose a payment date no later than today."
+        case PayrollIssue.invalidPaidTime: "Enter whole hours and minutes from 0 to 59."
         case PayrollIssue.invalidPeriod: "The work period must end on or after it starts."
         case PayrollIssue.currencyMismatch: "The payslip and account must use the same currency."
         case PayrollIssue.duplicateReceipt:
@@ -69,6 +68,10 @@ struct PayrollEditor: View {
             }
             Section {
                 DisclosureGroup("Payslip breakdown (optional)") {
+                    TextField("Paid hours (optional)", text: $draft.paidHours).keyboardType(
+                        .numberPad)
+                    TextField("Additional paid minutes", text: $draft.paidMinutes).keyboardType(
+                        .numberPad)
                     TextField("Gross pay", text: $draft.gross).keyboardType(.decimalPad)
                     TextField("PAYE", text: $draft.paye).keyboardType(.numbersAndPunctuation)
                     TextField("USC", text: $draft.usc).keyboardType(.numbersAndPunctuation)

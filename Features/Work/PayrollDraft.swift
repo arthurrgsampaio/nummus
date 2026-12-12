@@ -11,6 +11,8 @@ struct PayrollDraft {
     var usc = ""
     var prsi = ""
     var otherDeductions = ""
+    var paidHours = ""
+    var paidMinutes = ""
     var expectedNet = ""
     var reference = ""
     var note = ""
@@ -25,7 +27,7 @@ struct PayrollDraft {
         periodEnd = receivedDay
     }
 
-    init(receipt: PayrollReceipt, locale: Locale) {
+    init(receipt: PayrollReceipt, locale: Locale, paid: Int? = nil) {
         self.init(currency: receipt.currency ?? .eur, receivedDay: receipt.receivedDay)
         net = entryText(receipt.net, locale: locale)
         gross = entryText(receipt.gross, locale: locale)
@@ -36,6 +38,10 @@ struct PayrollDraft {
         expectedNet = entryText(receipt.expectedNet, locale: locale)
         reference = receipt.reference ?? ""
         note = receipt.note ?? ""
+        if let paid {
+            paidHours = String(paid / 60)
+            paidMinutes = String(paid % 60)
+        }
         if let start = receipt.periodStart, let end = receipt.periodEnd {
             hasPeriod = true
             periodStart = start
@@ -69,12 +75,32 @@ struct PayrollDraft {
             usc: try amount(usc, locale: locale), prsi: try amount(prsi, locale: locale),
             otherDeductions: try amount(otherDeductions, locale: locale), expectedNet: expected,
             reference: nonblank(reference), note: nonblank(note))
-        if let editing {
-            editing.update(details)
-        } else {
-            context.insert(PayrollReceipt(employerID: employerID, details: details))
+        let minutes = try itemizedMinutes()
+        do {
+            let receipt: PayrollReceipt
+            if let editing {
+                editing.update(details)
+                receipt = editing
+            } else {
+                receipt = PayrollReceipt(employerID: employerID, details: details)
+                context.insert(receipt)
+            }
+            try PayrollReceiptHours.set(minutes, for: receipt, in: context)
+            try LedgerDraft.commit(in: context)
+        } catch {
+            context.rollback()
+            throw error
         }
-        try LedgerDraft.commit(in: context)
+    }
+
+    private func itemizedMinutes() throws -> Int? {
+        let hours = nonblank(paidHours)
+        let minutes = nonblank(paidMinutes)
+        guard hours != nil || minutes != nil else { return nil }
+        guard let h = Int(hours ?? "0"), h >= 0, let m = Int(minutes ?? "0"),
+            (0..<60).contains(m), h <= (Int.max - m) / 60
+        else { throw PayrollIssue.invalidPaidTime }
+        return h * 60 + m
     }
 
     private func amount(_ value: String, locale: Locale) throws -> Int64? {
@@ -96,6 +122,7 @@ enum PayrollIssue: Error {
     case finalized
     case futureReceipt
     case invalidPeriod
+    case invalidPaidTime
     case currencyMismatch
     case duplicateReceipt
     case existingIncomeAvailable

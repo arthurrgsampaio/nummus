@@ -185,6 +185,7 @@ struct PayrollPeriodEditor: View {
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
     @Query private var assignments: [PayrollPeriodShift]
     @Query private var deductions: [EstimatedDeduction]
+    @Query private var premiums: [ShiftPayAddition]
     @Query private var periods: [PayrollPeriod]
     @State private var start: Date
     @State private var cutoff: Date
@@ -364,7 +365,7 @@ struct PayrollPeriodEditor: View {
     private func forecast() throws -> PayrollPeriodEstimate {
         try PayrollPeriodEstimate(
             shifts: candidates.filter { chosen.contains($0.id) }, deductions: deductions,
-            currency: currency, addition: additionUnits())
+            currency: currency, addition: additionUnits(), premiums: premiums)
     }
 
     private func save() {
