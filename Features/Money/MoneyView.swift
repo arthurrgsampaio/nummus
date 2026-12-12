@@ -15,6 +15,7 @@ struct MoneyView: View {
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
     @Query private var billEvents: [BillEvent]
+    @Query private var payroll: [PayrollReceipt]
     @State private var accountFilter: UUID?
     @State private var kindFilter: LedgerKind?
     @State private var showsHistory = false
@@ -240,6 +241,12 @@ struct MoneyView: View {
             VStack(alignment: .leading, spacing: 4) {
                 transactionRow(entry, account: account)
                 Text("Bill payment · Manage in Budget")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } else if payroll.contains(where: { $0.wasReceived && $0.ledgerID == entry.id }) {
+            VStack(alignment: .leading, spacing: 4) {
+                transactionRow(entry, account: account)
+                Text("Payroll receipt · Manage in Work")
                     .font(.caption).foregroundStyle(.secondary)
             }
         } else if entry.reversedAt == nil {

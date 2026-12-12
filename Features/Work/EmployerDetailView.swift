@@ -7,8 +7,10 @@ struct EmployerDetailView: View {
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
     @Query private var deductions: [EstimatedDeduction]
+    @Query(sort: \PayTermsRevision.correctedOn, order: .reverse) private var revisions:
+        [PayTermsRevision]
     @State private var showsEditProfile = false
-    @State private var showsNewTerms = false
+    @State private var termsEditor: TermsEditor?
     @State private var showsSaveError = false
     @State private var confirmsArchiveChange = false
 
@@ -23,13 +25,54 @@ struct EmployerDetailView: View {
                 }
                 Button("Edit employer") { showsEditProfile = true }
                 NavigationLink("Break rules") { EmployerBreakRulesView(employerID: employer.id) }
+                NavigationLink("Payroll") { PayrollView(employerID: employer.id) }
             }
 
             Section("Pay terms") {
                 ForEach(employer.termsByNewestDate) { terms in
-                    termRow(terms)
+                    Button {
+                        termsEditor = TermsEditor(
+                            mode: .correctTerms(
+                                employer, terms, percentage: deduction(for: terms)))
+                    } label: {
+                        termRow(terms)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("pay-terms-row")
+                    .accessibilityHint("Edit pay terms")
                 }
-                Button("Add pay terms") { showsNewTerms = true }
+                Button("Add pay terms") {
+                    let current =
+                        employer.termsEffective(at: .now) ?? employer.nextTerms(after: .now)
+                    termsEditor = TermsEditor(
+                        mode: .addTerms(
+                            employer, percentage: current.flatMap { deduction(for: $0) }))
+                }
+            }
+
+            let history = revisions.filter { revision in
+                employer.terms.contains { $0.id == revision.termsID }
+            }
+            if !history.isEmpty {
+                Section {
+                    DisclosureGroup("Previous values before corrections") {
+                        ForEach(history) { revision in
+                            VStack(alignment: .leading, spacing: 4) {
+                                let amount = revision.hourlyRate.formatted(.number.locale(locale))
+                                Text("\(revision.currencyCode) \(amount) per hour")
+                                Text(
+                                    "Previously effective \(revision.effectiveDate.formatted(dateStyle(timeZone: revision.timeZoneIdentifier)))"
+                                )
+                                if let deduction = revision.deduction {
+                                    Text("\(percentageText(deduction)) estimated deduction")
+                                }
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                }
             }
 
             Section {
@@ -58,9 +101,9 @@ struct EmployerDetailView: View {
                 EmployerForm(mode: .editProfile(employer))
             }
         }
-        .sheet(isPresented: $showsNewTerms) {
+        .sheet(item: $termsEditor) { editor in
             NavigationStack {
-                EmployerForm(mode: .addTerms(employer))
+                EmployerForm(mode: editor.mode, locale: locale)
             }
         }
         .alert("Could not update employer", isPresented: $showsSaveError) {
@@ -77,10 +120,7 @@ struct EmployerDetailView: View {
     private func termRow(_ terms: EmploymentTerms) -> some View {
         let rate = terms.hourlyRate.formatted(
             .number.locale(locale).precision(.significantDigits(1...38)))
-        let dateFormat = Date.FormatStyle(
-            date: .abbreviated, time: .omitted, locale: locale,
-            calendar: calendar,
-            timeZone: TimeZone(identifier: terms.timeZoneIdentifier) ?? calendar.timeZone)
+        let dateFormat = dateStyle(timeZone: terms.timeZoneIdentifier)
 
         return VStack(alignment: .leading, spacing: 4) {
             Text("\(terms.currencyCode) \(rate) per hour")
@@ -88,16 +128,32 @@ struct EmployerDetailView: View {
             Text("Effective \(terms.effectiveDate.formatted(dateFormat))")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            if let deduction = deductions.first(where: {
-                $0.key == EstimatedDeduction.Owner.terms(terms.id).key
-            }) {
-                let percentage = (deduction.percentage / 100).formatted(
-                    .percent.locale(locale).precision(.significantDigits(1...38)))
-                Text("\(percentage) estimated deduction")
+            if let deduction = deduction(for: terms) {
+                Text("\(percentageText(deduction)) estimated deduction")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private func deduction(for terms: EmploymentTerms) -> Decimal? {
+        let key = EstimatedDeduction.Owner.terms(terms.id).key
+        return deductions.first { $0.key == key }?.percentage
+    }
+
+    private func percentageText(_ deduction: Decimal) -> String {
+        (deduction / 100).formatted(.percent.locale(locale).precision(.significantDigits(1...38)))
+    }
+
+    private func dateStyle(timeZone identifier: String) -> Date.FormatStyle {
+        Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: locale, calendar: calendar,
+            timeZone: TimeZone(identifier: identifier) ?? calendar.timeZone)
+    }
+
+    private struct TermsEditor: Identifiable {
+        let id = UUID()
+        let mode: EmployerForm.Mode
     }
 
     private func toggleArchive() {

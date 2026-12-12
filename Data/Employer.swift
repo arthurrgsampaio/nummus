@@ -39,6 +39,10 @@ final class Employer {
     func appendTerms(_ newTerms: EmploymentTerms) {
         terms.append(newTerms)
     }
+
+    func removeTerms(id: UUID) {
+        terms.removeAll { $0.id == id }
+    }
 }
 
 @Model
@@ -55,5 +59,12 @@ final class EmploymentTerms {
         currencyCode = currency.rawValue
         self.effectiveDate = effectiveDate
         self.timeZoneIdentifier = timeZoneIdentifier
+    }
+
+    func applyCorrection(_ replacement: EmploymentTerms) {
+        hourlyRate = replacement.hourlyRate
+        currencyCode = replacement.currencyCode
+        effectiveDate = replacement.effectiveDate
+        timeZoneIdentifier = replacement.timeZoneIdentifier
     }
 }

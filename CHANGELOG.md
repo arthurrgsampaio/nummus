@@ -5,6 +5,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Correct or remove pay terms with preserved revision history and an optional refresh of scheduled estimates.
+- Save payslip drafts with actual deductions, compare net pay against an estimate and confirm or match a single Money receipt.
 - Budget bills with one-time and recurring schedules, monthly views, overdue balances and a per-account forecast.
 - Confirm, reverse, skip or reschedule individual bills. Confirmed payments enter Money as one linked expense.
 - Money accounts with independent currencies and opening balances, plus actual income, expenses, adjustments and transfers.

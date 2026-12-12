@@ -71,6 +71,14 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [ ] Verify shift deletion and estimated net on iPhone.
 - [ ] Add separate planned and actual time entry, and monthly totals after the overnight allocation convention is confirmed.
 
+### Payroll receipts (EMP-01, PAY-04, PAY-07)
+
+- [x] Correct dated pay terms, retain previous values, and delete unused terms. Allow an explicit refresh of scheduled shift estimates.
+- [x] Record payslip drafts with optional period, gross, actual itemized deductions and expected net.
+- [x] Confirm a new Money receipt or match existing income, with duplicate detection and an auditable reversal.
+- [ ] Verify payslip entry, linked income and corrections on iPhone.
+- [ ] Add generated pay periods, forecast allocation, signed adjustments and installments.
+
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
 
 ### Money ledger foundation (MONEY-01–04)
