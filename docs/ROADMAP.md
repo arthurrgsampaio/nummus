@@ -124,6 +124,9 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 
 ## v1.0 release checks
 
+- [x] Add English and Brazilian Portuguese to the app and introduce the updated indigo palette.
+- [ ] Review both languages and both appearance modes on iPhone, including Dynamic Type and decimal entry.
+
 - [ ] Verify the integrated build on iPhone, including upgrading existing data, offline launch, signing renewal, Files backup and recovery, device authentication, notification delivery, and accessibility.
 - [ ] Confirm real employer cutoff conventions, holiday overrides, and optional overtime and premium rules before relying on estimates.
 - [ ] Complete the remaining reporting, consolidated account projection and reminder requirements. Keep original currencies, dates and historical records authoritative.

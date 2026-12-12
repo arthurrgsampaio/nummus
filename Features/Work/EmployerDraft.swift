@@ -1,5 +1,7 @@
 import Foundation
+
 import NummusCore
+
 import SwiftData
 
 struct EmployerDraft {
@@ -9,7 +11,7 @@ struct EmployerDraft {
     var refreshScheduledShifts = false
     var currency: Currency = .eur
     var effectiveDate = Date.now
-    var color: AccentColor = .forest
+    var color: AccentColor = .indigo
     var icon: EmployerIcon = .briefcase
 
     @MainActor
@@ -222,7 +224,6 @@ struct EmployerDraft {
         return value
     }
 }
-
 enum EmployerDraftError: Error, Equatable {
     case missingName
     case invalidHourlyRate

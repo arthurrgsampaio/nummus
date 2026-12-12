@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 extension PayrollIssue {
@@ -19,7 +21,6 @@ extension PayrollIssue {
         }
     }
 }
-
 struct PayrollEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -119,7 +120,6 @@ struct PayrollEditor: View {
         }
     }
 }
-
 struct PayrollConfirmForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -161,7 +161,7 @@ struct PayrollConfirmForm: View {
                     Picker("Existing income", selection: $matchID) {
                         Text("Choose transaction").tag(UUID?.none)
                         ForEach(matches) { entry in
-                            Text(entry.name ?? entry.note ?? String(localized: "Income")).tag(
+                            Text(entry.name ?? entry.note ?? NummusLanguage.text("Income")).tag(
                                 Optional(entry.id))
                         }
                     }

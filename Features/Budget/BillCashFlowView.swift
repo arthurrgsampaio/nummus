@@ -1,6 +1,9 @@
 import Charts
+
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct BillCashFlow {
@@ -88,7 +91,6 @@ struct BillCashFlow {
         projectedHeadroom = Money(minorUnits: max(0, projectedMinimum), currency: opening.currency)
     }
 }
-
 struct BillCashFlowView: View {
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
@@ -185,7 +187,7 @@ struct BillCashFlowView: View {
             else { return nil }
             let name =
                 employers.first(where: { $0.id == period.employerID })?.name
-                ?? String(localized: "Payroll")
+                ?? NummusLanguage.text("Payroll")
             return BillCashFlow.Receipt(
                 id: period.id, name: name, accountID: account.id, dueDay: period.payday,
                 amount: estimate - paid.minorUnits)

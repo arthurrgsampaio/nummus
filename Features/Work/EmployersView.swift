@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct EmployersView: View {
@@ -96,7 +98,7 @@ struct EmployersView: View {
 
     private func employerRow(_ employer: Employer) -> some View {
         let theme = NummusTheme(colorScheme: colorScheme)
-        let color = AccentColor(rawValue: employer.colorKey) ?? .forest
+        let color = AccentColor(rawValue: employer.colorKey) ?? .indigo
 
         return HStack(spacing: 12) {
             Image(systemName: employer.iconName)

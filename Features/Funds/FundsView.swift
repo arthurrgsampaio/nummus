@@ -67,6 +67,7 @@ struct FundsView: View {
                         }
                     }
                 }
+                .nummusCanvas()
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         if !activeAccounts.isEmpty {
@@ -152,7 +153,7 @@ struct FundsView: View {
 
     private func fundCard(_ fund: SavingsFund) -> some View {
         let theme = NummusTheme(colorScheme: colorScheme)
-        let tint = (AccentColor(rawValue: fund.colorKey) ?? .forest).color(using: theme)
+        let tint = (AccentColor(rawValue: fund.colorKey) ?? .indigo).color(using: theme)
         return VStack(alignment: .leading, spacing: 8) {
             Label(fund.name, systemImage: fund.iconName).font(.headline).foregroundStyle(tint)
             if let account = account(for: fund), let currency = account.currency,

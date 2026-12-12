@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct EmployerForm: View {
@@ -29,7 +31,7 @@ struct EmployerForm: View {
             draft.currency = currency
         case .editProfile(let employer):
             draft.name = employer.name
-            draft.color = AccentColor(rawValue: employer.colorKey) ?? .forest
+            draft.color = AccentColor(rawValue: employer.colorKey) ?? .indigo
             draft.icon = EmployerIcon(rawValue: employer.iconName) ?? .briefcase
         case .addTerms(let employer, let percentage):
             if let current = employer.termsEffective(at: .now) ?? employer.nextTerms(after: .now) {

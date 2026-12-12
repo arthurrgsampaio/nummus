@@ -12,7 +12,7 @@ struct NummusMark: View {
             .overlay(Circle().strokeBorder(theme.accent, lineWidth: 1))
             .frame(width: 84, height: 84)
             .foregroundStyle(theme.accent)
-            .background(theme.accentSurface, in: RoundedRectangle(cornerRadius: 20))
+            .background(theme.accentSurface.gradient, in: RoundedRectangle(cornerRadius: 20))
             .accessibilityHidden(true)
     }
 }

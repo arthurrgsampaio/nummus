@@ -6,7 +6,7 @@
 
 Nummus — *Your time. Your money. Your future.*
 
-Premium but understated, native, readable and calm. Use a forest/mint accent, neutral surfaces, confident monetary typography, rounded cards, generous whitespace, subtle dividers, and restrained color. The application is for everyday personal use, not an administrative dashboard. The letter N inside a coin outline is the Nummus mark used for the Sprint 0 Home Screen icon. The reference screens retain the concepts approved in the planning conversation; they are recreated, not pixel-exact captures.
+Premium but understated, native, readable and calm. Use an indigo accent, cool neutral surfaces and cyan and violet secondary accents. Keep monetary typography prominent and controls native. The application is for everyday personal use, not an administrative dashboard. The letter N inside a coin outline is the Nummus mark used for the Sprint 0 Home Screen icon. The reference screens preserve the approved composition. Their original green palette is historical. The active palette is defined below and in the design tokens.
 
 ## Source of truth and handoff
 
@@ -22,22 +22,24 @@ Premium but understated, native, readable and calm. Use a forest/mint accent, ne
 
 | Role | Dark | Light |
 |---|---|---|
-| Background | `#101317` | `#F5F6F5` |
-| Surface | `#262A30` | `#FFFFFF` |
-| Elevated surface | `#292D34` | `#ECEFED` |
-| Primary accent / positive | `#92E5B3` | `#237D55` |
-| Tinted accent surface | `#1D3329` | `#E0EFE7` |
-| Primary button foreground | `#193127` | `#FFFFFF` |
-| Primary text | `#F5F6F5` | `#101317` |
-| Secondary text | `#A0A6AD` | `#58636C` |
-| Divider | `#393E46` | `#D9DEDA` |
-| Negative / error | `#EE8585` | `#AE3546` |
-| Warning | `#E4BB69` | `#8A5E13` |
-| Warning surface | `#342F25` | `#F6EBD4` |
-| Error surface | `#38272D` | `#F8E3E4` |
-| Information | `#8BADE5` | `#365EA0` |
-| Purple accent | `#B49AD5` | `#7550A0` |
-| Progress track | `#41454D` | `#DDE3E0` |
+| Background | `#10111A` | `#F5F6FC` |
+| Surface | `#202232` | `#FFFFFF` |
+| Elevated surface | `#292B40` | `#EDEFFC` |
+| Primary accent | `#A7AEFF` | `#424ACD` |
+| Tinted accent surface | `#272B50` | `#E9EBFF` |
+| Primary button foreground | `#161935` | `#FFFFFF` |
+| Primary text | `#F4F4FC` | `#191B2A` |
+| Secondary text | `#B2B7D0` | `#535A72` |
+| Divider | `#383C54` | `#D7DAEA` |
+| Negative / error | `#FF9AB8` | `#AA3159` |
+| Warning | `#FFC17A` | `#875114` |
+| Warning surface | `#392819` | `#FFF0DC` |
+| Error surface | `#432538` | `#FCE5EE` |
+| Information | `#71D8F4` | `#086787` |
+| Violet accent | `#DBADFF` | `#7939A9` |
+| Progress track | `#393D60` | `#DADEF2` |
+
+The previous saved color key `forest` now renders as indigo. The stored `blue` key renders as cyan. The coin mark and color selections retain their existing identifiers.
 
 Use light/dark semantic colors through asset catalog or adaptive `Color` definitions. Do not hardcode hex values in feature views. Verify accessible contrast in the actual app, especially for custom employer colors, symbols, and secondary text. Never communicate an error or conflict through color alone; pair with text and a symbol. Employer colors are user-selectable; the rose and gold examples are not default employer assignments.
 

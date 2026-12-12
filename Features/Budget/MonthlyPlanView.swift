@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct MonthlyPlanView: View {
@@ -124,7 +126,7 @@ struct MonthlyPlanView: View {
     ) -> some View {
         let limit = target.map { Money(minorUnits: $0, currency: currency) }
         LabeledContent(
-            "Target", value: limit?.displayText(locale: locale) ?? String(localized: "Not set"))
+            "Target", value: limit?.displayText(locale: locale) ?? NummusLanguage.text("Not set"))
         LabeledContent(actualTitle) { Text(display(actual)) }
         if let limit, let actual {
             LabeledContent("Remaining", value: display(try? limit.subtracting(actual)))
@@ -132,10 +134,9 @@ struct MonthlyPlanView: View {
     }
 
     private func display(_ amount: Money?) -> String {
-        amount?.displayText(locale: locale) ?? String(localized: "Unavailable")
+        amount?.displayText(locale: locale) ?? NummusLanguage.text("Unavailable")
     }
 }
-
 private struct MonthlyPlanEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext

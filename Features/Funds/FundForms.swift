@@ -67,7 +67,7 @@ struct FundEditor: View {
             } ?? "")
         _hasDeadline = State(initialValue: fund?.deadline != nil)
         _deadline = State(initialValue: fund?.deadline ?? today)
-        _color = State(initialValue: fund.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .forest)
+        _color = State(initialValue: fund.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .indigo)
         _icon = State(initialValue: fund.flatMap { FundIcon(rawValue: $0.iconName) } ?? .savings)
     }
 
@@ -214,7 +214,7 @@ struct FundMovementForm: View {
                         if let other = otherAccounts.first(where: { $0.id == draft.counterpartID })
                         {
                             if other.currency != account.currency {
-                                let prompt =
+                                let prompt: LocalizedStringKey =
                                     draft.isWithdrawal
                                     ? "Received (\(other.currencyCode))"
                                     : "Sent (\(other.currencyCode))"

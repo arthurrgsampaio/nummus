@@ -37,6 +37,7 @@ struct BudgetView: View {
                 }
             } else if let window = calendar.dateInterval(of: .month, for: selectedMonth ?? today) {
                 budgetList(window)
+                    .nummusCanvas()
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             if !activeAccounts.isEmpty {
@@ -294,7 +295,7 @@ struct BudgetView: View {
         }
         return (try? Money.total(minorUnits: amounts, currency: currency))?.displayText(
             locale: locale)
-            ?? String(localized: "Unavailable")
+            ?? NummusLanguage.text("Unavailable")
     }
 
     private func receivedAmounts(for item: BillOccurrence) -> [Int64] {
@@ -305,7 +306,7 @@ struct BudgetView: View {
     private func rowAmount(_ item: BillOccurrence, currency: Currency) -> String {
         if item.isPaid {
             return (try? Money.total(minorUnits: receivedAmounts(for: item), currency: currency))?
-                .displayText(locale: locale) ?? String(localized: "Unavailable")
+                .displayText(locale: locale) ?? NummusLanguage.text("Unavailable")
         }
         let amount = item.isOpen ? item.remaining : item.amount
         return Money(minorUnits: amount, currency: currency).displayText(locale: locale)

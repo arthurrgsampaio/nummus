@@ -79,6 +79,7 @@ struct WorkCalendarView: View {
                 }
             }
         }
+        .nummusCanvas()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !activeEmployers.isEmpty {
                 addShiftButton
@@ -390,7 +391,7 @@ struct WorkCalendarView: View {
             timeZone: shiftCalendar.timeZone)
 
         return VStack(alignment: .leading, spacing: 4) {
-            Text(employer?.name ?? String(localized: "Employer"))
+            Text(employer?.name ?? NummusLanguage.text("Employer"))
                 .font(.headline)
                 .foregroundStyle(employerColor(employer))
             Text("\(shift.start.formatted(style)) – \(shift.end.formatted(style))")
@@ -418,7 +419,7 @@ struct WorkCalendarView: View {
     }
 
     private func employerColor(_ employer: Employer?) -> Color {
-        let option = employer.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .forest
+        let option = employer.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .indigo
         return option.color(using: NummusTheme(colorScheme: colorScheme))
     }
 

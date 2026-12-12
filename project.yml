@@ -1,5 +1,6 @@
 name: Nummus
 options:
+  developmentLanguage: en
   minimumXcodeGenVersion: "2.49.0"
   deploymentTarget:
     iOS: "17.0"

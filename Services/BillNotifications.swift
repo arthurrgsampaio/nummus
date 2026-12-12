@@ -23,12 +23,18 @@ final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
     ) -> Bool {
         let center = UNUserNotificationCenter.current()
         center.delegate = self
+        Self.registerCategories()
+        return true
+    }
+
+    @MainActor
+    static func registerCategories() {
+        let center = UNUserNotificationCenter.current()
         let snooze = UNNotificationAction(
-            identifier: "snooze-bill", title: String(localized: "Snooze 1 hour"))
+            identifier: "snooze-bill", title: NummusLanguage.text("Snooze 1 hour"))
         let category = UNNotificationCategory(
             identifier: BillNotifications.category, actions: [snooze], intentIdentifiers: [])
         center.setNotificationCategories([category])
-        return true
     }
 
     nonisolated func userNotificationCenter(
@@ -138,12 +144,12 @@ enum BillNotifications {
                 let content = UNMutableNotificationContent()
                 content.title =
                     item.method == .manual
-                    ? String(localized: "Bill payment reminder")
-                    : String(localized: "Direct debit reminder")
+                    ? NummusLanguage.text("Bill payment reminder")
+                    : NummusLanguage.text("Direct debit reminder")
                 content.body =
                     item.method == .manual
-                    ? String(localized: "Open Nummus to review a bill that needs payment.")
-                    : String(localized: "Check your debit or available funds in Nummus.")
+                    ? NummusLanguage.text("Open Nummus to review a bill that needs payment.")
+                    : NummusLanguage.text("Check your debit or available funds in Nummus.")
                 content.sound = .default
                 content.categoryIdentifier = category
                 content.userInfo = ["billOccurrence": item.occurrenceID]

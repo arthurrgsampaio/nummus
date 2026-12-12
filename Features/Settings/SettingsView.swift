@@ -29,11 +29,22 @@ enum AppAppearance: String, CaseIterable {
 struct SettingsView: View {
     static let reportingCurrencyKey = "reportingCurrency"
 
+    @Environment(\.locale) private var locale
+    @AppStorage(NummusLanguage.storageKey) private var language: NummusLanguage = .system
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
     @Binding var appearance: AppAppearance
 
     var body: some View {
         Form {
+            Section {
+                Picker("Language", selection: $language) {
+                    Text("System").tag(NummusLanguage.system)
+                    Text(verbatim: "English").tag(NummusLanguage.english)
+                    Text(verbatim: "Português (Brasil)").tag(NummusLanguage.brazilianPortuguese)
+                }
+                .pickerStyle(.navigationLink)
+                .accessibilityIdentifier("app-language")
+            }
             Section("Appearance & Currency") {
                 Picker("Theme", selection: $appearance) {
                     ForEach(AppAppearance.allCases, id: \.self) { option in
@@ -72,12 +83,13 @@ struct SettingsView: View {
                 }
             }
         }
+        .nummusCanvas()
         .navigationTitle("Settings")
     }
 
     private func currencyLabel(_ currency: Currency) -> String {
         let code = currency.rawValue
-        let name = Locale(identifier: "en").localizedString(forCurrencyCode: code)
+        let name = locale.localizedString(forCurrencyCode: code)
         return name.map { "\(code) - \($0)" } ?? code
     }
 }

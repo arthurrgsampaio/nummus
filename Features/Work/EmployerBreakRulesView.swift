@@ -43,8 +43,8 @@ struct EmployerBreakRulesView: View {
                         LabeledContent {
                             Text(
                                 rule.isPaid
-                                    ? "\(minutesText(rule.breakMinutes)) paid"
-                                    : "\(minutesText(rule.breakMinutes)) unpaid")
+                                    ? "Paid break · \(minutesText(rule.breakMinutes))"
+                                    : "Unpaid break · \(minutesText(rule.breakMinutes))")
                         } label: {
                             Text("From \(minutesText(rule.minimumShiftMinutes))")
                         }

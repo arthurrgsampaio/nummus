@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct PayPeriodDetail: View {
@@ -164,7 +166,7 @@ struct PayPeriodDetail: View {
             LabeledContent(
                 "Expected net",
                 value: period.expectedNet.map { display($0, currency: currency) }
-                    ?? String(localized: "Unavailable"))
+                    ?? NummusLanguage.text("Unavailable"))
             if let paid = try? Money.total(
                 minorUnits: active.map { $0.receipt.net }, currency: currency)
             {
@@ -217,7 +219,6 @@ struct PayPeriodDetail: View {
         } catch { self.error = payPeriodMessage(error) }
     }
 }
-
 private struct PayrollAdjustmentForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale

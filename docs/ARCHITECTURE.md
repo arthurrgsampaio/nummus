@@ -91,6 +91,8 @@ The version 1 backup envelope contains a SQLite snapshot, schema version, creati
 
 The backup covers local SwiftData records. Device settings and signing stay on the device. App lock uses LocalAuthentication and covers background snapshots. Exchange quotes are scoped by source and reporting currencies. Frankfurter receives only currency codes when enabled. Manual overrides take precedence, reporting rounds once per total, and the original amounts are retained.
 
+The app has English and Brazilian Portuguese localization. The language preference supplies the SwiftUI locale and a language-specific bundle for strings outside SwiftUI. Localization changes presentation and input formatting. Currency codes, stored amounts, model identifiers and the machine-readable CSV fields remain independent of the selected language.
+
 ## Build and release
 
 

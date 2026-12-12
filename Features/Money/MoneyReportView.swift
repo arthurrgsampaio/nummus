@@ -1,6 +1,9 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
+
 import UniformTypeIdentifiers
 
 struct MoneyReportView: View {
@@ -36,16 +39,16 @@ struct MoneyReportView: View {
                     let report = report(currency, in: window)
                     summary(report)
                     breakdown("Income by source", for: report, kind: .income) {
-                        $0.source ?? $0.employer ?? String(localized: "Unassigned")
+                        $0.source ?? $0.employer ?? NummusLanguage.text("Unassigned")
                     }
                     breakdown("Income by employer", for: report, kind: .income) {
-                        $0.employer ?? String(localized: "Unassigned")
+                        $0.employer ?? NummusLanguage.text("Unassigned")
                     }
                     breakdown("Income by category", for: report, kind: .income) {
-                        $0.category ?? String(localized: "Uncategorized")
+                        $0.category ?? NummusLanguage.text("Uncategorized")
                     }
                     breakdown("Spending by category", for: report, kind: .expense) {
-                        $0.category ?? String(localized: "Uncategorized")
+                        $0.category ?? NummusLanguage.text("Uncategorized")
                     }
                     if !report.items.isEmpty {
                         Button {
@@ -194,10 +197,9 @@ struct MoneyReportView: View {
     }
 
     private func display(_ amount: Money?) -> String {
-        amount?.displayText(locale: locale) ?? String(localized: "Unavailable")
+        amount?.displayText(locale: locale) ?? NummusLanguage.text("Unavailable")
     }
 }
-
 struct CSVReportDocument: FileDocument {
     static let readableContentTypes: [UTType] = [.commaSeparatedText]
     let csv: String

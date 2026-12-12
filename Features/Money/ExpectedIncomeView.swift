@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct ExpectedIncomeView: View {
@@ -65,7 +67,6 @@ struct ExpectedIncomeView: View {
         }
     }
 }
-
 private struct ExpectedIncomeEditor: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
@@ -156,7 +157,6 @@ private struct ExpectedIncomeEditor: View {
         } catch { self.error = LedgerIssue.message(for: error) }
     }
 }
-
 struct ExpectedIncomeDetail: View {
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
@@ -193,7 +193,7 @@ struct ExpectedIncomeDetail: View {
                 LabeledContent(
                     "Expected date",
                     value: entry.dueDay.map { $0.formatted(dateStyle) }
-                        ?? String(localized: "Undated"))
+                        ?? NummusLanguage.text("Undated"))
             }
 
             Section {
@@ -268,7 +268,6 @@ struct ExpectedIncomeDetail: View {
         } catch { self.error = LedgerIssue.message(for: error) }
     }
 }
-
 private struct ExpectedReceiptForm: View {
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
@@ -352,7 +351,7 @@ private struct ExpectedReceiptForm: View {
     }
 
     private func matchLabel(_ item: LedgerEntry) -> String {
-        let name = item.name ?? String(localized: "Income")
+        let name = item.name ?? NummusLanguage.text("Income")
         let money = Money(minorUnits: item.amount, currency: currency)
         let style = Date.FormatStyle(
             date: .abbreviated, time: .omitted, locale: locale, calendar: LedgerDates.calendar,

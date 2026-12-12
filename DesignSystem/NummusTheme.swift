@@ -3,17 +3,17 @@ import SwiftUI
 struct NummusTheme {
     let colorScheme: ColorScheme
 
-    var background: Color { adaptive(light: 0xF5F6F5, dark: 0x101317) }
-    var surface: Color { adaptive(light: 0xFFFFFF, dark: 0x262A30) }
-    var accent: Color { adaptive(light: 0x237D55, dark: 0x92E5B3) }
-    var accentSurface: Color { adaptive(light: 0xE0EFE7, dark: 0x1D3329) }
-    var onAccent: Color { adaptive(light: 0xFFFFFF, dark: 0x193127) }
-    var text: Color { adaptive(light: 0x101317, dark: 0xF5F6F5) }
-    var secondaryText: Color { adaptive(light: 0x58636C, dark: 0xA0A6AD) }
-    var information: Color { adaptive(light: 0x365EA0, dark: 0x8BADE5) }
-    var warning: Color { adaptive(light: 0x8A5E13, dark: 0xE4BB69) }
-    var purple: Color { adaptive(light: 0x7550A0, dark: 0xB49AD5) }
-    var error: Color { adaptive(light: 0xAE3546, dark: 0xEE8585) }
+    var background: Color { adaptive(light: 0xF5F6FC, dark: 0x10111A) }
+    var surface: Color { adaptive(light: 0xFFFFFF, dark: 0x202232) }
+    var accent: Color { adaptive(light: 0x424ACD, dark: 0xA7AEFF) }
+    var accentSurface: Color { adaptive(light: 0xE9EBFF, dark: 0x272B50) }
+    var onAccent: Color { adaptive(light: 0xFFFFFF, dark: 0x161935) }
+    var text: Color { adaptive(light: 0x191B2A, dark: 0xF4F4FC) }
+    var secondaryText: Color { adaptive(light: 0x535A72, dark: 0xB2B7D0) }
+    var information: Color { adaptive(light: 0x086787, dark: 0x71D8F4) }
+    var warning: Color { adaptive(light: 0x875114, dark: 0xFFC17A) }
+    var purple: Color { adaptive(light: 0x7939A9, dark: 0xDBADFF) }
+    var error: Color { adaptive(light: 0xAA3159, dark: 0xFF9AB8) }
 
     private func adaptive(light: UInt32, dark: UInt32) -> Color {
         let rgb = colorScheme == .dark ? dark : light
@@ -22,5 +22,21 @@ struct NummusTheme {
             green: Double((rgb >> 8) & 0xFF) / 255,
             blue: Double(rgb & 0xFF) / 255
         )
+    }
+}
+
+private struct NummusCanvas: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(.hidden)
+            .background(NummusTheme(colorScheme: colorScheme).background.ignoresSafeArea())
+    }
+}
+
+extension View {
+    func nummusCanvas() -> some View {
+        modifier(NummusCanvas())
     }
 }

@@ -122,7 +122,7 @@ private struct HomeOverview: View {
                     }
                 }
                 .padding(16)
-                .background(theme.surface, in: RoundedRectangle(cornerRadius: 17))
+                .background(theme.accentSurface.gradient, in: RoundedRectangle(cornerRadius: 17))
             }
             if hasUnbackedReserve {
                 Label(
@@ -161,7 +161,7 @@ private struct HomeOverview: View {
             }
         }
         .padding(16)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 17))
+        .background(theme.accentSurface.gradient, in: RoundedRectangle(cornerRadius: 17))
     }
 
     private func billsSection(_ theme: NummusTheme, now: Date) -> some View {
@@ -256,7 +256,7 @@ private struct HomeOverview: View {
                 else { return nil }
                 let name =
                     employers.first { $0.id == period.employerID }?.name
-                    ?? String(localized: "Employer")
+                    ?? NummusLanguage.text("Employer")
                 return (
                     period.id, name,
                     Money(minorUnits: expected - paid.minorUnits, currency: currency), period.payday
@@ -290,13 +290,13 @@ private struct HomeOverview: View {
             } else {
                 ForEach(upcoming.prefix(3)) { shift in
                     let employer = employers.first { $0.id == shift.employerID }
-                    let color = (employer.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .forest)
+                    let color = (employer.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .indigo)
                         .color(using: theme)
                     let style = Date.FormatStyle(
                         date: .abbreviated, time: .shortened, locale: locale,
                         timeZone: TimeZone(identifier: shift.timeZoneIdentifier) ?? timeZone)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(employer?.name ?? String(localized: "Employer")).font(.headline)
+                        Text(employer?.name ?? NummusLanguage.text("Employer")).font(.headline)
                             .foregroundStyle(color)
                         Text(shift.start.formatted(style)).font(.subheadline).foregroundStyle(
                             theme.secondaryText)

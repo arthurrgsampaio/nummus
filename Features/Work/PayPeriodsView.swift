@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct PayPeriodsView: View {
@@ -107,7 +109,6 @@ struct PayPeriodsView: View {
         return period.payday < today ? "Overdue" : "Expected"
     }
 }
-
 private struct PayrollScheduleForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -177,7 +178,6 @@ private struct PayrollScheduleForm: View {
         } catch { self.error = LedgerIssue.message(for: error) }
     }
 }
-
 struct PayrollPeriodEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -265,7 +265,7 @@ struct PayrollPeriodEditor: View {
                     LabeledContent(
                         "Estimated net",
                         value: estimate.net.map(display)
-                            ?? String(localized: "Missing deduction estimate"))
+                            ?? NummusLanguage.text("Missing deduction estimate"))
                 }
             }
         }
@@ -378,10 +378,8 @@ struct PayrollPeriodEditor: View {
         } catch { self.error = payPeriodMessage(error) }
     }
 }
-
 private let payPeriodDateStyle = Date.FormatStyle(
     date: .abbreviated, time: .omitted, calendar: LedgerDates.calendar, timeZone: .gmt)
-
 func payPeriodMessage(_ error: any Error) -> LocalizedStringKey {
     switch error {
     case PayPeriodIssue.invalidDates: "The cutoff must be on or after the period start."

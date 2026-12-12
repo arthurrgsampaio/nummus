@@ -1,4 +1,5 @@
 import LocalAuthentication
+
 import Observation
 
 @MainActor
@@ -21,7 +22,7 @@ final class AppProtection {
         do {
             let verified = try await context.evaluatePolicy(
                 .deviceOwnerAuthentication,
-                localizedReason: String(localized: "Unlock your local Nummus data."))
+                localizedReason: NummusLanguage.text("Unlock your local Nummus data."))
             unlocked = verified
             return verified
         } catch { return false }

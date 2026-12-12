@@ -101,9 +101,9 @@ struct ShiftForm: View {
                     LabeledContent("Duration", value: minutesText(timing.durationMinutes))
                     LabeledContent("Break") {
                         if summary.paidBreakMinutes > 0 {
-                            Text("\(minutesText(summary.paidBreakMinutes)) paid")
+                            Text("Paid break · \(minutesText(summary.paidBreakMinutes))")
                         } else if timing.unpaidBreakMinutes > 0 {
-                            Text("\(minutesText(timing.unpaidBreakMinutes)) unpaid")
+                            Text("Unpaid break · \(minutesText(timing.unpaidBreakMinutes))")
                         } else {
                             Text("None")
                         }
@@ -249,7 +249,7 @@ struct ShiftForm: View {
             let names = Set(
                 otherShifts.filter { ids.contains($0.employerID) }.map { shift in
                     employers.first(where: { $0.id == shift.employerID })?.name
-                        ?? String(localized: "another employer")
+                        ?? NummusLanguage.text("another employer")
                 })
             overlapNames = names.sorted().formatted(.list(type: .and))
         } catch ShiftDraftError.duplicate {
@@ -278,5 +278,6 @@ extension ShiftStatus {
 
 func minutesText(_ minutes: Int) -> String {
     Duration.seconds(Double(minutes) * 60).formatted(
-        .units(allowed: [.hours, .minutes], width: .abbreviated))
+        .units(allowed: [.hours, .minutes], width: .abbreviated)
+            .locale(NummusLanguage.current.locale))
 }

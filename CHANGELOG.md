@@ -5,6 +5,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- English and Brazilian Portuguese interface and notifications, with a language picker in Settings.
+- Indigo, cyan and violet palette for light and dark appearances, with matching app icons.
 - Create, rename, archive and restore income and expense category preferences while retaining names on historical transactions.
 - Configure opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
 - Include payroll forecasts in the selected destination account's cash flow when configured.

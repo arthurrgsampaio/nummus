@@ -69,6 +69,7 @@ struct MoneyView: View {
                         NavigationLink("Categories") { MoneyCategoriesView() }
                     }
                 }
+                .nummusCanvas()
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
@@ -199,7 +200,7 @@ struct MoneyView: View {
             if !entries.isEmpty {
                 Picker("Dates", selection: $dateFilter) {
                     ForEach(DateFilter.allCases, id: \.self) { filter in
-                        Text(filter.rawValue).tag(filter)
+                        Text(LocalizedStringKey(filter.rawValue)).tag(filter)
                     }
                 }
                 .onChange(of: dateFilter) {
@@ -321,7 +322,7 @@ struct MoneyView: View {
     private func accountRow(_ account: CashAccount) -> some View {
         let balance = try? account.balance(entries: entries)
         let theme = NummusTheme(colorScheme: colorScheme)
-        let color = AccentColor(rawValue: account.colorKey) ?? .forest
+        let color = AccentColor(rawValue: account.colorKey) ?? .indigo
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
             Image(systemName: account.kind.iconName)
                 .foregroundStyle(color.color(using: theme))

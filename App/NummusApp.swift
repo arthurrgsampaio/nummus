@@ -4,6 +4,8 @@ import SwiftUI
 @main
 struct NummusApp: App {
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
+    @AppStorage(NummusLanguage.storageKey) private var language: NummusLanguage = .system
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(ExchangeRates.onlineKey) private var updatesRates = false
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
 
@@ -19,12 +21,15 @@ struct NummusApp: App {
             let covered = scenePhase != .active || (requiresUnlock && !protection.unlocked)
             ZStack {
                 RootTabView(appearance: $appearance)
+                    .id(language)
                     .accessibilityHidden(covered)
                     .allowsHitTesting(!covered)
                 if covered {
                     AppCover(asksToUnlock: scenePhase == .active && requiresUnlock)
                 }
             }
+            .environment(\.locale, language.locale)
+            .tint(NummusTheme(colorScheme: appearance.colorScheme ?? colorScheme).accent)
             .environment(protection)
             .environment(store)
             .environment(billRoute)
@@ -37,6 +42,15 @@ struct NummusApp: App {
                     if updatesRates {
                         try? await ExchangeRates.refresh(
                             reporting: reportingCurrency, in: container.mainContext)
+                    }
+                }
+            }
+            .onChange(of: language) {
+                BillNotificationDelegate.registerCategories()
+                if case .success(let container) = store.result {
+                    Task {
+                        await BillNotifications.refresh(in: container.mainContext)
+                        await WorkReminders.refresh(in: container.mainContext)
                     }
                 }
             }

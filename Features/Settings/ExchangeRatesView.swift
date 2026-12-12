@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct ExchangeRatesView: View {
@@ -90,7 +92,7 @@ struct ExchangeRatesView: View {
                 )
                 .font(.subheadline).foregroundStyle(.secondary)
             } else {
-                LabeledContent(source.rawValue, value: String(localized: "Rate missing"))
+                LabeledContent(source.rawValue, value: NummusLanguage.text("Rate missing"))
             }
             Text("Set manual rate").font(.caption).foregroundStyle(.tint)
         }
@@ -108,7 +110,6 @@ struct ExchangeRatesView: View {
         }
     }
 }
-
 private struct ManualExchangeRateForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale

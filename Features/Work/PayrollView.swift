@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct PayrollView: View {
@@ -44,7 +46,7 @@ struct PayrollView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(
                                 employers.first { $0.id == receipt.employerID }?.name
-                                    ?? String(localized: "Employer")
+                                    ?? NummusLanguage.text("Employer")
                             )
                             .font(.headline)
                             Text(receipt.receivedDay, format: dayFormat).foregroundStyle(.secondary)
@@ -148,7 +150,6 @@ struct PayrollView: View {
         }
     }
 }
-
 struct PayrollReceiptDetail: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
@@ -219,7 +220,7 @@ struct PayrollReceiptDetail: View {
                 }
             }
         }
-        .navigationTitle(employer?.name ?? String(localized: "Payslip"))
+        .navigationTitle(employer?.name ?? NummusLanguage.text("Payslip"))
         .sheet(isPresented: $showsEditor) {
             NavigationStack {
                 PayrollEditor(

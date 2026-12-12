@@ -1,6 +1,6 @@
 # Product requirements — v1.0
 
-Baseline: 2026-12-10. Status: specified, not implemented. Interface and code in English; user-facing collaboration may be in Portuguese. No example employers, accounts or transactions in production. Examples belong in previews/tests only. All modules below are in scope for the personal v1.0 release unless marked deferred.
+Baseline: 2026-12-10. Status: specified, not implemented. Code and technical documentation use English. The app interface, accessibility labels and notifications ship in English and Brazilian Portuguese. No example employers, accounts or transactions in production. Examples belong in previews/tests only. All modules below are in scope for the personal v1.0 release unless marked deferred.
 
 ## Product and UX
 

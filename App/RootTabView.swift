@@ -78,6 +78,7 @@ struct RootTabView: View {
             if id != nil { selectedTab = .money }
         }
         .tint(NummusTheme(colorScheme: colorScheme).accent)
+        .background(NummusTheme(colorScheme: colorScheme).background.ignoresSafeArea())
     }
 
     private enum Tab: Hashable {

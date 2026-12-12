@@ -1,5 +1,7 @@
 import NummusCore
+
 import SwiftData
+
 import SwiftUI
 
 struct AccountEditor: View {
@@ -33,7 +35,7 @@ struct AccountEditor: View {
         _currency = State(initialValue: account?.currency ?? currency)
         _openingDay = State(initialValue: account?.openingDay ?? today)
         _color = State(
-            initialValue: account.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .forest)
+            initialValue: account.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .indigo)
     }
 
     var body: some View {
