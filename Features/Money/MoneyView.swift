@@ -18,6 +18,7 @@ struct MoneyView: View {
     @State private var kindFilter: LedgerKind?
     @State private var showsHistory = false
     @State private var editor: Editor?
+    @State private var selectedAccountID: UUID?
 
     var body: some View {
         Group {
@@ -36,13 +37,13 @@ struct MoneyView: View {
                     Section("Accounts") {
                         ForEach(accounts) { account in
                             Button {
-                                editor = Editor(mode: .account(account))
+                                selectedAccountID = account.id
                             } label: {
                                 accountRow(account)
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("money-account-row")
-                            .accessibilityHint("Edit account")
+                            .accessibilityHint("View account history")
                         }
                     }
                     transactionsSection
@@ -57,11 +58,16 @@ struct MoneyView: View {
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    transactionMenu
+                    transactionMenu()
                 }
             }
         }
         .navigationTitle("Money")
+        .navigationDestination(item: $selectedAccountID) { id in
+            if let account = accounts.first(where: { $0.id == id }) {
+                accountDetail(account)
+            }
+        }
         .sheet(item: $editor) { editor in
             NavigationStack {
                 switch editor.mode {
@@ -131,24 +137,7 @@ struct MoneyView: View {
             if visible.isEmpty {
                 Text("No transactions").foregroundStyle(.secondary)
             }
-            ForEach(visible) { entry in
-                if entry.reversedAt == nil {
-                    Button {
-                        editor = Editor(
-                            mode: .transaction(
-                                LedgerDraft(entry: entry, accounts: accounts, locale: locale), entry
-                            ))
-                    } label: {
-                        transactionRow(entry)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("money-transaction-row")
-                    .accessibilityHint("Edit transaction")
-                } else {
-                    transactionRow(entry)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            ForEach(visible) { entry in transactionLink(entry) }
             if !showsHistory, filtered.count > visible.count {
                 Button("View all transactions") { showsHistory = true }
             }
@@ -157,13 +146,13 @@ struct MoneyView: View {
         }
     }
 
-    private var transactionMenu: some View {
+    private func transactionMenu(account: CashAccount? = nil) -> some View {
         let theme = NummusTheme(colorScheme: colorScheme)
         return Menu {
             ForEach(LedgerKind.allCases, id: \.self) { kind in
                 if kind != .transfer || accounts.count > 1 {
                     Button {
-                        addTransaction(kind)
+                        addTransaction(kind, account: account)
                     } label: {
                         Label(kind.title, systemImage: kind.symbol)
                     }
@@ -189,7 +178,7 @@ struct MoneyView: View {
         let theme = NummusTheme(colorScheme: colorScheme)
         let color = AccentColor(rawValue: account.colorKey) ?? .forest
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Image(systemName: account.iconName)
+            Image(systemName: account.kind.iconName)
                 .foregroundStyle(color.color(using: theme))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
@@ -208,7 +197,61 @@ struct MoneyView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func transactionRow(_ entry: LedgerEntry) -> some View {
+    private func accountDetail(_ account: CashAccount) -> some View {
+        let history = entries.filter { $0.accountIDs.contains(account.id) }
+        let balance = try? account.balance(entries: history)
+        let style = Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: locale, calendar: LedgerDates.calendar,
+            timeZone: .gmt)
+        return List {
+            Section("Account balance") {
+                if let balance {
+                    Text(balance.displayText(locale: locale))
+                        .font(.largeTitle.bold().monospacedDigit())
+                } else {
+                    Text("Balance unavailable")
+                }
+                if let currency = account.currency {
+                    let opening = Money(minorUnits: account.openingMinorUnits, currency: currency)
+                    LabeledContent("Opening balance", value: opening.displayText(locale: locale))
+                }
+                LabeledContent("Opening date", value: account.openingDay.formatted(style))
+            }
+            Section("Transactions") {
+                if history.isEmpty {
+                    Text("No transactions for this account").foregroundStyle(.secondary)
+                }
+                ForEach(history) { entry in transactionLink(entry, account: account) }
+            }
+        }
+        .navigationTitle(account.name)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit account") { editor = Editor(mode: .account(account)) }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { transactionMenu(account: account) }
+    }
+
+    @ViewBuilder
+    private func transactionLink(_ entry: LedgerEntry, account: CashAccount? = nil) -> some View {
+        if entry.reversedAt == nil {
+            Button {
+                editor = Editor(
+                    mode: .transaction(
+                        LedgerDraft(entry: entry, accounts: accounts, locale: locale), entry))
+            } label: {
+                transactionRow(entry, account: account)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("money-transaction-row")
+            .accessibilityHint("Edit transaction")
+        } else {
+            transactionRow(entry, account: account).foregroundStyle(.secondary)
+        }
+    }
+
+    private func transactionRow(_ entry: LedgerEntry, account: CashAccount?) -> some View {
         let source = accounts.first { $0.id == entry.accountID }
         let target = accounts.first { $0.id == entry.destinationID }
         let employer = employers.first { $0.id == entry.employerID }
@@ -224,15 +267,11 @@ struct MoneyView: View {
                 } else {
                     Text(kind.title).font(.headline)
                 }
-                if let currency = source?.currency {
-                    let displayAmount = kind == .expense ? -entry.amount : entry.amount
-                    Text(
-                        Money(minorUnits: displayAmount, currency: currency).displayText(
-                            locale: locale)
-                    )
-                    .font(.headline.monospacedDigit())
+                if let amount = transactionAmount(entry, account: account, source: source) {
+                    Text(amount.displayText(locale: locale)).font(.headline.monospacedDigit())
                 }
-                if let targetCurrency = target?.currency, let received = entry.receivedAmount,
+                if account == nil, let targetCurrency = target?.currency,
+                    let received = entry.receivedAmount,
                     targetCurrency != source?.currency
                 {
                     Text(
@@ -242,11 +281,13 @@ struct MoneyView: View {
                 }
                 Text(detail(for: entry, account: target == nil ? source : nil))
                     .font(.subheadline).foregroundStyle(.secondary)
-                if entry.transferFee > 0, let currency = source?.currency {
-                    Text(
-                        "Fee \(Money(minorUnits: entry.transferFee, currency: currency).displayText(locale: locale))"
-                    )
-                    .font(.subheadline).foregroundStyle(.secondary)
+                if entry.transferFee > 0, let currency = source?.currency,
+                    account == nil || account?.id == source?.id
+                {
+                    let fee = Money(minorUnits: entry.transferFee, currency: currency).displayText(
+                        locale: locale)
+                    Text(account == nil ? "Fee \(fee)" : "Includes \(fee) fee")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
                 if entry.reversedAt != nil {
                     Text("Reversed").font(.caption.bold()).foregroundStyle(.secondary)
@@ -256,6 +297,18 @@ struct MoneyView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+
+    private func transactionAmount(
+        _ entry: LedgerEntry, account: CashAccount?, source: CashAccount?
+    ) -> Money? {
+        if let account, let currency = account.currency, let amount = entry.movement(in: account.id)
+        {
+            return Money(minorUnits: amount, currency: currency)
+        }
+        guard let currency = source?.currency else { return nil }
+        return Money(
+            minorUnits: entry.kind == .expense ? -entry.amount : entry.amount, currency: currency)
     }
 
     private func detail(for entry: LedgerEntry, account: CashAccount?) -> String {
@@ -271,8 +324,10 @@ struct MoneyView: View {
         return employers.filter { !archived.contains($0.id) || $0.id == entry?.employerID }
     }
 
-    private func addTransaction(_ kind: LedgerKind) {
-        guard let account = accounts.first(where: { $0.id == accountFilter }) ?? accounts.first
+    private func addTransaction(_ kind: LedgerKind, account: CashAccount?) {
+        guard
+            let account = account ?? accounts.first(where: { $0.id == accountFilter })
+                ?? accounts.first
         else { return }
         editor = Editor(
             mode: .transaction(LedgerDraft(kind: kind, accountID: account.id, day: today), nil))

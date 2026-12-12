@@ -11,22 +11,6 @@ extension AccountKind {
     }
 }
 
-enum AccountIcon: String, CaseIterable {
-    case bank = "building.columns"
-    case cash = "banknote"
-    case wallet = "wallet.bifold"
-    case card = "creditcard"
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .bank: "Bank"
-        case .cash: "Cash"
-        case .wallet: "Wallet"
-        case .card: "Card"
-        }
-    }
-}
-
 extension LedgerKind {
     var title: LocalizedStringKey {
         switch self {

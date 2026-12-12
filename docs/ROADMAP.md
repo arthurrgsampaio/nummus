@@ -78,6 +78,7 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add bank, cash and other accounts with opening balances, currencies and appearance.
 - [x] Record actual income with optional employer/source/category, expenses, balance adjustments and same- or cross-currency transfers with separately charged fees.
 - [x] Derive account and per-currency balances. Add transaction filters and preserve original entries on correction or reversal.
+- [x] Open a dedicated account history and derive account icons from the selected type.
 - [ ] Verify Money on iPhone, including updating in place from the prior Work build.
 - [ ] Add linked payroll and bill posting, recurring bills, reusable category management, date and source filters, and consolidated currency conversion.
 

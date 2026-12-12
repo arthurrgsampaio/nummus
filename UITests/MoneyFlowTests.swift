@@ -40,5 +40,13 @@ final class MoneyFlowTests: XCTestCase {
         XCTAssertTrue(account.waitForExistence(timeout: 5))
         XCTAssertTrue(account.label.contains("120.00"), account.label)
         XCTAssertTrue(app.buttons["money-transaction-row"].waitForExistence(timeout: 5))
+
+        account.tap()
+        XCTAssertTrue(app.navigationBars["Sample bank"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Opening balance"].exists)
+        XCTAssertTrue(app.buttons["money-transaction-row"].exists)
+        app.navigationBars.buttons["Edit account"].tap()
+        XCTAssertTrue(app.navigationBars["Edit account"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Icon"].exists)
     }
 }
