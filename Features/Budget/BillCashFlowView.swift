@@ -218,23 +218,16 @@ struct BillCashFlowView: View {
 
     private func payrollForecast(account: CashAccount) -> [BillCashFlow.Receipt] {
         payroll.compactMap { period in
-            guard period.accountID == account.id, period.cancelledAt == nil,
-                period.currency == account.currency,
-                let estimate = period.expectedNet, let currency = account.currency
-            else { return nil }
-            let received = PayrollPeriods.received(
-                for: period, links: payrollLinks, receipts: payrollReceipts)
-            guard !received.contains(where: { $0.link.isFinal }),
-                let paid = try? Money.total(
-                    minorUnits: received.map { $0.receipt.net }, currency: currency),
-                estimate > paid.minorUnits
+            guard period.accountID == account.id, period.currency == account.currency,
+                let outstanding = PayrollPeriods.outstanding(
+                    for: period, links: payrollLinks, receipts: payrollReceipts)
             else { return nil }
             let name =
                 employers.first(where: { $0.id == period.employerID })?.name
                 ?? NummusLanguage.text("Payroll")
             return BillCashFlow.Receipt(
                 id: period.id, name: name, accountID: account.id, dueDay: period.payday,
-                amount: estimate - paid.minorUnits)
+                amount: outstanding.minorUnits)
         }
     }
 

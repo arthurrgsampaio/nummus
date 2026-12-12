@@ -1465,6 +1465,22 @@
         }
       }
     },
+    "Available after bills": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available after bills"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disponível após as contas"
+          }
+        }
+      }
+    },
     "Available categories": {
       "localizations": {
         "en": {
@@ -9881,6 +9897,22 @@
         }
       }
     },
+    "Safe to spend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Safe to spend"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disponível para gastar"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "en": {
@@ -12617,6 +12649,22 @@
         }
       }
     },
+    "Uses posted balances, reserves and unpaid bills. Other spending is excluded.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses posted balances, reserves and unpaid bills. Other spending is excluded."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Considera saldos registrados, reservas e contas em aberto. Outros gastos ficam de fora."
+          }
+        }
+      }
+    },
     "Using targets from your last plan. Edit plan to set targets for this month.": {
       "localizations": {
         "en": {
@@ -12741,6 +12789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lembrete semanal enquanto estiver em aberto"
+          }
+        }
+      }
+    },
+    "With expected receipts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With expected receipts"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com recebimentos previstos"
           }
         }
       }

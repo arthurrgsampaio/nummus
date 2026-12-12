@@ -56,6 +56,8 @@ private struct HomeOverview: View {
     @Query private var employers: [Employer]
     @Query private var expectations: [ExpectedIncome]
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
+    @Query private var archives: [AccountArchive]
+    @State private var selectedMonth: Date?
 
     let openMoney: () -> Void
     let openWork: () -> Void
@@ -65,6 +67,9 @@ private struct HomeOverview: View {
     var body: some View {
         let theme = NummusTheme(colorScheme: colorScheme)
         let now = Date.now
+        let today = LedgerDates.today(in: timeZone, now: now)
+        let calendar = LedgerDates.calendar
+        let month = calendar.dateInterval(of: .month, for: max(selectedMonth ?? today, today))
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if accounts.isEmpty {
@@ -79,11 +84,24 @@ private struct HomeOverview: View {
                     .padding(.vertical, 16)
                 } else {
                     balanceSection(theme)
-                    billsSection(theme, now: now)
-                    expectedSection(theme, now: now)
-                    payrollSection(theme, now: now)
+                    if let month {
+                        monthSelector(month, today: today)
+                        let pending = BillOccurrence.pending(
+                            plans: plans, events: billEvents, revisions: billRevisions,
+                            installments: billInstallments, before: month.end)
+                        headroomSection(theme, pending: pending, today: today, end: month.end)
+                        billsSection(theme, pending: pending, today: today)
+                        let upcoming = DateInterval(start: max(today, month.start), end: month.end)
+                        expectedSection(theme, window: upcoming)
+                        payrollSection(theme, window: upcoming)
+                    }
                 }
-                shiftsSection(theme, now: now)
+                if let month, let start = localMidnight(month.start),
+                    let end = localMidnight(month.end),
+                    max(start, now) < end
+                {
+                    shiftsSection(theme, window: DateInterval(start: max(start, now), end: end))
+                }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -92,6 +110,104 @@ private struct HomeOverview: View {
         }
         .foregroundStyle(theme.text)
         .background(theme.background.ignoresSafeArea())
+    }
+
+    private func localMidnight(_ day: Date) -> Date? {
+        let date = LedgerDates.calendar.dateComponents([.year, .month, .day], from: day)
+        var calendar = LedgerDates.calendar
+        calendar.timeZone = timeZone
+        return calendar.date(from: date)
+    }
+
+    private func monthSelector(_ month: DateInterval, today: Date) -> some View {
+        let format = Date.FormatStyle(
+            locale: locale, calendar: LedgerDates.calendar, timeZone: .gmt
+        ).month(.wide).year()
+        return HStack {
+            Button {
+                selectedMonth = LedgerDates.calendar.date(
+                    byAdding: .month, value: -1, to: month.start)
+            } label: {
+                Label("Previous month", systemImage: "chevron.left").labelStyle(.iconOnly)
+            }
+            .disabled(month.start <= today)
+            Spacer()
+            Text(month.start.formatted(format)).font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button {
+                selectedMonth = month.end
+            } label: {
+                Label("Next month", systemImage: "chevron.right").labelStyle(.iconOnly)
+            }
+        }
+        .buttonStyle(.bordered)
+    }
+
+    @ViewBuilder
+    private func headroomSection(
+        _ theme: NummusTheme, pending: [BillOccurrence], today: Date, end: Date
+    ) -> some View {
+        let archived = Set(archives.map(\.accountID))
+        let active = accounts.filter { !archived.contains($0.id) }
+        let balances = FundBalances(
+            accounts: accounts, entries: entries, funds: funds, movements: movements)
+        if !active.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                sectionHeader("Safe to spend", actionTitle: "Budget", action: openBudget)
+                ForEach(active) { account in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(account.name).font(.subheadline.bold())
+                        if let flow = forecast(
+                            for: account, balances: balances, pending: pending,
+                            today: today, end: end)
+                        {
+                            LabeledContent("Available after bills") {
+                                Text(flow.conservativeHeadroom.displayText(locale: locale))
+                                    .font(.headline.monospacedDigit())
+                            }
+                            if !flow.receipts.isEmpty {
+                                LabeledContent(
+                                    "With expected receipts",
+                                    value: flow.projectedHeadroom.displayText(locale: locale))
+                            }
+                            if flow.firstShortfall != nil {
+                                Label(
+                                    "Projected shortfall", systemImage: "exclamationmark.triangle"
+                                )
+                                .foregroundStyle(theme.warning)
+                            }
+                        } else {
+                            Text("Projection unavailable").foregroundStyle(theme.secondaryText)
+                        }
+                    }
+                    .padding(12)
+                    .background(theme.accentSurface, in: RoundedRectangle(cornerRadius: 13))
+                }
+                Text("Uses posted balances, reserves and unpaid bills. Other spending is excluded.")
+                    .font(.footnote).foregroundStyle(theme.secondaryText)
+            }
+        }
+    }
+
+    private func forecast(
+        for account: CashAccount, balances: FundBalances, pending: [BillOccurrence], today: Date,
+        end: Date
+    ) -> BillCashFlow? {
+        guard let opening = try? balances.snapshot(for: account, through: today).unreserved
+        else { return nil }
+        let payrollForecast = payroll.compactMap { period -> BillCashFlow.Receipt? in
+            guard period.accountID == account.id, period.currency == account.currency,
+                let outstanding = PayrollPeriods.outstanding(
+                    for: period, links: payrollLinks, receipts: payrollReceipts)
+            else { return nil }
+            return BillCashFlow.Receipt(
+                id: period.id, name: "", accountID: account.id, dueDay: period.payday,
+                amount: outstanding.minorUnits)
+        }
+        return try? BillCashFlow(
+            account: account, opening: opening, pending: pending, today: today, end: end,
+            expected: expectations, payroll: payrollForecast)
     }
 
     private func balanceSection(_ theme: NummusTheme) -> some View {
@@ -172,12 +288,10 @@ private struct HomeOverview: View {
         .background(theme.accentSurface.gradient, in: RoundedRectangle(cornerRadius: 17))
     }
 
-    private func billsSection(_ theme: NummusTheme, now: Date) -> some View {
-        let today = LedgerDates.today(in: timeZone, now: now)
-        let end = LedgerDates.calendar.dateInterval(of: .month, for: today)?.end ?? today
-        let upcoming = BillOccurrence.pending(
-            plans: plans, events: billEvents, revisions: billRevisions,
-            installments: billInstallments, before: end)
+    private func billsSection(
+        _ theme: NummusTheme, pending: [BillOccurrence], today: Date
+    ) -> some View {
+        let upcoming = pending.sorted { ($0.day, $0.name) < ($1.day, $1.name) }
         let style = Date.FormatStyle(
             date: .abbreviated, time: .omitted, locale: locale,
             calendar: LedgerDates.calendar, timeZone: .gmt)
@@ -214,12 +328,13 @@ private struct HomeOverview: View {
     }
 
     @ViewBuilder
-    private func expectedSection(_ theme: NummusTheme, now: Date) -> some View {
-        let today = LedgerDates.today(in: timeZone, now: now)
-        let upcoming = expectations.filter { $0.isOpen && ($0.dueDay.map { $0 >= today } ?? false) }
-            .sorted {
-                ($0.dueDay ?? .distantFuture, $0.name) < ($1.dueDay ?? .distantFuture, $1.name)
-            }
+    private func expectedSection(_ theme: NummusTheme, window: DateInterval) -> some View {
+        let upcoming = expectations.filter { income in
+            income.isOpen && (income.dueDay.map { $0 >= window.start && $0 < window.end } ?? false)
+        }
+        .sorted {
+            ($0.dueDay ?? .distantFuture, $0.name) < ($1.dueDay ?? .distantFuture, $1.name)
+        }
         if !upcoming.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 sectionHeader("Expected income", actionTitle: "Money", action: openMoney)
@@ -248,27 +363,18 @@ private struct HomeOverview: View {
     }
 
     @ViewBuilder
-    private func payrollSection(_ theme: NummusTheme, now: Date) -> some View {
-        let today = LedgerDates.today(in: timeZone, now: now)
-        let upcoming = payroll.filter { $0.cancelledAt == nil && $0.payday >= today }
+    private func payrollSection(_ theme: NummusTheme, window: DateInterval) -> some View {
+        let upcoming = payroll.filter { $0.payday >= window.start && $0.payday < window.end }
             .sorted { $0.payday < $1.payday }
             .compactMap { period -> (UUID, String, Money, Date)? in
-                let received = PayrollPeriods.received(
-                    for: period, links: payrollLinks, receipts: payrollReceipts)
-                guard !received.contains(where: { $0.link.isFinal }),
-                    let currency = period.currency,
-                    let expected = period.expectedNet,
-                    let paid = try? Money.total(
-                        minorUnits: received.map { $0.receipt.net }, currency: currency),
-                    expected > paid.minorUnits
+                guard
+                    let amount = PayrollPeriods.outstanding(
+                        for: period, links: payrollLinks, receipts: payrollReceipts)
                 else { return nil }
                 let name =
                     employers.first { $0.id == period.employerID }?.name
                     ?? NummusLanguage.text("Employer")
-                return (
-                    period.id, name,
-                    Money(minorUnits: expected - paid.minorUnits, currency: currency), period.payday
-                )
+                return (period.id, name, amount, period.payday)
             }
         if !upcoming.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
@@ -289,8 +395,10 @@ private struct HomeOverview: View {
         }
     }
 
-    private func shiftsSection(_ theme: NummusTheme, now: Date) -> some View {
-        let upcoming = shifts.filter { $0.status == .scheduled && $0.start >= now }
+    private func shiftsSection(_ theme: NummusTheme, window: DateInterval) -> some View {
+        let upcoming = shifts.filter {
+            $0.status == .scheduled && $0.start >= window.start && $0.start < window.end
+        }
         return VStack(alignment: .leading, spacing: 10) {
             sectionHeader("Upcoming shifts", actionTitle: "Work", action: openWork)
             if upcoming.isEmpty {

@@ -114,7 +114,7 @@ Settings follows references 22 and 27 with local backup, privacy and exchange-ra
 
 ## Funds and Home overview
 
-Funds follows references 19–21 with native goal cards, linked account details, and manual deposit and withdrawal forms. Home uses reference 01 to prioritize actual balances by currency, reserved and unreserved amounts, upcoming shifts and unpaid bills through month-end. The overview keeps separate currency totals. The safe-to-spend card and forecast chart will appear with their underlying models.
+Funds follows references 19–21 with native goal cards, linked account details, and manual deposit and withdrawal forms. Home uses reference 01 to prioritize actual balances by currency, reserved and unreserved amounts, upcoming shifts and unpaid bills through month-end. The overview keeps separate currency totals. The month selector changes the horizon for the Home forecast, upcoming payments and shifts. Actual account balances stay current. Home shows account-level headroom using posted balances, reserves and unpaid bills, with a separate figure when dated receipts are available. The cash-flow chart and optional variable spending remain together in Budget.
 
 Money adds an Archived accounts section and groups date filters with transaction filters. Budget exposes the monthly planner from reference 17 as a native detail screen for essential spending, discretionary spending and savings. Bill totals and the bill forecast remain visible at the month level. The planner uses actual classified expenses and signed manual fund movements for progress.
 

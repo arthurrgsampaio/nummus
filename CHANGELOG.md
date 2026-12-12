@@ -5,6 +5,7 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Select a planning month in Home and see account-level headroom after bills, with a separate expected-receipts scenario.
 - Export and restore optional password-protected Files backups while retaining plaintext backup compatibility.
 - Add optional alerts for unconfirmed receipts, projected shortfalls, monthly savings targets and backups.
 - Consolidated daily cash flow by currency with individual account shortfall warnings.
@@ -78,8 +79,6 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [0.0.1] - 2026-12-11
 
 ### Added
-- Export and restore optional password-protected Files backups while retaining plaintext backup compatibility.
-- Add optional alerts for unconfirmed receipts, projected shortfalls, monthly savings targets and backups.
 - Initial v1.0 requirements baseline, including optional per-bill payment reminders for manual and automatic payments.
 - Architecture proposal, setup guide, roadmap, engineering conventions and coding-assistant context.
 - Unified visual design specification, semantic tokens, 58 individual mockups and six contact sheets in both themes, plus offline gallery.

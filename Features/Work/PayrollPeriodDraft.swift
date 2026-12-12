@@ -163,6 +163,21 @@ enum PayrollPeriods {
         .sorted { $0.receipt.receivedDay < $1.receipt.receivedDay }
     }
 
+    static func outstanding(
+        for period: PayrollPeriod, links: [PayrollPeriodReceipt], receipts: [PayrollReceipt]
+    ) -> Money? {
+        guard period.cancelledAt == nil, let currency = period.currency,
+            let expected = period.expectedNet
+        else { return nil }
+        let received = received(for: period, links: links, receipts: receipts)
+        guard !received.contains(where: { $0.link.isFinal }),
+            let paid = try? Money.total(
+                minorUnits: received.map { $0.receipt.net }, currency: currency),
+            expected > paid.minorUnits
+        else { return nil }
+        return try? Money(minorUnits: expected, currency: currency).subtracting(paid)
+    }
+
     static func cancel(_ period: PayrollPeriod, in context: ModelContext) throws {
         let links = try context.fetch(FetchDescriptor<PayrollPeriodReceipt>())
         guard !links.contains(where: { $0.periodID == period.id }) else {

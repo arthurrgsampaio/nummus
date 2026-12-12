@@ -70,3 +70,33 @@ func selectedHourlyPremiumAndReportedHoursAreKeptSeparate() throws {
     #expect(estimate.gross == 5_475)
     #expect(estimate.net == nil)
 }
+
+@MainActor
+@Test
+func build18AccountSurvivesTheSchema13Upgrade() throws {
+    let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appendingPathComponent("upgrade.store")
+    let day = Date(timeIntervalSince1970: 864_000)
+    do {
+        let schema = Schema(versionedSchema: NummusSchemaV12.self)
+        let config = ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: [config])
+        let context = ModelContext(container)
+        let account = CashAccount(
+            name: "Synthetic account", kind: .bank,
+            opening: Money(minorUnits: 1_234, currency: .eur),
+            openingDay: day, colorKey: "forest")
+        context.insert(account)
+        try context.save()
+    }
+
+    let current = try NummusStore.makeContainer(storeURL: url)
+    let context = ModelContext(current)
+    let account = try #require(context.fetch(FetchDescriptor<CashAccount>()).first)
+    #expect(account.name == "Synthetic account")
+    #expect(account.openingMinorUnits == 1_234)
+    #expect(try context.fetchCount(FetchDescriptor<PayrollReceiptHours>()) == 0)
+    #expect(try context.fetchCount(FetchDescriptor<ShiftPayAddition>()) == 0)
+}
