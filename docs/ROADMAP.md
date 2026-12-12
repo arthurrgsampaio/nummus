@@ -106,7 +106,10 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add remaining transaction filters, recent category reuse, and monthly and yearly Money reports with local CSV export (MONEY-04, REPORT-02).
 - [x] Add recurrence cadence changes and opt-in variable spending scenarios (BILL-01, BUD-03).
 - [x] Add reporting-currency conversion with manual overrides, optional Frankfurter refresh and offline fallback (FX-01/02).
-- [ ] Add category lifecycle management and integrate payroll forecasts with a destination account when configured.
+- [x] Include saved payroll estimates in cash flow when a matching destination account is selected and expected receipts are enabled.
+- [x] Add opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
+- [ ] Validate non-bill reminders and check remaining v1 notification types on iPhone.
+- [ ] Add category lifecycle management.
 
 ### Funds and Home overview (FUND-01/02, REPORT-01)
 

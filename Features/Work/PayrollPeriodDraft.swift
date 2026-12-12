@@ -47,14 +47,15 @@ struct PayrollPeriodEstimate {
 
 enum PayPeriodIssue: Error {
     case invalidDates, overlap, finalized, ineligibleShift, invalidReceipt,
-        installmentExceedsEstimate
+        installmentExceedsEstimate, invalidDestination
 }
 
 @MainActor
 enum PayrollPeriods {
     static func save(
         _ period: PayrollPeriod?, employer: Employer, dates: PayrollPeriodDates,
-        shiftIDs: Set<UUID>, currency: Currency, addition: Int64, in context: ModelContext
+        shiftIDs: Set<UUID>, currency: Currency, addition: Int64, accountID: UUID? = nil,
+        in context: ModelContext
     ) throws {
         let calendar = LedgerDates.calendar
         let normalized = PayrollPeriodDates(
@@ -63,6 +64,15 @@ enum PayrollPeriods {
             payday: calendar.startOfDay(for: dates.payday))
         guard normalized.start <= normalized.cutoff
         else { throw PayPeriodIssue.invalidDates }
+
+        if let accountID {
+            let accounts = try context.fetch(FetchDescriptor<CashAccount>())
+            let archives = try context.fetch(FetchDescriptor<AccountArchive>())
+            guard accounts.contains(where: { $0.id == accountID && $0.currency == currency }),
+                accountID == period?.accountID
+                    || !archives.contains(where: { $0.accountID == accountID })
+            else { throw PayPeriodIssue.invalidDestination }
+        }
 
         let periods = try context.fetch(FetchDescriptor<PayrollPeriod>())
         guard
@@ -88,10 +98,12 @@ enum PayrollPeriods {
             shifts: shifts, deductions: deductions, currency: currency, addition: addition)
         let saved: PayrollPeriod
         if let period {
-            period.update(dates: normalized, forecast: forecast)
+            period.update(dates: normalized, forecast: forecast, accountID: accountID)
             saved = period
         } else {
-            saved = PayrollPeriod(employerID: employer.id, dates: normalized, forecast: forecast)
+            saved = PayrollPeriod(
+                employerID: employer.id, dates: normalized, forecast: forecast, accountID: accountID
+            )
             context.insert(saved)
         }
 
@@ -105,6 +117,7 @@ enum PayrollPeriods {
             }
         }
         try LedgerDraft.commit(in: context)
+        WorkReminders.updateAfterSave(in: context)
     }
 
     static func attach(
@@ -128,6 +141,7 @@ enum PayrollPeriods {
         context.insert(
             PayrollPeriodReceipt(receiptID: receipt.id, periodID: period.id, isFinal: final))
         try LedgerDraft.commit(in: context)
+        WorkReminders.updateAfterSave(in: context)
     }
 
     static func received(
@@ -150,5 +164,6 @@ enum PayrollPeriods {
         for item in assignments where item.periodID == period.id { context.delete(item) }
         period.cancel()
         try LedgerDraft.commit(in: context)
+        WorkReminders.updateAfterSave(in: context)
     }
 }

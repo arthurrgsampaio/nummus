@@ -21,7 +21,13 @@ final class NummusStore {
                 restoreStatus = .failed
             }
         }
-        result = Result { try Self.makeContainer() }
+        result = Result {
+            if let archiveURL {
+                try FileManager.default.createDirectory(
+                    at: archiveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            }
+            return try Self.makeContainer()
+        }
     }
 
     private static var inMemory: Bool {

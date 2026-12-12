@@ -30,6 +30,8 @@ final class AccountArchive {
         var funds = FetchDescriptor<SavingsFund>(predicate: #Predicate { $0.accountID == id })
         var expectations = FetchDescriptor<ExpectedIncome>(
             predicate: #Predicate { $0.accountID == id })
+        var payroll = FetchDescriptor<PayrollPeriod>(predicate: #Predicate { $0.accountID == id })
+        payroll.fetchLimit = 1
         expectations.fetchLimit = 1
         entries.fetchLimit = 1
         bills.fetchLimit = 1
@@ -37,7 +39,8 @@ final class AccountArchive {
         guard try context.fetch(entries).isEmpty,
             try context.fetch(bills).isEmpty,
             try context.fetch(funds).isEmpty,
-            try context.fetch(expectations).isEmpty
+            try context.fetch(expectations).isEmpty,
+            try context.fetch(payroll).isEmpty
         else { throw LedgerIssue.accountHasHistory }
 
         try setArchived(false, accountID: id, in: context)

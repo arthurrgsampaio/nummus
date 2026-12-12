@@ -151,12 +151,13 @@ private struct ExpectedIncomeEditor: View {
                     ExpectedIncome(name: name, accountID: account.id, amount: amount, dueDay: due))
             }
             try LedgerDraft.commit(in: modelContext)
+            WorkReminders.updateAfterSave(in: modelContext)
             dismiss()
         } catch { self.error = LedgerIssue.message(for: error) }
     }
 }
 
-private struct ExpectedIncomeDetail: View {
+struct ExpectedIncomeDetail: View {
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
     @Query private var entries: [LedgerEntry]
@@ -263,6 +264,7 @@ private struct ExpectedIncomeDetail: View {
         do {
             entry.setCancelled(value)
             try LedgerDraft.commit(in: modelContext)
+            WorkReminders.updateAfterSave(in: modelContext)
         } catch { self.error = LedgerIssue.message(for: error) }
     }
 }

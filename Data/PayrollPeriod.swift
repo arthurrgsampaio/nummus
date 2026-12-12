@@ -9,6 +9,7 @@ final class PayrollPeriod {
     private(set) var start: Date
     private(set) var cutoff: Date
     private(set) var payday: Date
+    private(set) var accountID: UUID?
     private(set) var currencyCode: String
     private(set) var paidMinutes: Int
     private(set) var gross: Int64
@@ -16,12 +17,16 @@ final class PayrollPeriod {
     private(set) var estimatedAddition: Int64
     private(set) var cancelledAt: Date?
 
-    init(employerID: UUID, dates: PayrollPeriodDates, forecast: PayrollPeriodEstimate) {
+    init(
+        employerID: UUID, dates: PayrollPeriodDates, forecast: PayrollPeriodEstimate,
+        accountID: UUID?
+    ) {
         id = UUID()
         self.employerID = employerID
         start = dates.start
         cutoff = dates.cutoff
         payday = dates.payday
+        self.accountID = accountID
         currencyCode = forecast.currency.rawValue
         paidMinutes = forecast.minutes
         gross = forecast.gross
@@ -34,10 +39,11 @@ final class PayrollPeriod {
         PayrollPeriodDates(start: start, cutoff: cutoff, payday: payday)
     }
 
-    func update(dates: PayrollPeriodDates, forecast: PayrollPeriodEstimate) {
+    func update(dates: PayrollPeriodDates, forecast: PayrollPeriodEstimate, accountID: UUID?) {
         start = dates.start
         cutoff = dates.cutoff
         payday = dates.payday
+        self.accountID = accountID
         currencyCode = forecast.currency.rawValue
         paidMinutes = forecast.minutes
         gross = forecast.gross

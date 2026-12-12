@@ -68,6 +68,15 @@ struct RootTabView: View {
         .onChange(of: billRoute.occurrenceID, initial: true) { _, occurrenceID in
             if occurrenceID != nil { selectedTab = .budget }
         }
+        .onChange(of: billRoute.shiftID, initial: true) { _, id in
+            if id != nil { selectedTab = .work }
+        }
+        .onChange(of: billRoute.periodID, initial: true) { _, id in
+            if id != nil { selectedTab = .work }
+        }
+        .onChange(of: billRoute.expectationID, initial: true) { _, id in
+            if id != nil { selectedTab = .money }
+        }
         .tint(NummusTheme(colorScheme: colorScheme).accent)
     }
 

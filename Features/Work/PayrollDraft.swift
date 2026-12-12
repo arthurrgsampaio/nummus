@@ -182,5 +182,6 @@ enum PayrollPosting {
         }
         receipt.markReversed()
         try LedgerDraft.commit(in: context)
+        WorkReminders.updateAfterSave(in: context)
     }
 }

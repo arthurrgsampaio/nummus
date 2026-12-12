@@ -33,6 +33,7 @@ struct NummusApp: App {
                 store.open()
                 if case .success(let container) = store.result {
                     await BillNotifications.refresh(in: container.mainContext)
+                    await WorkReminders.refresh(in: container.mainContext)
                     if updatesRates {
                         try? await ExchangeRates.refresh(
                             reporting: reportingCurrency, in: container.mainContext)

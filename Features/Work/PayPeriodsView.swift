@@ -189,7 +189,10 @@ struct PayrollPeriodEditor: View {
     @State private var start: Date
     @State private var cutoff: Date
     @State private var payday: Date
+    @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
+    @Query private var accountArchives: [AccountArchive]
     @State private var currency: Currency
+    @State private var accountID: UUID?
     @State private var chosen: Set<UUID> = []
     @State private var addition = ""
     @State private var error: LocalizedStringKey?
@@ -200,6 +203,7 @@ struct PayrollPeriodEditor: View {
     init(employer: Employer, existing: PayrollPeriod?, dates: PayrollPeriodDates, today: Date) {
         self.employer = employer
         self.existing = existing
+        _accountID = State(initialValue: existing?.accountID)
         _start = State(initialValue: dates.start)
         _cutoff = State(initialValue: dates.cutoff)
         _payday = State(initialValue: dates.payday)
@@ -218,6 +222,10 @@ struct PayrollPeriodEditor: View {
                 DatePicker("Payday", selection: $payday, displayedComponents: .date)
                 Picker("Currency", selection: $currency) {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                Picker("Forecast destination", selection: $accountID) {
+                    Text("No destination").tag(UUID?.none)
+                    ForEach(eligibleAccounts) { Text($0.name).tag(Optional($0.id)) }
                 }
                 if hasGap {
                     Label(
@@ -274,6 +282,7 @@ struct PayrollPeriodEditor: View {
         .onChange(of: start) { chooseContained() }
         .onChange(of: cutoff) { chooseContained() }
         .onChange(of: currency) {
+            accountID = nil
             addition = ""
             chooseContained()
         }
@@ -283,6 +292,13 @@ struct PayrollPeriodEditor: View {
             }
         }
         .modifier(LedgerSaveAlert(error: $error))
+    }
+
+    private var eligibleAccounts: [CashAccount] {
+        let archived = Set(accountArchives.map(\.accountID))
+        return accounts.filter {
+            $0.currency == currency && (!archived.contains($0.id) || $0.id == existing?.accountID)
+        }
     }
 
     private var candidates: [ShiftRecord] {
@@ -356,7 +372,8 @@ struct PayrollPeriodEditor: View {
             try PayrollPeriods.save(
                 existing, employer: employer,
                 dates: PayrollPeriodDates(start: start, cutoff: cutoff, payday: payday),
-                shiftIDs: chosen, currency: currency, addition: additionUnits(), in: context)
+                shiftIDs: chosen, currency: currency, addition: additionUnits(),
+                accountID: accountID, in: context)
             dismiss()
         } catch { self.error = payPeriodMessage(error) }
     }
@@ -372,6 +389,7 @@ func payPeriodMessage(_ error: any Error) -> LocalizedStringKey {
     case PayPeriodIssue.finalized: "This period already has receipt history and cannot be changed."
     case PayPeriodIssue.ineligibleShift:
         "Check that the shifts have saved pay terms and belong to this employer, currency and period."
+    case PayPeriodIssue.invalidDestination: "Choose an active forecast account in this currency."
     case PayPeriodIssue.invalidReceipt:
         "Select an available confirmed receipt for this employer and currency."
     case PayPeriodIssue.installmentExceedsEstimate:

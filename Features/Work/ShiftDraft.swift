@@ -61,6 +61,7 @@ struct ShiftDraft {
                 employer: employer, editing: shift, calendar: calendar, rules: rules,
                 allowOverlap: allowOverlap, in: context)
             try context.save()
+            WorkReminders.updateAfterSave(in: context)
             return start
         } catch {
             context.rollback()

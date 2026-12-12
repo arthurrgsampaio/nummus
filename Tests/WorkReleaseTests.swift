@@ -79,11 +79,20 @@ func generatedPayrollPeriodsReconcileInstallmentsWithoutPostingIncomeAgain() thr
     try EstimatedDeduction.apply(10, to: .shift(shift.id), in: context)
     try context.save()
 
+    let destination = CashAccount(
+        name: "Forecast", kind: .bank, opening: Money(minorUnits: 0, currency: .eur),
+        openingDay: day, colorKey: "forest")
+    context.insert(destination)
+    try context.save()
     try PayrollPeriods.save(
         nil, employer: employer, dates: next, shiftIDs: [shift.id],
-        currency: .eur, addition: 0, in: context)
+        currency: .eur, addition: 0, accountID: destination.id, in: context)
     let period = try #require(context.fetch(FetchDescriptor<PayrollPeriod>()).first)
     #expect(period.expectedNet == 5_400)
+    #expect(period.accountID == destination.id)
+    #expect(throws: LedgerIssue.accountHasHistory) {
+        try AccountArchive.deleteUnused(destination, in: context)
+    }
     #expect(throws: PayPeriodIssue.overlap) {
         try PayrollPeriods.save(
             nil, employer: employer, dates: next, shiftIDs: [],
@@ -120,6 +129,46 @@ func generatedPayrollPeriodsReconcileInstallmentsWithoutPostingIncomeAgain() thr
     #expect(
         try account.balance(entries: context.fetch(FetchDescriptor<LedgerEntry>())).minorUnits
             == 2_000)
+}
+
+@MainActor
+@Test
+func workRemindersExcludeCompletedShiftsAndClosedPayroll() throws {
+    let day = Date(timeIntervalSince1970: 864_000)
+    let employer = sampleEmployer(day)
+    let shift = ShiftRecord(
+        employerID: employer.id,
+        timing: try ShiftTiming(
+            start: day, end: day.addingTimeInterval(3_600), unpaidBreakMinutes: 0),
+        timeZoneIdentifier: "GMT", status: .scheduled, terms: employer.termsEffective(at: day))
+    let period = try PayrollPeriod(
+        employerID: employer.id, dates: PayrollPeriodDates(start: day, cutoff: day, payday: day),
+        forecast: PayrollPeriodEstimate(
+            shifts: [], deductions: [], currency: .eur, addition: 1_000), accountID: nil)
+    let receipt = PayrollReceipt(
+        employerID: employer.id,
+        details: PayrollDetails(
+            currency: .eur, receivedDay: day, periodStart: day, periodEnd: day, net: 1_000,
+            gross: nil, paye: nil, usc: nil, prsi: nil, otherDeductions: nil, expectedNet: nil,
+            reference: nil, note: nil))
+    receipt.attachPayment(UUID(), ownsEntry: true)
+    let link = PayrollPeriodReceipt(receiptID: receipt.id, periodID: period.id, isFinal: true)
+    let reminders = WorkReminderAgenda.build(
+        shifts: [shift], periods: [period], links: [link], receipts: [receipt],
+        expectations: [
+            ExpectedIncome(name: "Undated", accountID: UUID(), amount: 1_000, dueDay: nil)
+        ],
+        enabled: Set(ReminderTopic.allCases), lead: 30, minuteOfDay: 540, timeZone: .gmt)
+    #expect(reminders.map(\.topic) == [.shiftStart, .shiftEnd])
+    #expect(reminders.first?.date == day.addingTimeInterval(-1_800))
+    let completed = ShiftRecord(
+        employerID: employer.id, timing: try #require(shift.timing), timeZoneIdentifier: "GMT",
+        status: .completed, terms: employer.termsEffective(at: day))
+    #expect(
+        WorkReminderAgenda.build(
+            shifts: [completed], periods: [], links: [], receipts: [], expectations: [],
+            enabled: [.shiftStart, .shiftEnd], lead: 30, minuteOfDay: 540, timeZone: .gmt
+        ).isEmpty)
 }
 
 private func sampleEmployer(_ day: Date) -> Employer {

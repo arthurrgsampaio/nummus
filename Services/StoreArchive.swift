@@ -107,7 +107,7 @@ struct StoreRecovery {
         let folder = try temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }
         let copy = folder.appendingPathComponent("snapshot.sqlite")
-        try SQLiteStoreSnapshot.copy(from: store, to: copy)
+        try SQLiteStoreSnapshot.copy(from: store, to: copy, portable: true)
         try SQLiteStoreSnapshot.check(copy)
         return StoreArchive(database: try Data(contentsOf: copy))
     }
@@ -153,7 +153,7 @@ enum RestoreStatus: Equatable {
 }
 
 private enum SQLiteStoreSnapshot {
-    static func copy(from source: URL, to destination: URL) throws {
+    static func copy(from source: URL, to destination: URL, portable: Bool = false) throws {
         let input = try open(source, flags: SQLITE_OPEN_READONLY)
         defer { sqlite3_close(input) }
         let output = try open(destination, flags: SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE)
@@ -165,10 +165,17 @@ private enum SQLiteStoreSnapshot {
         let step = sqlite3_backup_step(backup, -1)
         let finish = sqlite3_backup_finish(backup)
         guard step == SQLITE_DONE, finish == SQLITE_OK else { throw ArchiveIssue.unavailable }
+        if portable {
+            // The archive contains a single file, so discard WAL mode on the isolated copy.
+            guard sqlite3_exec(output, "PRAGMA journal_mode=DELETE", nil, nil, nil) == SQLITE_OK
+            else {
+                throw ArchiveIssue.unavailable
+            }
+        }
     }
 
     static func check(_ url: URL) throws {
-        let db = try open(url, flags: SQLITE_OPEN_READONLY)
+        let db = try open(url, flags: SQLITE_OPEN_READWRITE)
         defer { sqlite3_close(db) }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, "PRAGMA quick_check", -1, &statement, nil) == SQLITE_OK else {

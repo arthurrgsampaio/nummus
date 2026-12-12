@@ -60,6 +60,12 @@ struct SettingsView: View {
                 NavigationLink("Privacy") { PrivacySettingsView() }
             }
 
+            Section("Notifications") {
+                NavigationLink("Notification preferences") {
+                    LocalStorageView { ReminderSettingsView() }
+                }
+            }
+
             Section("Testing") {
                 NavigationLink("Diagnostics") {
                     DiagnosticsView()

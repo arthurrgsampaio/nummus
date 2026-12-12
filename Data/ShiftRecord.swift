@@ -61,6 +61,7 @@ final class ShiftRecord {
             try ShiftPaySource.apply(nil, to: id, in: context)
             context.delete(self)
             try context.save()
+            WorkReminders.updateAfterSave(in: context)
         } catch {
             context.rollback()
             throw error

@@ -35,6 +35,8 @@ struct MoneyView: View {
     @State private var throughDay = Date.distantPast
     @State private var editor: Editor?
     @State private var selectedAccountID: UUID?
+    @State private var notificationExpectation: UUID?
+    @Environment(BillNotificationRoute.self) private var reminderRoute
 
     var body: some View {
         Group {
@@ -81,6 +83,24 @@ struct MoneyView: View {
             }
         }
         .navigationTitle("Money")
+        .onChange(of: reminderRoute.expectationID, initial: true) { _, id in
+            guard let id else { return }
+            reminderRoute.expectationID = nil
+            notificationExpectation = id
+        }
+        .navigationDestination(
+            isPresented: Binding(
+                get: { notificationExpectation != nil },
+                set: { if !$0 { notificationExpectation = nil } })
+        ) {
+            if let record = expectations.first(where: { $0.id == notificationExpectation }) {
+                ExpectedIncomeDetail(
+                    entry: record, account: accounts.first { $0.id == record.accountID },
+                    accounts: activeAccounts, today: today)
+            } else {
+                ContentUnavailableView("Expected income unavailable", systemImage: "wallet.bifold")
+            }
+        }
         .navigationDestination(item: $selectedAccountID) { id in
             if let account = accounts.first(where: { $0.id == id }) {
                 accountDetail(account)

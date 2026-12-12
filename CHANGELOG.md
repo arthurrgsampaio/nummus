@@ -5,6 +5,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Configure opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
+- Include payroll forecasts in the selected destination account's cash flow when configured.
 - Move and reserve savings in one operation across tracked accounts, including actual foreign amounts and fees, and reverse from Funds.
 - Show a conservative account-level safe-to-spend estimate for the selected cash-flow scenario and export Work history as CSV.
 - Convert Home balances into the reporting currency using manual overrides or cached Frankfurter reference rates.

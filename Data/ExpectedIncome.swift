@@ -81,6 +81,7 @@ final class ExpectedIncome {
             ownsEntry = true
         }
         try LedgerDraft.commit(in: context)
+        WorkReminders.updateAfterSave(in: context)
     }
 
     @MainActor
@@ -96,6 +97,7 @@ final class ExpectedIncome {
         }
         reversedAt = .now
         try LedgerDraft.commit(in: context)
+        WorkReminders.updateAfterSave(in: context)
     }
 
     static func canMatch(_ entry: LedgerEntry, accountID: UUID, excluding used: Set<UUID>) -> Bool {

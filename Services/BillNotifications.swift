@@ -9,6 +9,9 @@ import UserNotifications
 final class BillNotificationRoute {
     static let shared = BillNotificationRoute()
     var occurrenceID: String?
+    var shiftID: UUID?
+    var periodID: UUID?
+    var expectationID: UUID?
 }
 
 final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
@@ -32,18 +35,36 @@ final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
         let request = response.notification.request
-        guard let occurrence = request.content.userInfo["billOccurrence"] as? String else { return }
+        let occurrence = request.content.userInfo["billOccurrence"] as? String
+        let type = request.content.userInfo["reminderType"] as? String
+        let record = (request.content.userInfo["reminderRecord"] as? String).flatMap(
+            UUID.init(uuidString:))
+        let identity = request.content.userInfo["reminderIdentity"] as? String
         if response.actionIdentifier == "snooze-bill" {
-            let reminder = UNNotificationRequest(
-                identifier: "nummus.bill.\(occurrence).snooze", content: request.content,
-                trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3_600, repeats: false))
-            do {
-                try await center.add(reminder)
-            } catch {
-                await MainActor.run { BillNotificationRoute.shared.occurrenceID = occurrence }
+            let identifier: String
+            if let occurrence {
+                identifier = "nummus.bill.\(occurrence).snooze"
+            } else if let identity {
+                identifier = "nummus.local.\(identity).snooze"
+            } else {
+                return
             }
-        } else if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
-            await MainActor.run { BillNotificationRoute.shared.occurrenceID = occurrence }
+            let reminder = UNNotificationRequest(
+                identifier: identifier, content: request.content,
+                trigger: UNTimeIntervalNotificationTrigger(timeInterval: 3_600, repeats: false))
+            if (try? await center.add(reminder)) != nil { return }
+        } else if response.actionIdentifier != UNNotificationDefaultActionIdentifier {
+            return
+        }
+        await MainActor.run {
+            let route = BillNotificationRoute.shared
+            if let occurrence { route.occurrenceID = occurrence }
+            switch type {
+            case "shift": route.shiftID = record
+            case "payPeriod": route.periodID = record
+            case "expectedIncome": route.expectationID = record
+            default: break
+            }
         }
     }
 }

@@ -11,9 +11,17 @@ struct BillCashFlow {
         var id: Date { day }
     }
 
+    struct Receipt: Identifiable {
+        let id: UUID
+        let name: String
+        let accountID: UUID
+        let dueDay: Date
+        let amount: Int64
+    }
+
     let points: [Point]
     let bills: [BillOccurrence]
-    let receipts: [ExpectedIncome]
+    let receipts: [Receipt]
     let modeledSpending: Money
     let conservativeHeadroom: Money
     let projectedHeadroom: Money
@@ -22,17 +30,25 @@ struct BillCashFlow {
 
     init(
         account: CashAccount, opening: Money, pending: [BillOccurrence], today: Date, end: Date,
-        expected: [ExpectedIncome] = [], variableSpending: [Date: Money] = [:]
+        expected: [ExpectedIncome] = [], payroll: [Receipt] = [],
+        variableSpending: [Date: Money] = [:]
     )
         throws
     {
         let calendar = LedgerDates.calendar
         bills = pending.filter { $0.plan.accountID == account.id && $0.isOpen && $0.day < end }
         let byDay = Dictionary(grouping: bills) { max(today, $0.day) }
-        receipts = expected.filter { entry in
-            entry.accountID == account.id && entry.isOpen
-                && entry.dueDay.map { $0 >= today && $0 < end } == true
-        }.sorted { ($0.dueDay ?? .distantFuture, $0.name) < ($1.dueDay ?? .distantFuture, $1.name) }
+        let manual = expected.filter(\.isOpen).compactMap { entry in
+            entry.dueDay.map {
+                Receipt(
+                    id: entry.id, name: entry.name, accountID: entry.accountID, dueDay: $0,
+                    amount: entry.amount)
+            }
+        }
+        receipts = (manual + payroll).filter {
+            $0.accountID == account.id && $0.dueDay >= today && $0.dueDay < end
+        }
+        .sorted { ($0.dueDay, $0.name) < ($1.dueDay, $1.name) }
         let receiptsByDay = Dictionary(grouping: receipts, by: \.dueDay)
         let spending = variableSpending.filter { $0.key >= today && $0.key < end }
         guard spending.values.allSatisfy({ $0.currency == opening.currency }) else {
@@ -84,6 +100,10 @@ struct BillCashFlowView: View {
     @Query private var assignments: [SpendingAssignment]
     @Query private var billEvents: [BillEvent]
     @Query private var installments: [BillInstallment]
+    @Query private var payroll: [PayrollPeriod]
+    @Query private var payrollLinks: [PayrollPeriodReceipt]
+    @Query private var payrollReceipts: [PayrollReceipt]
+    @Query private var employers: [Employer]
 
     let balances: FundBalances
     let pending: [BillOccurrence]
@@ -102,7 +122,11 @@ struct BillCashFlowView: View {
                 ) {
                     ForEach(balances.accounts) { Text($0.name).tag($0.id) }
                 }
-                if expectations.contains(where: { $0.isOpen && $0.accountID == account.id }) {
+                if expectations.contains(where: { $0.isOpen && $0.accountID == account.id })
+                    || payroll.contains(where: {
+                        $0.accountID == account.id && $0.cancelledAt == nil
+                    })
+                {
                     Toggle("Include dated expected income", isOn: $includesExpected)
                 }
                 if budgets.contains(where: {
@@ -141,7 +165,31 @@ struct BillCashFlowView: View {
         }
         return try BillCashFlow(
             account: account, opening: opening, pending: pending, today: today, end: end,
-            expected: includesExpected ? expectations : [], variableSpending: spending)
+            expected: includesExpected ? expectations : [],
+            payroll: includesExpected ? payrollForecast(account: account) : [],
+            variableSpending: spending)
+    }
+
+    private func payrollForecast(account: CashAccount) -> [BillCashFlow.Receipt] {
+        payroll.compactMap { period in
+            guard period.accountID == account.id, period.cancelledAt == nil,
+                period.currency == account.currency,
+                let estimate = period.expectedNet, let currency = account.currency
+            else { return nil }
+            let received = PayrollPeriods.received(
+                for: period, links: payrollLinks, receipts: payrollReceipts)
+            guard !received.contains(where: { $0.link.isFinal }),
+                let paid = try? Money.total(
+                    minorUnits: received.map { $0.receipt.net }, currency: currency),
+                estimate > paid.minorUnits
+            else { return nil }
+            let name =
+                employers.first(where: { $0.id == period.employerID })?.name
+                ?? String(localized: "Payroll")
+            return BillCashFlow.Receipt(
+                id: period.id, name: name, accountID: account.id, dueDay: period.payday,
+                amount: estimate - paid.minorUnits)
+        }
     }
 
     private func forecast(_ flow: BillCashFlow, opening: Money, closing: BillCashFlow.Point)
@@ -232,10 +280,8 @@ struct BillCashFlowView: View {
                                 entry.name,
                                 value: Money(minorUnits: entry.amount, currency: opening.currency)
                                     .displayText(locale: locale))
-                            if let day = entry.dueDay {
-                                Text(day.formatted(style)).font(.subheadline).foregroundStyle(
-                                    .secondary)
-                            }
+                            Text(entry.dueDay.formatted(style)).font(.subheadline).foregroundStyle(
+                                .secondary)
                         }
                     }
                 }
