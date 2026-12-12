@@ -5,6 +5,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Budget bills with one-time and recurring schedules, monthly views, overdue balances and a per-account forecast.
+- Confirm, reverse, skip or reschedule individual bills. Confirmed payments enter Money as one linked expense.
 - Money accounts with independent currencies and opening balances, plus actual income, expenses, adjustments and transfers.
 - Transaction filters, corrections and reversal history. Cross-currency transfers retain both actual amounts and any separate fee.
 - Account details with the opening balance, account activity and a preselected account for new transactions.

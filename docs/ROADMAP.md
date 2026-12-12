@@ -80,7 +80,9 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Derive account and per-currency balances. Add transaction filters and preserve original entries on correction or reversal.
 - [x] Open a dedicated account history and derive account icons from the selected type.
 - [ ] Verify Money on iPhone, including updating in place from the prior Work build.
-- [ ] Add linked payroll and bill posting, recurring bills, reusable category management, date and source filters, and consolidated currency conversion.
+- [x] Add one-time and recurring bills, occurrence changes and skips, linked bill payments and reversals, monthly totals and a per-account bill forecast.
+- [ ] Verify bill and Money reconciliation together on iPhone.
+- [ ] Add linked payroll and partial bill payments, optional reminders, recurring schedule revisions, reusable category management, date and source filters, and consolidated currency conversion.
 
 ## Backlog after v1.0
 

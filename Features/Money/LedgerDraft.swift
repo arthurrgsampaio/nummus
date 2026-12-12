@@ -67,6 +67,18 @@ struct LedgerDraft {
         replacing original: LedgerEntry? = nil, locale: Locale, today: Date,
         in context: ModelContext
     ) throws {
+        if let original, try BillEvent.paymentLink(for: original.id, in: context) != nil {
+            throw LedgerIssue.billPayment
+        }
+        try stage(replacing: original, locale: locale, today: today, in: context)
+        try Self.commit(in: context)
+    }
+
+    @MainActor
+    func stage(
+        replacing original: LedgerEntry? = nil, locale: Locale, today: Date,
+        in context: ModelContext
+    ) throws {
         let entries = try context.fetch(FetchDescriptor<LedgerEntry>())
         guard !entries.contains(where: { $0.id == id }) else { return }
         guard original == nil || original?.reversedAt == nil else {
@@ -80,17 +92,24 @@ struct LedgerDraft {
 
         original?.reverse(replacementID: id)
         context.insert(entry)
-        try Self.commit(in: context)
     }
 
     @MainActor
     static func reverse(_ entry: LedgerEntry, in context: ModelContext) throws {
+        if try BillEvent.paymentLink(for: entry.id, in: context) != nil {
+            throw LedgerIssue.billPayment
+        }
+        try stageReversal(entry, in: context)
+        try commit(in: context)
+    }
+
+    @MainActor
+    static func stageReversal(_ entry: LedgerEntry, in context: ModelContext) throws {
         guard entry.reversedAt == nil else { return }
         let accounts = try context.fetch(FetchDescriptor<CashAccount>())
         let entries = try context.fetch(FetchDescriptor<LedgerEntry>()).filter { $0.id != entry.id }
         try validateBalances(accounts: accounts, affected: Set(entry.accountIDs), entries: entries)
         entry.reverse()
-        try commit(in: context)
     }
 
     private func makeEntry(accounts: [CashAccount], locale: Locale, today: Date) throws
@@ -192,6 +211,7 @@ enum LedgerIssue: Error, Equatable {
     case invalidAmount
     case reasonRequired
     case alreadyReversed
+    case billPayment
 }
 
 extension String {

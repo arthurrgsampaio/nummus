@@ -75,6 +75,8 @@ Schema V6 adds an optional deduction percentage keyed by pay term or shift. A sh
 
 Schema V7 adds accounts and a manual actual ledger. Currency and opening balance are stable per account. Ledger dates are civil dates encoded at UTC midnight. A transfer is one record with both account IDs, the sent and received amounts, and a separately charged source-currency fee. Corrections reverse the original and insert its replacement in one save using a stable form ID. Reversal keeps the original values and excludes them from current balances. Opening balances and adjustments have no income classification. Booked entries drive account balances and separate totals by currency.
 
+Schema V8 adds bill plans and occurrence state. A plan plus its original due date identifies an occurrence even after an override. A confirmed payment and its actual expense are saved together. Reversing the payment opens the occurrence and reverses the linked expense in the same save. Money displays linked entries and delegates their corrections to Budget. The bill forecast subtracts open amounts from posted balances in the scheduled account through the selected month, including overdue bills.
+
 ## Build and release
 
 

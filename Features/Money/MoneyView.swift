@@ -14,6 +14,7 @@ struct MoneyView: View {
     ]) private var entries: [LedgerEntry]
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
+    @Query private var billEvents: [BillEvent]
     @State private var accountFilter: UUID?
     @State private var kindFilter: LedgerKind?
     @State private var showsHistory = false
@@ -235,7 +236,13 @@ struct MoneyView: View {
 
     @ViewBuilder
     private func transactionLink(_ entry: LedgerEntry, account: CashAccount? = nil) -> some View {
-        if entry.reversedAt == nil {
+        if billEvents.contains(where: { $0.ledgerID == entry.id }) {
+            VStack(alignment: .leading, spacing: 4) {
+                transactionRow(entry, account: account)
+                Text("Bill payment · Manage in Budget")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } else if entry.reversedAt == nil {
             Button {
                 editor = Editor(
                     mode: .transaction(
