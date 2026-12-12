@@ -12,6 +12,8 @@ final class BillNotificationRoute {
     var shiftID: UUID?
     var periodID: UUID?
     var expectationID: UUID?
+    var planning: ReminderTopic?
+    var forecastAccountID: UUID?
 }
 
 final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
@@ -69,6 +71,11 @@ final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
             case "shift": route.shiftID = record
             case "payPeriod": route.periodID = record
             case "expectedIncome": route.expectationID = record
+            case "projectedShortfall":
+                route.forecastAccountID = record
+                route.planning = .projectedShortfall
+            case "monthlySavings": route.planning = .monthlySavings
+            case "backup": route.planning = .backup
             default: break
             }
         }

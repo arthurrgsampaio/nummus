@@ -19,6 +19,8 @@ struct BudgetView: View {
     @Query private var funds: [SavingsFund]
     @Query private var movements: [FundMovement]
     @State private var selectedMonth: Date?
+    @State private var planningDestination: ReminderTopic?
+    @State private var forecastAccountID: UUID?
     @State private var editor: Editor?
     @State private var planToStop: BillPlan?
     @State private var error: LocalizedStringKey?
@@ -52,6 +54,27 @@ struct BudgetView: View {
             }
         }
         .navigationTitle("Budget")
+        .onChange(of: billRoute.planning, initial: true) { _, topic in
+            guard topic == .monthlySavings || topic == .projectedShortfall else { return }
+            forecastAccountID = billRoute.forecastAccountID
+            planningDestination = topic
+            billRoute.planning = nil
+            billRoute.forecastAccountID = nil
+        }
+        .navigationDestination(item: $planningDestination) { topic in
+            if let month = calendar.dateInterval(of: .month, for: today) {
+                if topic == .monthlySavings {
+                    MonthlyPlanView(window: month)
+                } else {
+                    BillCashFlowView(
+                        balances: balances,
+                        pending: BillOccurrence.pending(
+                            plans: plans, events: events, revisions: revisions,
+                            installments: installments, before: month.end),
+                        today: today, end: month.end, accountID: forecastAccountID)
+                }
+            }
+        }
         .onChange(of: billRoute.occurrenceID, initial: true) { openReminder() }
         .sheet(item: $editor, onDismiss: refreshReminders) { sheet in
             NavigationStack {

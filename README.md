@@ -24,7 +24,7 @@ Swift 6, SwiftUI, SwiftData, Swift Charts, Swift Package Manager, Swift Testing,
 
 Follow [Setup](docs/SETUP.md) to run the portable tests, build an IPA in GitHub Actions and validate it with local signing. Settings includes diagnostics for checking local counter persistence and notification delivery. The iOS build workflow generates the Xcode project from `project.yml` on macOS CI.
 
-Settings includes an English and Brazilian Portuguese language picker, local backup and restore, and optional Face ID or device-passcode authentication.
+Settings includes an English and Brazilian Portuguese language picker, local backup and restore with optional password protection, and optional Face ID or device-passcode authentication.
 
 ## Documentation
 

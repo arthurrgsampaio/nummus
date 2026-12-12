@@ -109,7 +109,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add reporting-currency conversion with manual overrides, optional Frankfurter refresh and offline fallback (FX-01/02).
 - [x] Include saved payroll estimates in cash flow when a matching destination account is selected and expected receipts are enabled.
 - [x] Add opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
-- [ ] Validate non-bill reminders and check remaining v1 notification types on iPhone.
+- [x] Add opt-in reminders for unconfirmed receipts, projected shortfalls, monthly savings targets and backups.
+- [ ] Validate non-bill reminder timing, cancellation, snooze and navigation on iPhone.
 - [x] Add category lifecycle management without rewriting historical transactions.
 
 ### Funds and Home overview (FUND-01/02, REPORT-01)
@@ -132,7 +133,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 
 - [ ] Verify the integrated build on iPhone, including upgrading existing data, offline launch, signing renewal, Files backup and recovery, device authentication, notification delivery, and accessibility.
 - [ ] Confirm real employer cutoff conventions, holiday overrides, and optional overtime and premium rules before relying on estimates.
-- [ ] Complete the remaining reporting, consolidated account projection and reminder requirements. Keep original currencies, dates and historical records authoritative.
+- [x] Add optional password protection for Files backups and support restoring older plaintext archives.
+- [ ] Verify remaining v1 acceptance criteria, including encrypted backup and recovery on device, reporting and Work calendar behavior. Keep original currencies, dates and historical records authoritative.
 
 ## Backlog after v1.0
 

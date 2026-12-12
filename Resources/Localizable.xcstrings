@@ -1513,6 +1513,22 @@
         }
       }
     },
+    "Backup password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backup password"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senha do backup"
+          }
+        }
+      }
+    },
     "Backup preview": {
       "localizations": {
         "en": {
@@ -2597,6 +2613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confirmar alteração da conta"
+          }
+        }
+      }
+    },
+    "Confirm backup password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm backup password"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirme a senha do backup"
           }
         }
       }
@@ -6185,6 +6217,22 @@
         }
       }
     },
+    "Monthly backup reminder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly backup reminder"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lembrete mensal de backup"
+          }
+        }
+      }
+    },
     "Monthly bills": {
       "localizations": {
         "en": {
@@ -6213,6 +6261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plano mensal"
+          }
+        }
+      }
+    },
+    "Monthly savings target": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly savings target"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meta mensal de economia"
           }
         }
       }
@@ -8313,6 +8377,38 @@
         }
       }
     },
+    "Planning and backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planning and backup"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planejamento e backup"
+          }
+        }
+      }
+    },
+    "Preview backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview backup"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visualizar backup"
+          }
+        }
+      }
+    },
     "Preview previous data": {
       "localizations": {
         "en": {
@@ -8505,6 +8601,22 @@
         }
       }
     },
+    "Projected shortfall": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projected shortfall"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saldo insuficiente previsto"
+          }
+        }
+      }
+    },
     "Projection unavailable": {
       "localizations": {
         "en": {
@@ -8517,6 +8629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Projeção indisponível"
+          }
+        }
+      }
+    },
+    "Protect export with a password": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protect export with a password"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteger exportação com senha"
           }
         }
       }
@@ -11993,6 +12121,22 @@
         }
       }
     },
+    "Unable to unlock the backup. Check the password and file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to unlock the backup. Check the password and file."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível desbloquear o backup. Verifique a senha e o arquivo."
+          }
+        }
+      }
+    },
     "Unable to update the bill reminder. Try again.": {
       "localizations": {
         "en": {
@@ -12105,6 +12249,38 @@
         }
       }
     },
+    "Unconfirmed income": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unconfirmed income"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receita não confirmada"
+          }
+        }
+      }
+    },
+    "Unconfirmed payroll": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unconfirmed payroll"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salário não confirmado"
+          }
+        }
+      }
+    },
     "Undated": {
       "localizations": {
         "en": {
@@ -12149,6 +12325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desbloquear"
+          }
+        }
+      }
+    },
+    "Unlock backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock backup"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquear backup"
           }
         }
       }
@@ -12373,6 +12565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Use um valor positivo ou negativo. Registre separadamente ajustes que afetam só o bruto. O ajuste explica o recebimento sem criar outra receita."
+          }
+        }
+      }
+    },
+    "Use at least 12 characters. You need this password to restore the file.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use at least 12 characters. You need this password to restore the file."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use pelo menos 12 caracteres. Você precisará dessa senha para restaurar o arquivo."
           }
         }
       }

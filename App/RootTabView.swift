@@ -77,6 +77,13 @@ struct RootTabView: View {
         .onChange(of: billRoute.expectationID, initial: true) { _, id in
             if id != nil { selectedTab = .money }
         }
+        .onChange(of: billRoute.planning, initial: true) { _, topic in
+            switch topic {
+            case .backup: selectedTab = .home
+            case .projectedShortfall, .monthlySavings: selectedTab = .budget
+            default: break
+            }
+        }
         .tint(NummusTheme(colorScheme: colorScheme).accent)
         .background(NummusTheme(colorScheme: colorScheme).background.ignoresSafeArea())
     }

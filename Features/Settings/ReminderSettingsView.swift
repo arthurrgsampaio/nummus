@@ -9,6 +9,11 @@ struct ReminderSettingsView: View {
     @AppStorage("reminders.payrollCutoff") private var payrollCutoff = false
     @AppStorage("reminders.payrollPayday") private var payrollPayday = false
     @AppStorage("reminders.expectedIncome") private var expectedIncome = false
+    @AppStorage("reminders.payrollOverdue") private var payrollOverdue = false
+    @AppStorage("reminders.expectedIncomeOverdue") private var expectedIncomeOverdue = false
+    @AppStorage("reminders.projectedShortfall") private var projectedShortfall = false
+    @AppStorage("reminders.monthlySavings") private var monthlySavings = false
+    @AppStorage("reminders.backup") private var backup = false
     @AppStorage(WorkReminderAgenda.leadKey) private var lead = 60
     @AppStorage(WorkReminderAgenda.timeKey) private var minuteOfDay = 540
     @State private var allowsDelivery = false
@@ -38,17 +43,25 @@ struct ReminderSettingsView: View {
                 Toggle("At the end of a shift", isOn: $shiftEnd)
             }
             .disabled(!allowsDelivery)
-            Section {
+            Section("Payments") {
                 Toggle("Payroll cutoff", isOn: $payrollCutoff)
                 Toggle("Expected payroll", isOn: $payrollPayday)
                 Toggle("Expected income", isOn: $expectedIncome)
+                Toggle("Unconfirmed payroll", isOn: $payrollOverdue)
+                Toggle("Unconfirmed income", isOn: $expectedIncomeOverdue)
+            }
+            .disabled(!allowsDelivery)
+            Section {
+                Toggle("Projected shortfall", isOn: $projectedShortfall)
+                Toggle("Monthly savings target", isOn: $monthlySavings)
+                Toggle("Monthly backup reminder", isOn: $backup)
                 DatePicker(
                     "Daily reminder time", selection: $time, displayedComponents: .hourAndMinute
                 )
                 .environment(\.calendar, LedgerDates.calendar)
                 .environment(\.timeZone, .gmt)
             } header: {
-                Text("Payments")
+                Text("Planning and backup")
             } footer: {
                 Text(
                     "Manage individual bill reminders in Budget. Open Nummus periodically to refresh scheduled reminders."
@@ -68,7 +81,10 @@ struct ReminderSettingsView: View {
                 calendar.component(.hour, from: time) * 60 + calendar.component(.minute, from: time)
         }
         .onChange(
-            of: [shiftStart, shiftEnd, payrollCutoff, payrollPayday, expectedIncome], initial: false
+            of: [
+                shiftStart, shiftEnd, payrollCutoff, payrollPayday, expectedIncome, payrollOverdue,
+                expectedIncomeOverdue, projectedShortfall, monthlySavings, backup,
+            ]
         ) { refresh() }
         .onChange(of: lead) { refresh() }
         .onChange(of: minuteOfDay) { refresh() }

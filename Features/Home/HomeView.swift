@@ -4,6 +4,8 @@ import SwiftUI
 
 struct HomeView: View {
     @Binding var appearance: AppAppearance
+    @Environment(BillNotificationRoute.self) private var reminderRoute
+    @State private var showsBackup = false
     let openMoney: () -> Void
     let openWork: () -> Void
     let openBudget: () -> Void
@@ -16,6 +18,12 @@ struct HomeView: View {
                 openFunds: openFunds)
         }
         .navigationTitle("Overview")
+        .onChange(of: reminderRoute.planning, initial: true) { _, topic in
+            guard topic == .backup else { return }
+            showsBackup = true
+            reminderRoute.planning = nil
+        }
+        .navigationDestination(isPresented: $showsBackup) { BackupSettingsView() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {

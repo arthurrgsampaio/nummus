@@ -218,6 +218,11 @@ struct LedgerDraft {
             context.rollback()
             throw error
         }
+        if [ReminderTopic.projectedShortfall, .monthlySavings].contains(where: {
+            UserDefaults.standard.bool(forKey: $0.key)
+        }) {
+            WorkReminders.updateAfterSave(in: context)
+        }
     }
 }
 

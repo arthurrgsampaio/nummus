@@ -110,6 +110,17 @@ struct BillCashFlowView: View {
     let today: Date
     let end: Date
 
+    init(
+        balances: FundBalances, pending: [BillOccurrence], today: Date, end: Date,
+        accountID: UUID? = nil
+    ) {
+        self.balances = balances
+        self.pending = pending
+        self.today = today
+        self.end = end
+        _selectedID = State(initialValue: balances.accounts.first { $0.id == accountID }?.id)
+    }
+
     var body: some View {
         List {
             if !balances.accounts.isEmpty {
