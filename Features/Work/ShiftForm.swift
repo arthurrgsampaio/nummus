@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ShiftForm: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
     @Query private var employerBreakRules: [EmployerBreakRule]
     @Query private var deductions: [EstimatedDeduction]
@@ -113,11 +114,13 @@ struct ShiftForm: View {
                         if let estimate = estimate(for: timing) {
                             LabeledContent(
                                 "Estimated gross",
-                                value: estimate.pay.gross.formatted(.currency(code: estimate.code)))
+                                value: estimate.pay.gross.formatted(
+                                    .currency(code: estimate.code).locale(locale)))
                             if let net = estimate.pay.net {
                                 LabeledContent(
                                     "Estimated net",
-                                    value: net.formatted(.currency(code: estimate.code)))
+                                    value: net.formatted(
+                                        .currency(code: estimate.code).locale(locale)))
                             }
                         }
                     }

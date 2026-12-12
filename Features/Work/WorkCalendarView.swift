@@ -213,7 +213,9 @@ struct WorkCalendarView: View {
             }
         } header: {
             HStack {
-                Text("Week of \(week.start.formatted(.dateTime.day().month(.abbreviated)))")
+                Text(
+                    "Week of \(week.start.formatted(.dateTime.day().month(.abbreviated).locale(locale)))"
+                )
                 Spacer()
                 periodButton(.weekOfYear, -1, title: "Previous week", icon: "chevron.left")
                 periodButton(.weekOfYear, 1, title: "Next week", icon: "chevron.right")
@@ -406,10 +408,10 @@ struct WorkCalendarView: View {
             if let gross = shift.estimatedGross, let code = shift.currencyCode {
                 let key = EstimatedDeduction.Owner.shift(shift.id).key
                 let deduction = deductions.first { $0.key == key }?.percentage
-                Text("Estimated gross \(gross.formatted(.currency(code: code)))")
+                Text("Estimated gross \(gross.formatted(.currency(code: code).locale(locale)))")
                     .foregroundStyle(.secondary)
                 if let net = PayEstimate(gross: gross, deductionPercentage: deduction).net {
-                    Text("Estimated net \(net.formatted(.currency(code: code)))")
+                    Text("Estimated net \(net.formatted(.currency(code: code).locale(locale)))")
                         .foregroundStyle(.secondary)
                 }
             }

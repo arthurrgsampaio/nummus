@@ -18,7 +18,12 @@ final class LanguageTests: XCTestCase {
         let language = app.descendants(matching: .any)["app-language"].firstMatch
         XCTAssertTrue(language.waitForExistence(timeout: 5))
         language.tap()
-        app.staticTexts["Português (Brasil)"].firstMatch.tap()
+        let portuguese = app.buttons["language-pt-BR"]
+        guard portuguese.waitForExistence(timeout: 5) else {
+            XCTFail("Expected Brazilian Portuguese option. \(app.debugDescription)")
+            return
+        }
+        portuguese.tap()
 
         let work = app.tabBars.buttons["Trabalho"]
         guard work.waitForExistence(timeout: 5) else {
@@ -30,7 +35,9 @@ final class LanguageTests: XCTestCase {
         XCTAssertTrue(portugueseSettings.waitForExistence(timeout: 5))
         portugueseSettings.tap()
         language.tap()
-        app.staticTexts["English"].firstMatch.tap()
+        let english = app.buttons["language-en"]
+        XCTAssertTrue(english.waitForExistence(timeout: 5))
+        english.tap()
 
         XCTAssertTrue(app.tabBars.buttons["Work"].waitForExistence(timeout: 5))
     }

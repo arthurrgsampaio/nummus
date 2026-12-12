@@ -37,12 +37,11 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
-                Picker("Language", selection: $language) {
-                    Text("System").tag(NummusLanguage.system)
-                    Text(verbatim: "English").tag(NummusLanguage.english)
-                    Text(verbatim: "Português (Brasil)").tag(NummusLanguage.brazilianPortuguese)
+                NavigationLink {
+                    LanguageSettingsView(language: $language)
+                } label: {
+                    LabeledContent("Language") { LanguageName(language) }
                 }
-                .pickerStyle(.navigationLink)
                 .accessibilityIdentifier("app-language")
             }
             Section("Appearance & Currency") {

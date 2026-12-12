@@ -1,11 +1,10 @@
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
 
 struct PayPeriodsView: View {
     @Environment(\.timeZone) private var timeZone
+    @Environment(\.locale) private var locale
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var schedules: [EmployerPayrollSchedule]
     @Query(sort: \PayrollPeriod.payday, order: .reverse) private var periods: [PayrollPeriod]
@@ -90,9 +89,10 @@ struct PayPeriodsView: View {
 
     private func dateRow(_ dates: PayrollPeriodDates) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Payday \(dates.payday.formatted(payPeriodDateStyle))").font(.headline)
+            Text("Payday \(dates.payday.formatted(payPeriodDateStyle.locale(locale)))").font(
+                .headline)
             Text(
-                "\(dates.start.formatted(payPeriodDateStyle)) – \(dates.cutoff.formatted(payPeriodDateStyle))"
+                "\(dates.start.formatted(payPeriodDateStyle.locale(locale))) – \(dates.cutoff.formatted(payPeriodDateStyle.locale(locale)))"
             )
             .font(.subheadline).foregroundStyle(.secondary)
         }
