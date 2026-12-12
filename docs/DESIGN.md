@@ -106,6 +106,10 @@ Work includes a Payroll list, with confirmed totals per currency, a payslip draf
 
 References 15, 16 and 28 inform the optional reminder indicator and reminder form. Reminder previews use generic manual-payment or direct-debit text to keep financial details private. The cash-flow screen follows reference 18 with an account picker, projected month-end balance, shortfall date, daily chart and included events. Dated expected income and remaining variable-spending targets can be included explicitly. Forecast assumptions are visible with the chart. The Money report follows reference 26 with actual income and expense summaries and breakdown bars. It labels posted activity separately from forecasts and uses the native file export sheet.
 
+## Data and exchange rates
+
+Settings follows references 22 and 27 with local backup, privacy and exchange-rate screens. Recovery requires a file preview and explicit confirmation. Converted balances are labeled as estimates and missing rates leave original amounts visible.
+
 ## Funds and Home overview
 
 Funds follows references 19–21 with native goal cards, linked account details, and manual deposit and withdrawal forms. Home uses reference 01 to prioritize actual balances by currency, reserved and unreserved amounts, upcoming shifts and unpaid bills through month-end. The overview keeps separate currency totals. The safe-to-spend card and forecast chart will appear with their underlying models.

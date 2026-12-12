@@ -45,7 +45,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add portable, exact monetary types and load the diagnostics store only when needed.
 - [x] Add an optional reporting currency preference and version the current SwiftData schema.
 - [x] Run the monetary, preference, previous-store and employer persistence tests for the registration PR. Verify launch, reporting currency, the diagnostic counter and employer creation in one iPhone build.
-- [ ] Define the versioned backup format and complete the remaining Foundation checks before tagging v0.1.0.
+- [x] Add a versioned backup envelope, local export, preview and recoverable restore, and optional device authentication.
+- [ ] Validate backup and recovery through Files, app lock and app switcher privacy on iPhone. Password-protected backups still require a vetted KDF choice.
 
 ### Employer registration preview (EMP-01)
 
@@ -104,7 +105,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add dated and undated expected income, receipt matching and optional dated income in cash flow (PAY-06, MONEY-04).
 - [x] Add remaining transaction filters, recent category reuse, and monthly and yearly Money reports with local CSV export (MONEY-04, REPORT-02).
 - [x] Add recurrence cadence changes and opt-in variable spending scenarios (BILL-01, BUD-03).
-- [ ] Add category lifecycle management, consolidated currency conversion and scheduled payroll receipts.
+- [x] Add reporting-currency conversion with manual overrides, optional Frankfurter refresh and offline fallback (FX-01/02).
+- [ ] Add category lifecycle management and integrate payroll forecasts with a destination account when configured.
 
 ### Funds and Home overview (FUND-01/02, REPORT-01)
 
@@ -112,7 +114,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Show actual, reserved and unreserved balances in Home and Money, with reserves reflected in the Budget bill forecast.
 - [x] Show upcoming shifts and unpaid bills through month-end in Home.
 - [ ] Verify reservations and the Home overview on iPhone using [build 14](https://github.com/arthurrgsampaio/nummus/actions/runs/49020337716), packaged from merged PR #16.
-- [ ] Add separate-account fund transfers, consolidated FX, full safe-to-spend and expected payroll forecasts.
+- [x] Show outstanding expected payroll on Home separately from actual balances.
+- [ ] Add separate-account fund transfers and complete the safe-to-spend conventions.
 
 ## Backlog after v1.0
 

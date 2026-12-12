@@ -3,25 +3,45 @@ import SwiftUI
 @main
 struct NummusApp: App {
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
+    @AppStorage(ExchangeRates.onlineKey) private var updatesRates = false
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
 
     @UIApplicationDelegateAdaptor(BillNotificationDelegate.self) private var notificationDelegate
     @State private var store = NummusStore()
+    @State private var protection = AppProtection()
+    @AppStorage(AppProtection.preferenceKey) private var requiresUnlock = false
     @State private var billRoute = BillNotificationRoute.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
-            RootTabView(appearance: $appearance)
-                .environment(store)
-                .environment(billRoute)
-                .task(id: scenePhase) {
-                    guard scenePhase == .active else { return }
-                    store.open()
-                    if case .success(let container) = store.result {
-                        await BillNotifications.refresh(in: container.mainContext)
+            let covered = scenePhase != .active || (requiresUnlock && !protection.unlocked)
+            ZStack {
+                RootTabView(appearance: $appearance)
+                    .accessibilityHidden(covered)
+                    .allowsHitTesting(!covered)
+                if covered {
+                    AppCover(asksToUnlock: scenePhase == .active && requiresUnlock)
+                }
+            }
+            .environment(protection)
+            .environment(store)
+            .environment(billRoute)
+            .task(id: scenePhase) {
+                guard scenePhase == .active else { return }
+                store.open()
+                if case .success(let container) = store.result {
+                    await BillNotifications.refresh(in: container.mainContext)
+                    if updatesRates {
+                        try? await ExchangeRates.refresh(
+                            reporting: reportingCurrency, in: container.mainContext)
                     }
                 }
-                .preferredColorScheme(appearance.colorScheme)
+            }
+            .onChange(of: scenePhase) {
+                if scenePhase == .background { protection.lock() }
+            }
+            .preferredColorScheme(appearance.colorScheme)
         }
     }
 }

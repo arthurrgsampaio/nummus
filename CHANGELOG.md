@@ -5,6 +5,9 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Convert Home balances into the reporting currency using manual overrides or cached Frankfurter reference rates.
+- Export the local store to Files, preview and queue a restore, and recover the previous store.
+- Optional device authentication on return to Nummus, with an app switcher cover.
 - Record actual shift hours while retaining the original schedule, and review monthly and annual Work totals.
 - Configure employer payroll schedules, review suggested or custom pay periods, and reconcile partial and final payslips with signed adjustments.
 - Model remaining monthly spending in daily cash flow, and replace a recurring bill frequency while preserving prior occurrences.

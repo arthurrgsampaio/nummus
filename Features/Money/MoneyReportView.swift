@@ -25,6 +25,7 @@ struct MoneyReportView: View {
     @State private var accountID: UUID?
     @State private var document: MoneyReportDocument?
     @State private var exports = false
+    @State private var confirmsExport = false
     @State private var error: LocalizedStringKey?
 
     var body: some View {
@@ -49,7 +50,7 @@ struct MoneyReportView: View {
                     if !report.items.isEmpty {
                         Button {
                             document = MoneyReportDocument(csv: report.csv())
-                            exports = true
+                            confirmsExport = true
                         } label: {
                             Label("Export CSV", systemImage: "square.and.arrow.up")
                         }
@@ -58,6 +59,12 @@ struct MoneyReportView: View {
             }
         }
         .navigationTitle("Money reports")
+        .alert("Export unencrypted CSV?", isPresented: $confirmsExport) {
+            Button("Cancel", role: .cancel) {}
+            Button("Export CSV") { exports = true }
+        } message: {
+            Text("The file contains financial activity. Save it somewhere private.")
+        }
         .fileExporter(
             isPresented: $exports, document: document, contentType: .commaSeparatedText,
             defaultFilename: "Nummus money report"

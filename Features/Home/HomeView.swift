@@ -32,6 +32,11 @@ private struct HomeOverview: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reporting: Currency = .eur
+    @Query private var quotes: [ExchangeQuote]
+    @Query private var payroll: [PayrollPeriod]
+    @Query private var payrollLinks: [PayrollPeriodReceipt]
+    @Query private var payrollReceipts: [PayrollReceipt]
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
     @Query private var entries: [LedgerEntry]
     @Query private var funds: [SavingsFund]
@@ -68,6 +73,7 @@ private struct HomeOverview: View {
                     balanceSection(theme)
                     billsSection(theme, now: now)
                     expectedSection(theme, now: now)
+                    payrollSection(theme, now: now)
                 }
                 shiftsSection(theme, now: now)
             }
@@ -91,6 +97,12 @@ private struct HomeOverview: View {
 
         return VStack(alignment: .leading, spacing: 12) {
             sectionHeader("Actual balances", actionTitle: "Money", action: openMoney)
+            if currencies.contains(where: { $0 != reporting }),
+                let converted = try? ConvertedBalances(
+                    balances: balances, reporting: reporting, quotes: quotes)
+            {
+                convertedSummary(converted, theme: theme)
+            }
             ForEach(currencies, id: \.self) { currency in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(currency.rawValue).font(.subheadline).foregroundStyle(theme.secondaryText)
@@ -123,6 +135,33 @@ private struct HomeOverview: View {
                 Button("View funds", action: openFunds).buttonStyle(.borderless)
             }
         }
+    }
+
+    private func convertedSummary(_ converted: ConvertedBalances, theme: NummusTheme) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if converted.missing.isEmpty {
+                LabeledContent(
+                    "Converted total", value: converted.actual.displayText(locale: locale))
+                LabeledContent(
+                    "Converted unreserved", value: converted.free.displayText(locale: locale))
+            } else {
+                LabeledContent(
+                    "Converted subtotal", value: converted.actual.displayText(locale: locale))
+                let codes = converted.missing.map(\.rawValue).joined(separator: ", ")
+                Text("Missing rates for \(codes)").font(.subheadline).foregroundStyle(theme.warning)
+            }
+            if converted.usedQuotes.contains(where: {
+                !$0.isManual && Date.now.timeIntervalSince($0.quotedAt) > 4 * 86_400
+            }) {
+                Text("Some reference rates are more than four days old.").font(.subheadline)
+                    .foregroundStyle(theme.warning)
+            }
+            if !converted.usedQuotes.isEmpty {
+                Text("Reporting estimate").font(.caption).foregroundStyle(theme.secondaryText)
+            }
+        }
+        .padding(16)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 17))
     }
 
     private func billsSection(_ theme: NummusTheme, now: Date) -> some View {
@@ -195,6 +234,48 @@ private struct HomeOverview: View {
                         .padding(12)
                         .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
                     }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func payrollSection(_ theme: NummusTheme, now: Date) -> some View {
+        let today = LedgerDates.today(in: timeZone, now: now)
+        let upcoming = payroll.filter { $0.cancelledAt == nil && $0.payday >= today }
+            .sorted { $0.payday < $1.payday }
+            .compactMap { period -> (UUID, String, Money, Date)? in
+                let received = PayrollPeriods.received(
+                    for: period, links: payrollLinks, receipts: payrollReceipts)
+                guard !received.contains(where: { $0.link.isFinal }),
+                    let currency = period.currency,
+                    let expected = period.expectedNet,
+                    let paid = try? Money.total(
+                        minorUnits: received.map { $0.receipt.net }, currency: currency),
+                    expected > paid.minorUnits
+                else { return nil }
+                let name =
+                    employers.first { $0.id == period.employerID }?.name
+                    ?? String(localized: "Employer")
+                return (
+                    period.id, name,
+                    Money(minorUnits: expected - paid.minorUnits, currency: currency), period.payday
+                )
+            }
+        if !upcoming.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                sectionHeader("Expected payroll", actionTitle: "Work", action: openWork)
+                ForEach(Array(upcoming.prefix(3)), id: \.0) { item in
+                    VStack(alignment: .leading, spacing: 4) {
+                        LabeledContent(item.1, value: item.2.displayText(locale: locale))
+                        let style = Date.FormatStyle(
+                            date: .abbreviated, time: .omitted, locale: locale,
+                            calendar: LedgerDates.calendar, timeZone: .gmt)
+                        Text(item.3.formatted(style)).font(.subheadline).foregroundStyle(
+                            theme.secondaryText)
+                    }
+                    .padding(12)
+                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
                 }
             }
         }

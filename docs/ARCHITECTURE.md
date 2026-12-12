@@ -87,6 +87,8 @@ Schema V11 adds per-bill reminder settings and effective-dated revisions for bil
 
 Schema V12 stores original shift schedules and pay-period forecasts separately from actual payroll receipts. The reviewed forecast uses unique shift assignments, rejects overlapping employer periods, allocates boundary shifts only after selection and rounds once at the period boundary. Explicit receipt links classify partial and final payments without posting the ledger again. Reversing a receipt returns its amount to the outstanding calculation.
 
+The version 1 backup envelope contains a SQLite snapshot, schema version, creation date and SHA-256 integrity digest. SwiftData opens and migrates an isolated copy for the restore preview. A confirmed restore is queued for a clean launch. The SQLite backup transaction preserves the previous store on a failed copy, and a separate recovery archive is written before replacement. The backup covers local SwiftData records. Device settings and signing stay on the device. App lock uses LocalAuthentication and covers background snapshots. Exchange quotes are scoped by source and reporting currencies. Frankfurter receives only currency codes when enabled. Manual overrides take precedence, reporting rounds once per total, and the original amounts are retained.
+
 ## Build and release
 
 

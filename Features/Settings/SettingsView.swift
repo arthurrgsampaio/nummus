@@ -49,6 +49,15 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.navigationLink)
+
+                NavigationLink("Exchange rates") {
+                    LocalStorageView { ExchangeRatesView() }
+                }
+            }
+
+            Section("Data and Privacy") {
+                NavigationLink("Backup and restore") { BackupSettingsView() }
+                NavigationLink("Privacy") { PrivacySettingsView() }
             }
 
             Section("Testing") {
