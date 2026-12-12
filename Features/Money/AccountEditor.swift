@@ -7,6 +7,7 @@ struct AccountEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
+    @Query private var archives: [AccountArchive]
     @State private var name: String
     @State private var kind: AccountKind
     @State private var currency: Currency
@@ -14,13 +15,19 @@ struct AccountEditor: View {
     @State private var openingDay: Date
     @State private var color: AccentColor
     @State private var error: LocalizedStringKey?
+    @State private var accountAction: AccountAction?
 
     let account: CashAccount?
     let today: Date
+    let onDeletion: () -> Void
 
-    init(account: CashAccount?, currency: Currency, today: Date) {
+    init(
+        account: CashAccount?, currency: Currency, today: Date,
+        onDeletion: @escaping () -> Void = {}
+    ) {
         self.account = account
         self.today = today
+        self.onDeletion = onDeletion
         _name = State(initialValue: account?.name ?? "")
         _kind = State(initialValue: account?.kind ?? .bank)
         _currency = State(initialValue: account?.currency ?? currency)
@@ -85,6 +92,20 @@ struct AccountEditor: View {
                     }
                 }
             }
+            if account != nil {
+                Section {
+                    Button(isArchived ? "Restore account" : "Archive account") {
+                        accountAction = isArchived ? .restore : .archive
+                    }
+                    Button("Delete account", role: .destructive) {
+                        accountAction = .delete
+                    }
+                } footer: {
+                    Text(
+                        "Archiving keeps the balance and history. Only accounts without transactions, bills or funds can be deleted."
+                    )
+                }
+            }
         }
         .navigationTitle(account == nil ? "New account" : "Edit account")
         .navigationBarTitleDisplayMode(.inline)
@@ -93,6 +114,60 @@ struct AccountEditor: View {
             ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
         }
         .modifier(LedgerSaveAlert(error: $error))
+        .alert("Confirm account change", isPresented: confirmsAction, presenting: accountAction) {
+            action in
+            Button("Cancel", role: .cancel) {}
+            Button(action.title, role: action == .delete ? .destructive : nil) { apply(action) }
+        } message: { action in
+            Text(action.message)
+        }
+    }
+
+    private var isArchived: Bool {
+        archives.contains { $0.accountID == account?.id }
+    }
+
+    private var confirmsAction: Binding<Bool> {
+        Binding(get: { accountAction != nil }, set: { if !$0 { accountAction = nil } })
+    }
+
+    private func apply(_ action: AccountAction) {
+        guard let account else { return }
+        do {
+            switch action {
+            case .delete:
+                try AccountArchive.deleteUnused(account, in: modelContext)
+                onDeletion()
+            case .archive, .restore:
+                try AccountArchive.setArchived(
+                    action == .archive, accountID: account.id, in: modelContext)
+                try LedgerDraft.commit(in: modelContext)
+            }
+            dismiss()
+        } catch {
+            self.error = LedgerIssue.message(for: error)
+        }
+    }
+
+    private enum AccountAction {
+        case archive, restore, delete
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .archive: "Archive account"
+            case .restore: "Restore account"
+            case .delete: "Delete account"
+            }
+        }
+
+        var message: LocalizedStringKey {
+            switch self {
+            case .archive:
+                "The balance and history stay visible. New transactions will require an active account."
+            case .restore: "The account will be available for new transactions."
+            case .delete: "The account and its opening balance will be removed."
+            }
+        }
     }
 
     private func save() {

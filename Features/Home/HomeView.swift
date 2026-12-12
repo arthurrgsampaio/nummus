@@ -1,48 +1,202 @@
+import NummusCore
+import SwiftData
 import SwiftUI
 
 struct HomeView: View {
-    @Environment(\.colorScheme) private var colorScheme
     @Binding var appearance: AppAppearance
+    let openMoney: () -> Void
+    let openWork: () -> Void
+    let openBudget: () -> Void
+    let openFunds: () -> Void
 
     var body: some View {
-        let theme = NummusTheme(colorScheme: colorScheme)
-
-        ScrollView {
-            VStack(spacing: 24) {
-                VStack(spacing: 12) {
-                    NummusMark()
-                    Text("Your time. Your money. Your future.")
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Manage your employers in Work.")
-                        .foregroundStyle(theme.secondaryText)
-                }
-                .multilineTextAlignment(.center)
-
-                Label("Your data stays on this iPhone.", systemImage: "lock.shield")
-                    .font(.callout)
-                    .foregroundStyle(theme.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
-                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 17))
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 32)
-            .frame(maxWidth: 480)
-            .frame(maxWidth: .infinity)
+        LocalStorageView {
+            HomeOverview(
+                openMoney: openMoney, openWork: openWork, openBudget: openBudget,
+                openFunds: openFunds)
         }
-        .foregroundStyle(theme.text)
-        .background(theme.background.ignoresSafeArea())
-        .navigationTitle("Welcome")
+        .navigationTitle("Overview")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     SettingsView(appearance: $appearance)
                 } label: {
-                    Label("Settings", systemImage: "gearshape")
-                        .labelStyle(.iconOnly)
+                    Label("Settings", systemImage: "gearshape").labelStyle(.iconOnly)
                 }
             }
+        }
+    }
+}
+
+private struct HomeOverview: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var timeZone
+    @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
+    @Query private var entries: [LedgerEntry]
+    @Query private var funds: [SavingsFund]
+    @Query private var movements: [FundMovement]
+    @Query private var plans: [BillPlan]
+    @Query private var billEvents: [BillEvent]
+    @Query private var employers: [Employer]
+    @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
+
+    let openMoney: () -> Void
+    let openWork: () -> Void
+    let openBudget: () -> Void
+    let openFunds: () -> Void
+
+    var body: some View {
+        let theme = NummusTheme(colorScheme: colorScheme)
+        let now = Date.now
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if accounts.isEmpty {
+                    VStack(spacing: 12) {
+                        NummusMark()
+                        Text("Your time. Your money. Your future.").font(.title2.bold())
+                        Button("Set up an account", action: openMoney).buttonStyle(
+                            .borderedProminent)
+                    }
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                } else {
+                    balanceSection(theme)
+                    billsSection(theme, now: now)
+                }
+                shiftsSection(theme, now: now)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .frame(maxWidth: 560)
+            .frame(maxWidth: .infinity)
+        }
+        .foregroundStyle(theme.text)
+        .background(theme.background.ignoresSafeArea())
+    }
+
+    private func balanceSection(_ theme: NummusTheme) -> some View {
+        let balances = FundBalances(
+            accounts: accounts, entries: entries, funds: funds, movements: movements)
+        let currencies = Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
+        let hasUnbackedReserve = accounts.contains { account in
+            guard let snapshot = try? balances.snapshot(for: account) else { return false }
+            return snapshot.reserved.minorUnits > 0 && snapshot.unreserved.minorUnits < 0
+        }
+
+        return VStack(alignment: .leading, spacing: 12) {
+            sectionHeader("Actual balances", actionTitle: "Money", action: openMoney)
+            ForEach(currencies, id: \.self) { currency in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(currency.rawValue).font(.subheadline).foregroundStyle(theme.secondaryText)
+                    if let total = try? balances.totals(for: currency) {
+                        Text(total.actual.displayText(locale: locale))
+                            .font(.largeTitle.bold().monospacedDigit())
+                            .accessibilityIdentifier("home-actual-balance")
+                        LabeledContent(
+                            "Reserved", value: total.reserved.displayText(locale: locale))
+                        LabeledContent("Unreserved") {
+                            Text(total.unreserved.displayText(locale: locale))
+                                .accessibilityIdentifier("home-unreserved-balance")
+                        }
+                        .foregroundStyle(theme.accent)
+                    } else {
+                        Text("Balance unavailable").foregroundStyle(theme.secondaryText)
+                    }
+                }
+                .padding(16)
+                .background(theme.surface, in: RoundedRectangle(cornerRadius: 17))
+            }
+            if hasUnbackedReserve {
+                Label(
+                    "A reservation exceeds the balance in its linked account",
+                    systemImage: "exclamationmark.triangle"
+                )
+                .font(.subheadline).foregroundStyle(theme.warning)
+            }
+            if !funds.isEmpty {
+                Button("View funds", action: openFunds).buttonStyle(.borderless)
+            }
+        }
+    }
+
+    private func billsSection(_ theme: NummusTheme, now: Date) -> some View {
+        let today = LedgerDates.today(in: timeZone, now: now)
+        let end = LedgerDates.calendar.dateInterval(of: .month, for: today)?.end ?? today
+        let upcoming = BillOccurrence.pending(plans: plans, events: billEvents, before: end)
+        let style = Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: locale,
+            calendar: LedgerDates.calendar, timeZone: .gmt)
+        return VStack(alignment: .leading, spacing: 10) {
+            sectionHeader("Bills through month-end", actionTitle: "Budget", action: openBudget)
+            if upcoming.isEmpty {
+                Text("No unpaid bills through month-end").foregroundStyle(theme.secondaryText)
+            } else {
+                ForEach(upcoming.prefix(3)) { bill in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(bill.plan.name).font(.headline)
+                        Text(bill.day.formatted(style)).font(.subheadline).foregroundStyle(
+                            theme.secondaryText)
+                        if let currency = accounts.first(where: { $0.id == bill.plan.accountID })?
+                            .currency
+                        {
+                            Text(
+                                Money(minorUnits: bill.amount, currency: currency).displayText(
+                                    locale: locale)
+                            )
+                            .font(.headline.monospacedDigit())
+                        }
+                        if bill.day < today {
+                            Label("Overdue", systemImage: "exclamationmark.circle")
+                                .font(.caption).foregroundStyle(theme.warning)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
+                }
+            }
+        }
+    }
+
+    private func shiftsSection(_ theme: NummusTheme, now: Date) -> some View {
+        let upcoming = shifts.filter { $0.status == .scheduled && $0.start >= now }
+        return VStack(alignment: .leading, spacing: 10) {
+            sectionHeader("Upcoming shifts", actionTitle: "Work", action: openWork)
+            if upcoming.isEmpty {
+                Text("No upcoming shifts").foregroundStyle(theme.secondaryText)
+            } else {
+                ForEach(upcoming.prefix(3)) { shift in
+                    let employer = employers.first { $0.id == shift.employerID }
+                    let color = (employer.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .forest)
+                        .color(using: theme)
+                    let style = Date.FormatStyle(
+                        date: .abbreviated, time: .shortened, locale: locale,
+                        timeZone: TimeZone(identifier: shift.timeZoneIdentifier) ?? timeZone)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(employer?.name ?? String(localized: "Employer")).font(.headline)
+                            .foregroundStyle(color)
+                        Text(shift.start.formatted(style)).font(.subheadline).foregroundStyle(
+                            theme.secondaryText)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
+                }
+            }
+        }
+    }
+
+    private func sectionHeader(
+        _ title: LocalizedStringKey, actionTitle: LocalizedStringKey, action: @escaping () -> Void
+    )
+        -> some View
+    {
+        HStack {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button(actionTitle, action: action).buttonStyle(.borderless)
         }
     }
 }

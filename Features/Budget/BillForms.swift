@@ -162,7 +162,12 @@ struct BillActionsView: View {
             }
             Section {
                 if occurrence.isOpen {
-                    NavigationLink("Confirm payment") { form(.pay) }
+                    if accounts.contains(where: { $0.currency == currency }) {
+                        NavigationLink("Confirm payment") { form(.pay) }
+                    } else {
+                        Text("Add or restore an account in this currency to confirm payment.")
+                            .foregroundStyle(.secondary)
+                    }
                     NavigationLink("Edit this bill") { form(.revise) }
                     Button("Skip this bill") { confirmsChange = true }
                 } else if occurrence.isPaid {
@@ -241,7 +246,8 @@ private struct BillOccurrenceForm: View {
         action: Action, locale: Locale, onSave: @escaping () -> Void
     ) {
         self.occurrence = occurrence
-        self.accounts = accounts.filter { $0.currency == currency }
+        let compatible = accounts.filter { $0.currency == currency }
+        self.accounts = compatible
         self.currency = currency
         self.today = today
         self.action = action
@@ -250,7 +256,9 @@ private struct BillOccurrenceForm: View {
             initialValue: Money(minorUnits: occurrence.amount, currency: currency).entryText(
                 locale: locale))
         _day = State(initialValue: action == .pay ? today : occurrence.day)
-        _accountID = State(initialValue: occurrence.plan.accountID)
+        let preferred = compatible.first { $0.id == occurrence.plan.accountID }
+        _accountID = State(
+            initialValue: (preferred ?? compatible.first)?.id ?? occurrence.plan.accountID)
     }
 
     var body: some View {

@@ -98,5 +98,43 @@ final class MoneyFlowTests: XCTestCase {
         }
         XCTAssertTrue(app.navigationBars["Sample bank"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["€95.00"].firstMatch.waitForExistence(timeout: 5))
+        createReservation(in: app)
+    }
+
+    @MainActor
+    private func createReservation(in app: XCUIApplication) {
+        app.tabBars.buttons["Funds"].tap()
+        let create = app.buttons["Create fund"]
+        XCTAssertTrue(create.waitForExistence(timeout: 5))
+        create.tap()
+        let name = app.textFields["Fund name"]
+        name.tap()
+        name.typeText("Sample goal")
+        let target = app.textFields["Goal amount"]
+        target.tap()
+        target.typeText("100")
+        app.navigationBars.buttons["Save"].tap()
+
+        let fund = app.buttons["fund-row"].firstMatch
+        XCTAssertTrue(fund.waitForExistence(timeout: 5))
+        fund.tap()
+        let add = app.buttons["Add money"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+        let amount = app.textFields["Amount"]
+        amount.tap()
+        amount.typeText("20")
+        app.navigationBars.buttons["Confirm"].tap()
+        let movement = app.descendants(matching: .any)["fund-movement-row"].firstMatch
+        XCTAssertTrue(movement.waitForExistence(timeout: 5))
+        XCTAssertTrue(movement.label.contains("Manual deposit"), movement.label)
+
+        app.tabBars.buttons["Home"].tap()
+        XCTAssertTrue(app.navigationBars["Overview"].waitForExistence(timeout: 5))
+        let actual = app.staticTexts["home-actual-balance"].firstMatch
+        let unreserved = app.staticTexts["home-unreserved-balance"].firstMatch
+        XCTAssertTrue(actual.waitForExistence(timeout: 5))
+        XCTAssertTrue(actual.label.contains("95.00"), actual.label)
+        XCTAssertTrue(unreserved.label.contains("75.00"), unreserved.label)
     }
 }

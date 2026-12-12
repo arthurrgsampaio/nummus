@@ -150,6 +150,7 @@ struct PayrollReceiptDetail: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
+    @Query private var accountArchives: [AccountArchive]
     @State private var showsEditor = false
     @State private var confirmsReverse = false
     @State private var error: LocalizedStringKey?
@@ -246,7 +247,8 @@ struct PayrollReceiptDetail: View {
     }
 
     private var compatibleAccounts: [CashAccount] {
-        accounts.filter { $0.currency == receipt.currency }
+        let archived = Set(accountArchives.map(\.accountID))
+        return accounts.filter { $0.currency == receipt.currency && !archived.contains($0.id) }
     }
 
     private var dayFormat: Date.FormatStyle {

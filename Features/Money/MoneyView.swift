@@ -15,10 +15,17 @@ struct MoneyView: View {
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
     @Query private var billEvents: [BillEvent]
+    @Query private var accountArchives: [AccountArchive]
+    @Query private var assignments: [SpendingAssignment]
     @Query private var payroll: [PayrollReceipt]
+    @Query private var funds: [SavingsFund]
+    @Query private var fundMovements: [FundMovement]
     @State private var accountFilter: UUID?
     @State private var kindFilter: LedgerKind?
     @State private var showsHistory = false
+    @State private var dateFilter: DateFilter = .all
+    @State private var fromDay = Date.distantPast
+    @State private var throughDay = Date.distantPast
     @State private var editor: Editor?
     @State private var selectedAccountID: UUID?
 
@@ -36,16 +43,14 @@ struct MoneyView: View {
             } else {
                 List {
                     balanceSection
-                    Section("Accounts") {
-                        ForEach(accounts) { account in
-                            Button {
-                                selectedAccountID = account.id
-                            } label: {
-                                accountRow(account)
+                    if !activeAccounts.isEmpty {
+                        Section("Accounts") { ForEach(activeAccounts) { accountLink($0) } }
+                    }
+                    if !archivedIDs.isEmpty {
+                        Section("Archived accounts") {
+                            ForEach(accounts.filter { archivedIDs.contains($0.id) }) {
+                                accountLink($0)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("money-account-row")
-                            .accessibilityHint("View account history")
                         }
                     }
                     transactionsSection
@@ -60,7 +65,7 @@ struct MoneyView: View {
                     }
                 }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    transactionMenu()
+                    if !activeAccounts.isEmpty { transactionMenu() }
                 }
             }
         }
@@ -74,10 +79,13 @@ struct MoneyView: View {
             NavigationStack {
                 switch editor.mode {
                 case .account(let account):
-                    AccountEditor(account: account, currency: reportingCurrency, today: today)
+                    AccountEditor(account: account, currency: reportingCurrency, today: today) {
+                        selectedAccountID = nil
+                        if accountFilter == account?.id { accountFilter = nil }
+                    }
                 case .transaction(let draft, let original):
                     TransactionEditor(
-                        draft: draft, accounts: accounts,
+                        draft: draft, accounts: availableAccounts(for: original),
                         employers: availableEmployers(for: original),
                         today: today, original: original)
                 }
@@ -91,23 +99,40 @@ struct MoneyView: View {
         LedgerDates.today(in: localTimeZone)
     }
 
+    private var archivedIDs: Set<UUID> { Set(accountArchives.map(\.accountID)) }
+
+    private var activeAccounts: [CashAccount] { availableAccounts(for: nil) }
+
+    private func availableAccounts(for entry: LedgerEntry?) -> [CashAccount] {
+        let archived = archivedIDs
+        return accounts.filter {
+            !archived.contains($0.id) || entry?.accountIDs.contains($0.id) == true
+        }
+    }
+
+    private var balances: FundBalances {
+        FundBalances(accounts: accounts, entries: entries, funds: funds, movements: fundMovements)
+    }
+
     private var balanceSection: some View {
-        let values = Dictionary(grouping: accounts, by: \.currencyCode)
+        let currencies = Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
         return Section("Balances") {
-            ForEach(values.keys.sorted(), id: \.self) { code in
-                if let group = values[code], let currency = Currency(rawValue: code),
-                    let total = try? Money.total(
-                        minorUnits: group.map { try $0.balance(entries: entries).minorUnits },
-                        currency: currency)
-                {
+            ForEach(currencies, id: \.self) { currency in
+                if let total = try? balances.totals(for: currency) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(code).font(.subheadline).foregroundStyle(.secondary)
-                        Text(total.displayText(locale: locale))
+                        Text(currency.rawValue).font(.subheadline).foregroundStyle(.secondary)
+                        Text(total.actual.displayText(locale: locale))
                             .font(.largeTitle.bold().monospacedDigit())
+                        if total.reserved.minorUnits > 0 {
+                            LabeledContent(
+                                "Reserved", value: total.reserved.displayText(locale: locale))
+                            LabeledContent(
+                                "Unreserved", value: total.unreserved.displayText(locale: locale))
+                        }
                     }
                     .accessibilityElement(children: .combine)
                 } else {
-                    Text("\(code) balance unavailable")
+                    Text("\(currency.rawValue) balance unavailable")
                 }
             }
         }
@@ -116,7 +141,7 @@ struct MoneyView: View {
     private var transactionsSection: some View {
         let filtered = entries.filter { entry in
             (accountFilter.map { entry.accountIDs.contains($0) } ?? true)
-                && (kindFilter == nil || entry.kind == kindFilter)
+                && (kindFilter == nil || entry.kind == kindFilter) && includes(day: entry.day)
         }
         let visible = showsHistory ? filtered : Array(filtered.prefix(15))
         return Section {
@@ -129,6 +154,31 @@ struct MoneyView: View {
                 }
             }
             if !entries.isEmpty {
+                Picker("Dates", selection: $dateFilter) {
+                    ForEach(DateFilter.allCases, id: \.self) { filter in
+                        Text(filter.rawValue).tag(filter)
+                    }
+                }
+                .onChange(of: dateFilter) {
+                    if dateFilter == .custom, throughDay == .distantPast {
+                        fromDay =
+                            LedgerDates.calendar.dateInterval(of: .month, for: today)?.start
+                            ?? today
+                        throughDay = today
+                    }
+                }
+                if dateFilter == .custom, throughDay != .distantPast {
+                    Group {
+                        DatePicker(
+                            "From", selection: $fromDay, in: ...min(today, throughDay),
+                            displayedComponents: .date)
+                        DatePicker(
+                            "Through", selection: $throughDay, in: min(fromDay, today)...today,
+                            displayedComponents: .date)
+                    }
+                    .environment(\.calendar, LedgerDates.calendar)
+                    .environment(\.timeZone, .gmt)
+                }
                 Picker("Type", selection: $kindFilter) {
                     Text("All types").tag(LedgerKind?.none)
                     ForEach(LedgerKind.allCases, id: \.self) { kind in
@@ -152,7 +202,7 @@ struct MoneyView: View {
         let theme = NummusTheme(colorScheme: colorScheme)
         return Menu {
             ForEach(LedgerKind.allCases, id: \.self) { kind in
-                if kind != .transfer || accounts.count > 1 {
+                if kind != .transfer || activeAccounts.count > 1 {
                     Button {
                         addTransaction(kind, account: account)
                     } label: {
@@ -173,6 +223,17 @@ struct MoneyView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
         .background(.bar)
+    }
+
+    private func accountLink(_ account: CashAccount) -> some View {
+        Button {
+            selectedAccountID = account.id
+        } label: {
+            accountRow(account)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("money-account-row")
+        .accessibilityHint("View account history")
     }
 
     private func accountRow(_ account: CashAccount) -> some View {
@@ -201,15 +262,31 @@ struct MoneyView: View {
 
     private func accountDetail(_ account: CashAccount) -> some View {
         let history = entries.filter { $0.accountIDs.contains(account.id) }
-        let balance = try? account.balance(entries: history)
+        let balance = try? balances.snapshot(for: account)
         let style = Date.FormatStyle(
             date: .abbreviated, time: .omitted, locale: locale, calendar: LedgerDates.calendar,
             timeZone: .gmt)
         return List {
             Section("Account balance") {
+                if archivedIDs.contains(account.id) {
+                    Label("Archived account", systemImage: "archivebox").foregroundStyle(.secondary)
+                }
                 if let balance {
-                    Text(balance.displayText(locale: locale))
+                    Text(balance.actual.displayText(locale: locale))
                         .font(.largeTitle.bold().monospacedDigit())
+                    if balance.reserved.minorUnits > 0 {
+                        LabeledContent(
+                            "Reserved", value: balance.reserved.displayText(locale: locale))
+                        LabeledContent(
+                            "Unreserved", value: balance.unreserved.displayText(locale: locale))
+                        if balance.unreserved.minorUnits < 0 {
+                            Label(
+                                "Reserved amount exceeds this account balance",
+                                systemImage: "exclamationmark.triangle"
+                            )
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
                 } else {
                     Text("Balance unavailable")
                 }
@@ -232,7 +309,9 @@ struct MoneyView: View {
                 Button("Edit account") { editor = Editor(mode: .account(account)) }
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { transactionMenu(account: account) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !archivedIDs.contains(account.id) { transactionMenu(account: account) }
+        }
     }
 
     @ViewBuilder
@@ -253,7 +332,10 @@ struct MoneyView: View {
             Button {
                 editor = Editor(
                     mode: .transaction(
-                        LedgerDraft(entry: entry, accounts: accounts, locale: locale), entry))
+                        LedgerDraft(
+                            entry: entry, accounts: accounts, locale: locale,
+                            spendingBucket: assignments.first { $0.ledgerID == entry.id }?.bucket),
+                        entry))
             } label: {
                 transactionRow(entry, account: account)
             }
@@ -340,11 +422,36 @@ struct MoneyView: View {
 
     private func addTransaction(_ kind: LedgerKind, account: CashAccount?) {
         guard
-            let account = account ?? accounts.first(where: { $0.id == accountFilter })
-                ?? accounts.first
+            let account = account ?? activeAccounts.first(where: { $0.id == accountFilter })
+                ?? activeAccounts.first
         else { return }
         editor = Editor(
             mode: .transaction(LedgerDraft(kind: kind, accountID: account.id, day: today), nil))
+    }
+
+    private func includes(day: Date) -> Bool {
+        let calendar = LedgerDates.calendar
+        switch dateFilter {
+        case .all:
+            return true
+        case .thisMonth, .lastMonth:
+            guard let month = calendar.dateInterval(of: .month, for: today) else { return false }
+            if dateFilter == .thisMonth { return day >= month.start && day < month.end }
+            guard let start = calendar.date(byAdding: .month, value: -1, to: month.start) else {
+                return false
+            }
+            return day >= start && day < month.start
+        case .custom:
+            return day >= calendar.startOfDay(for: fromDay)
+                && day <= calendar.startOfDay(for: throughDay)
+        }
+    }
+
+    private enum DateFilter: String, CaseIterable {
+        case all = "All dates"
+        case thisMonth = "This month"
+        case lastMonth = "Last month"
+        case custom = "Custom range"
     }
 
     private struct Editor: Identifiable {

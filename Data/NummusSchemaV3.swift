@@ -13,7 +13,7 @@ enum NummusMigrationPlan: SchemaMigrationPlan {
         [
             NummusSchemaV1.self, NummusSchemaV2.self, NummusSchemaV3.self, NummusSchemaV4.self,
             NummusSchemaV5.self, NummusSchemaV6.self, NummusSchemaV7.self, NummusSchemaV8.self,
-            NummusSchemaV9.self,
+            NummusSchemaV9.self, NummusSchemaV10.self,
         ]
     }
 
@@ -27,6 +27,7 @@ enum NummusMigrationPlan: SchemaMigrationPlan {
             .lightweight(fromVersion: NummusSchemaV6.self, toVersion: NummusSchemaV7.self),
             .lightweight(fromVersion: NummusSchemaV7.self, toVersion: NummusSchemaV8.self),
             .lightweight(fromVersion: NummusSchemaV8.self, toVersion: NummusSchemaV9.self),
+            .lightweight(fromVersion: NummusSchemaV9.self, toVersion: NummusSchemaV10.self),
         ]
     }
 }

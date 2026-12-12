@@ -54,6 +54,13 @@ struct TransactionEditor: View {
                 Section("Optional details") {
                     TextField(draft.kind == .income ? "Source or name" : "Name", text: $draft.name)
                     TextField("Category", text: $draft.category)
+                    if draft.kind == .expense {
+                        Picker("Monthly plan", selection: $draft.spendingBucket) {
+                            Text("Unclassified").tag(SpendingBucket?.none)
+                            Text("Essential").tag(Optional(SpendingBucket.essential))
+                            Text("Discretionary").tag(Optional(SpendingBucket.discretionary))
+                        }
+                    }
                     if draft.kind == .income, !employers.isEmpty {
                         Picker("Employer", selection: $draft.employerID) {
                             Text("No employer").tag(UUID?.none)

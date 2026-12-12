@@ -30,6 +30,7 @@ struct LedgerDraft {
     var category = ""
     var note = ""
     var employerID: UUID?
+    var spendingBucket: SpendingBucket?
 
     init(kind: LedgerKind, accountID: UUID, day: Date) {
         self.kind = kind
@@ -37,7 +38,10 @@ struct LedgerDraft {
         self.day = day
     }
 
-    init(entry: LedgerEntry, accounts: [CashAccount], locale: Locale) {
+    init(
+        entry: LedgerEntry, accounts: [CashAccount], locale: Locale,
+        spendingBucket: SpendingBucket? = nil
+    ) {
         kind = entry.kind ?? .adjustment
         accountID = entry.accountID
         destinationID = entry.destinationID
@@ -46,6 +50,7 @@ struct LedgerDraft {
         category = entry.category ?? ""
         note = entry.note ?? ""
         employerID = entry.employerID
+        self.spendingBucket = spendingBucket
 
         if let source = accounts.first(where: { $0.id == entry.accountID })?.currency {
             amount = Money(minorUnits: entry.amount, currency: source).entryText(locale: locale)
@@ -73,8 +78,13 @@ struct LedgerDraft {
         if let original, try PayrollReceipt.paymentLink(for: original.id, in: context) != nil {
             throw LedgerIssue.payrollPayment
         }
-        try stage(replacing: original, locale: locale, today: today, in: context)
-        try Self.commit(in: context)
+        do {
+            try stage(replacing: original, locale: locale, today: today, in: context)
+            try Self.commit(in: context)
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     @MainActor
@@ -88,6 +98,15 @@ struct LedgerDraft {
             throw LedgerIssue.alreadyReversed
         }
         let accounts = try context.fetch(FetchDescriptor<CashAccount>())
+        let archived = Set(try context.fetch(FetchDescriptor<AccountArchive>()).map(\.accountID))
+        if archived.contains(accountID), accountID != original?.accountID {
+            throw LedgerIssue.archivedAccount
+        }
+        if kind == .transfer, let destinationID,
+            archived.contains(destinationID), destinationID != original?.destinationID
+        {
+            throw LedgerIssue.archivedAccount
+        }
         let entry = try makeEntry(accounts: accounts, locale: locale, today: today)
         let affected = Set(entry.accountIDs + (original?.accountIDs ?? []))
         let candidate = entries.filter { $0.id != original?.id } + [entry]
@@ -95,6 +114,9 @@ struct LedgerDraft {
 
         original?.reverse(replacementID: id)
         context.insert(entry)
+        if kind == .expense, let spendingBucket {
+            try SpendingAssignment.assign(spendingBucket, to: id, in: context)
+        }
     }
 
     @MainActor
@@ -219,6 +241,8 @@ enum LedgerIssue: Error, Equatable {
     case alreadyReversed
     case billPayment
     case payrollPayment
+    case archivedAccount
+    case accountHasHistory
 }
 
 extension String {

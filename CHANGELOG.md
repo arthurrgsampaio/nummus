@@ -5,6 +5,12 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Account-backed savings funds with editable goals, deadlines and manual deposit and withdrawal history.
+- Home shows actual balances by currency, reserved and unreserved money, open bills and upcoming shifts.
+- Money and Budget include fund reservations in available balances and bill forecasts.
+- Delete unused Money accounts or archive and restore accounts while preserving linked history.
+- Filter Money transactions by this month, last month, or a custom date range.
+- Set monthly essential spending, discretionary spending and savings targets. Reuse earlier targets and compare them with posted expenses and net manual fund contributions.
 - Correct or remove pay terms with preserved revision history and an optional refresh of scheduled estimates.
 - Save payslip drafts with actual deductions, compare net pay against an estimate and confirm or match a single Money receipt.
 - Budget bills with one-time and recurring schedules, monthly views, overdue balances and a per-account forecast.
