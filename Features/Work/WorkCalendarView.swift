@@ -77,6 +77,13 @@ struct WorkCalendarView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
+                    PayrollView()
+                } label: {
+                    Label("Payroll", systemImage: "doc.text")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
                     EmployersView()
                 } label: {
                     Label("Employers", systemImage: "briefcase")

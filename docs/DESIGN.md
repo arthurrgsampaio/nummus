@@ -98,6 +98,10 @@ Money follows references 10–14 with prominent per-currency balances, native ac
 
 Budget follows references 15–17 with monthly outstanding and confirmed bill totals, per-account forecasts, and distinct overdue, paid and skipped sections. Recurring bills use the configured date anchor. Direct debit stays in the forecast until the user confirms the actual amount and account. The forecast covers recorded bills. Reminder controls and broader monthly spending plans are pending.
 
+## Payroll receipts
+
+Work includes a Payroll list, with confirmed totals per currency, a payslip draft form, and linked or posted receipt confirmation. The native screens use references 07 and 09 for amount hierarchy and status. Expected net is optional and user-entered. Actual PAYE, USC, PRSI and other deductions are separate fields. Automatic schedules, payroll forecasts and adjustments are pending.
+
 ## State and accessibility checklist
 
 For each view implement relevant empty, populated, loading, offline, unavailable, error, and confirmation states. In financial contexts distinguish actual from estimated with words, not just colors. Unavailable exchange rates must be explicitly identified. Do not display fabricated totals. Forms offer clear validation and preserve unsaved input where appropriate. Test large accessibility text sizes, VoiceOver order/labels, contrast, keyboard interactions, Reduce Motion and both themes. Every critical action must have clear feedback; destructive actions need confirmation as appropriate.

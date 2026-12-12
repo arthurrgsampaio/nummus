@@ -57,6 +57,7 @@ final class ShiftRecord {
         do {
             try ShiftPaidBreak.apply(minutes: 0, to: id, in: context)
             try EstimatedDeduction.apply(nil, to: .shift(id), in: context)
+            try ShiftPaySource.apply(nil, to: id, in: context)
             context.delete(self)
             try context.save()
         } catch {
@@ -71,13 +72,17 @@ final class ShiftRecord {
     ) {
         // Preserve the saved pay snapshot when correcting hours, breaks, or status on the same day.
         if !keepsPaySnapshot(employerID: employerID, start: timing.start, calendar: calendar) {
-            hourlyRate = terms?.hourlyRate
-            currencyCode = terms?.currencyCode
+            replacePaySnapshot(with: terms)
         }
         self.employerID = employerID
         start = timing.start
         end = timing.end
         unpaidBreakMinutes = timing.unpaidBreakMinutes
         statusCode = status.rawValue
+    }
+
+    func replacePaySnapshot(with terms: EmploymentTerms?) {
+        hourlyRate = terms?.hourlyRate
+        currencyCode = terms?.currencyCode
     }
 }

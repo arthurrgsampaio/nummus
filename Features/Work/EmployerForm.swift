@@ -6,7 +6,8 @@ struct EmployerForm: View {
     enum Mode {
         case create(Currency)
         case editProfile(Employer)
-        case addTerms(Employer)
+        case addTerms(Employer, percentage: Decimal?)
+        case correctTerms(Employer, EmploymentTerms, percentage: Decimal?)
     }
 
     @Environment(\.calendar) private var calendar
@@ -16,10 +17,11 @@ struct EmployerForm: View {
     @Environment(\.modelContext) private var modelContext
     @State private var draft: EmployerDraft
     @State private var saveError: EmployerDraftError?
+    @State private var confirmsDeletion = false
 
     let mode: Mode
 
-    init(mode: Mode) {
+    init(mode: Mode, locale: Locale = .current) {
         self.mode = mode
         var draft = EmployerDraft()
         switch mode {
@@ -29,11 +31,18 @@ struct EmployerForm: View {
             draft.name = employer.name
             draft.color = AccentColor(rawValue: employer.colorKey) ?? .forest
             draft.icon = EmployerIcon(rawValue: employer.iconName) ?? .briefcase
-        case .addTerms(let employer):
-            draft.currency =
-                employer.termsByNewestDate.first.flatMap {
-                    Currency(rawValue: $0.currencyCode)
-                } ?? .eur
+        case .addTerms(let employer, let percentage):
+            if let current = employer.termsEffective(at: .now) ?? employer.nextTerms(after: .now) {
+                draft.hourlyRate = Self.entryText(current.hourlyRate, locale: locale)
+                draft.currency = Currency(rawValue: current.currencyCode) ?? .eur
+                draft.deductionPercentage =
+                    percentage.map { Self.entryText($0, locale: locale) } ?? ""
+            }
+        case .correctTerms(_, let terms, let percentage):
+            draft.hourlyRate = Self.entryText(terms.hourlyRate, locale: locale)
+            draft.currency = Currency(rawValue: terms.currencyCode) ?? .eur
+            draft.effectiveDate = terms.effectiveDate
+            draft.deductionPercentage = percentage.map { Self.entryText($0, locale: locale) } ?? ""
         }
         _draft = State(initialValue: draft)
     }
@@ -48,6 +57,16 @@ struct EmployerForm: View {
                 profileFields
             case .addTerms:
                 termsFields
+            case .correctTerms:
+                termsFields
+                Section {
+                    Toggle("Refresh scheduled shift estimates", isOn: $draft.refreshScheduledShifts)
+                } footer: {
+                    Text("Completed shifts and recorded payments keep their original values.")
+                }
+                Section {
+                    Button("Delete pay terms", role: .destructive) { confirmsDeletion = true }
+                }
             }
         }
         .navigationTitle(title)
@@ -66,6 +85,14 @@ struct EmployerForm: View {
             if let saveError {
                 Text(message(for: saveError))
             }
+        }
+        .alert("Delete these pay terms?", isPresented: $confirmsDeletion) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete pay terms", role: .destructive, action: deleteTerms)
+        } message: {
+            Text(
+                "Only unused pay terms can be deleted. Each employer must keep at least one set of terms."
+            )
         }
     }
 
@@ -146,8 +173,16 @@ struct EmployerForm: View {
     }
 
     private var termsCalendar: Calendar {
-        guard case .addTerms(let employer) = mode,
-            let identifier = employer.termsByNewestDate.first?.timeZoneIdentifier,
+        let identifier: String?
+        switch mode {
+        case .addTerms(let employer, _):
+            identifier = employer.termsByNewestDate.first?.timeZoneIdentifier
+        case .correctTerms(_, let terms, _):
+            identifier = terms.timeZoneIdentifier
+        default:
+            return calendar
+        }
+        guard let identifier,
             let timeZone = TimeZone(identifier: identifier)
         else { return calendar }
 
@@ -161,6 +196,7 @@ struct EmployerForm: View {
         case .create: "New employer"
         case .editProfile: "Edit employer"
         case .addTerms: "New pay terms"
+        case .correctTerms: "Edit pay terms"
         }
     }
 
@@ -175,9 +211,12 @@ struct EmployerForm: View {
                 try draft.save(in: modelContext, locale: locale, calendar: termsCalendar)
             case .editProfile(let employer):
                 try draft.updateProfile(of: employer, in: modelContext)
-            case .addTerms(let employer):
+            case .addTerms(let employer, _):
                 try draft.addTerms(
                     to: employer, in: modelContext, locale: locale, calendar: termsCalendar)
+            case .correctTerms(let employer, let terms, _):
+                try draft.correctTerms(
+                    terms, for: employer, in: modelContext, locale: locale, calendar: termsCalendar)
             }
             dismiss()
         } catch {
@@ -194,7 +233,26 @@ struct EmployerForm: View {
             "Enter a percentage from 0 to 100 using your decimal separator."
         case .duplicateEffectiveDate:
             "Pay terms already exist for this date. Choose a different date."
+        case .lastTerms:
+            "Add another set of pay terms before deleting this one."
+        case .usedTerms:
+            "These terms may be part of the shift history. You can correct them while keeping that history."
         case .saveFailed: "Nummus could not save the changes. Your form is still here. Try again."
         }
+    }
+
+    private func deleteTerms() {
+        guard case .correctTerms(let employer, let terms, _) = mode else { return }
+        do {
+            try EmployerDraft.deleteTerms(terms, for: employer, in: modelContext)
+            dismiss()
+        } catch {
+            saveError = error
+        }
+    }
+
+    private static func entryText(_ amount: Decimal, locale: Locale) -> String {
+        amount.formatted(
+            .number.locale(locale).grouping(.never).precision(.significantDigits(1...38)))
     }
 }

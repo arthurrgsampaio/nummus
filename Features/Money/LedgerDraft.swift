@@ -70,6 +70,9 @@ struct LedgerDraft {
         if let original, try BillEvent.paymentLink(for: original.id, in: context) != nil {
             throw LedgerIssue.billPayment
         }
+        if let original, try PayrollReceipt.paymentLink(for: original.id, in: context) != nil {
+            throw LedgerIssue.payrollPayment
+        }
         try stage(replacing: original, locale: locale, today: today, in: context)
         try Self.commit(in: context)
     }
@@ -98,6 +101,9 @@ struct LedgerDraft {
     static func reverse(_ entry: LedgerEntry, in context: ModelContext) throws {
         if try BillEvent.paymentLink(for: entry.id, in: context) != nil {
             throw LedgerIssue.billPayment
+        }
+        if try PayrollReceipt.paymentLink(for: entry.id, in: context) != nil {
+            throw LedgerIssue.payrollPayment
         }
         try stageReversal(entry, in: context)
         try commit(in: context)
@@ -212,6 +218,7 @@ enum LedgerIssue: Error, Equatable {
     case reasonRequired
     case alreadyReversed
     case billPayment
+    case payrollPayment
 }
 
 extension String {

@@ -77,6 +77,8 @@ Schema V7 adds accounts and a manual actual ledger. Currency and opening balance
 
 Schema V8 adds bill plans and occurrence state. A plan plus its original due date identifies an occurrence even after an override. A confirmed payment and its actual expense are saved together. Reversing the payment opens the occurrence and reverses the linked expense in the same save. Money displays linked entries and delegates their corrections to Budget. The bill forecast subtracts open amounts from posted balances in the scheduled account through the selected month, including overdue bills.
 
+Schema V9 records shift pay-term provenance, pay term revisions and payroll receipts. Legacy shift snapshots can conservatively protect a previously used term. A correction records prior values and can refresh scheduled estimates on request. Payroll drafts preserve actual payslip values and an optional expected net in original currency. Confirmation links compatible existing income or posts a single new Money entry in the same save. Reversing a new posting reverses its income. Reversing a match leaves the original manual entry in Money.
+
 ## Build and release
 
 

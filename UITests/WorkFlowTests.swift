@@ -37,6 +37,10 @@ final class WorkFlowTests: XCTestCase {
             return
         }
         employer.tap()
+        let terms = app.buttons["pay-terms-row"].firstMatch
+        terms.tap()
+        XCTAssertTrue(app.navigationBars["Edit pay terms"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons["Cancel"].tap()
         addAndOpenBreakRule(in: app)
 
         app.buttons["Archive employer"].tap()
@@ -58,6 +62,21 @@ final class WorkFlowTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Employers"].waitForExistence(timeout: 5))
         XCTAssertFalse(archivedSection.exists)
         addAndDeleteShift(in: app)
+        addPayslipDraft(in: app)
+    }
+
+    @MainActor
+    private func addPayslipDraft(in app: XCUIApplication) {
+        app.navigationBars.buttons["Payroll"].tap()
+        app.navigationBars.buttons["Add payslip"].tap()
+        let net = app.textFields["Net received"]
+        XCTAssertTrue(net.waitForExistence(timeout: 5))
+        net.tap()
+        net.typeText("120")
+        app.navigationBars.buttons["Save draft"].tap()
+        let receipt = app.buttons["payroll-receipt-row"].firstMatch
+        XCTAssertTrue(receipt.waitForExistence(timeout: 5))
+        XCTAssertTrue(receipt.label.contains("Draft"), receipt.label)
     }
 
     @MainActor

@@ -105,6 +105,7 @@ struct ShiftDraft {
         }
         try ShiftPaidBreak.apply(minutes: summary.paidBreakMinutes, to: record.id, in: context)
         if !keepsDeduction {
+            try ShiftPaySource.apply(terms?.id, to: record.id, in: context)
             let percentage =
                 if let terms {
                     try EstimatedDeduction.find(.terms(terms.id), in: context)?.percentage

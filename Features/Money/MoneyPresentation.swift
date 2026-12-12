@@ -44,6 +44,7 @@ extension LedgerIssue {
         case LedgerIssue.reasonRequired: "Enter a reason for the balance adjustment."
         case LedgerIssue.alreadyReversed: "This transaction has already been reversed."
         case LedgerIssue.billPayment: "Manage this bill payment from Budget."
+        case LedgerIssue.payrollPayment: "Manage this receipt from Work → Payroll."
         case MoneyError.fractionalMinorUnits:
             "Enter an amount that fits the precision of the account currency."
         case MoneyError.amountOutOfRange:
