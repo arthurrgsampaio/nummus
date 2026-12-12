@@ -27,6 +27,9 @@ struct PayrollView: View {
                     }
                 }
             }
+            Section {
+                NavigationLink("Pay periods") { PayPeriodsView(employerID: employerFilter) }
+            }
             if !receivedThisMonth.isEmpty { monthlySummary }
             Section("Receipts") {
                 if visible.isEmpty {

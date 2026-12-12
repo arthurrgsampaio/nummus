@@ -8,7 +8,7 @@ import Testing
 @MainActor
 @Test
 func accountDeletionPreservesTransferHistoryAndArchiveCanBeReversed() throws {
-    let schema = Schema(versionedSchema: NummusSchemaV10.self)
+    let schema = Schema(versionedSchema: NummusSchemaV12.self)
     let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
     let container = try ModelContainer(for: schema, configurations: [configuration])
     let context = ModelContext(container)
@@ -52,7 +52,7 @@ func accountDeletionPreservesTransferHistoryAndArchiveCanBeReversed() throws {
 @MainActor
 @Test
 func monthlyPlanCountsExpensesAndNetReservationsOnlyOnce() throws {
-    let schema = Schema(versionedSchema: NummusSchemaV10.self)
+    let schema = Schema(versionedSchema: NummusSchemaV12.self)
     let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
     let container = try ModelContainer(for: schema, configurations: [configuration])
     let context = ModelContext(container)

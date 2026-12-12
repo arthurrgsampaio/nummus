@@ -3,6 +3,7 @@ import SwiftUI
 struct RootTabView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedTab: Tab = .home
+    @Environment(BillNotificationRoute.self) private var billRoute
     @Binding var appearance: AppAppearance
 
     var body: some View {
@@ -63,6 +64,18 @@ struct RootTabView: View {
                 Label("Funds", systemImage: "banknote")
             }
             .tag(Tab.funds)
+        }
+        .onChange(of: billRoute.occurrenceID, initial: true) { _, occurrenceID in
+            if occurrenceID != nil { selectedTab = .budget }
+        }
+        .onChange(of: billRoute.shiftID, initial: true) { _, id in
+            if id != nil { selectedTab = .work }
+        }
+        .onChange(of: billRoute.periodID, initial: true) { _, id in
+            if id != nil { selectedTab = .work }
+        }
+        .onChange(of: billRoute.expectationID, initial: true) { _, id in
+            if id != nil { selectedTab = .money }
         }
         .tint(NummusTheme(colorScheme: colorScheme).accent)
     }

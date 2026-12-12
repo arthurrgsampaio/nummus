@@ -1,0 +1,219 @@
+import NummusCore
+import SwiftData
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct MoneyReportView: View {
+    private enum Period: CaseIterable {
+        case month, year
+
+        var title: LocalizedStringKey { self == .month ? "Month" : "Year" }
+        var component: Calendar.Component { self == .month ? .month : .year }
+    }
+
+    @Environment(\.locale) private var locale
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.timeZone) private var timeZone
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
+    @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
+    @Query private var entries: [LedgerEntry]
+    @Query private var employers: [Employer]
+    @Query private var payroll: [PayrollReceipt]
+    @State private var period: Period = .month
+    @State private var date: Date?
+    @State private var currencySelection: Currency?
+    @State private var accountID: UUID?
+    @State private var document: CSVReportDocument?
+    @State private var exports = false
+    @State private var confirmsExport = false
+    @State private var error: LocalizedStringKey?
+
+    var body: some View {
+        List {
+            if let currency {
+                filters(currency)
+                if let window = calendar.dateInterval(of: period.component, for: date ?? today) {
+                    let report = report(currency, in: window)
+                    summary(report)
+                    breakdown("Income by source", for: report, kind: .income) {
+                        $0.source ?? $0.employer ?? String(localized: "Unassigned")
+                    }
+                    breakdown("Income by employer", for: report, kind: .income) {
+                        $0.employer ?? String(localized: "Unassigned")
+                    }
+                    breakdown("Income by category", for: report, kind: .income) {
+                        $0.category ?? String(localized: "Uncategorized")
+                    }
+                    breakdown("Spending by category", for: report, kind: .expense) {
+                        $0.category ?? String(localized: "Uncategorized")
+                    }
+                    if !report.items.isEmpty {
+                        Button {
+                            document = CSVReportDocument(csv: report.csv())
+                            confirmsExport = true
+                        } label: {
+                            Label("Export CSV", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Money reports")
+        .alert("Export unencrypted CSV?", isPresented: $confirmsExport) {
+            Button("Cancel", role: .cancel) {}
+            Button("Export CSV") { exports = true }
+        } message: {
+            Text("The file contains financial activity. Save it somewhere private.")
+        }
+        .fileExporter(
+            isPresented: $exports, document: document, contentType: .commaSeparatedText,
+            defaultFilename: "Nummus money report"
+        ) { result in
+            if case .failure = result { error = "Unable to export the report." }
+        }
+        .modifier(LedgerSaveAlert(error: $error))
+    }
+
+    private var calendar: Calendar { LedgerDates.calendar }
+    private var today: Date { LedgerDates.today(in: timeZone) }
+
+    private var currencies: [Currency] {
+        Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    private var currency: Currency? {
+        currencySelection
+            ?? (currencies.contains(reportingCurrency) ? reportingCurrency : currencies.first)
+    }
+
+    private func filters(_ currency: Currency) -> some View {
+        Section {
+            Picker("Period", selection: $period) {
+                ForEach(Period.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            HStack {
+                Text(periodLabel).font(.headline)
+                Spacer()
+                Button {
+                    move(-1)
+                } label: {
+                    Image(systemName: "chevron.left").frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Previous period")
+                Button {
+                    move(1)
+                } label: {
+                    Image(systemName: "chevron.right").frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Next period")
+            }
+            if currencies.count > 1 {
+                Picker(
+                    "Currency",
+                    selection: Binding(
+                        get: { currency },
+                        set: {
+                            currencySelection = $0
+                            accountID = nil
+                        })
+                ) {
+                    ForEach(currencies, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+            }
+            Picker("Account", selection: $accountID) {
+                Text("All accounts").tag(UUID?.none)
+                ForEach(accounts.filter { $0.currency == currency }) {
+                    Text($0.name).tag(Optional($0.id))
+                }
+            }
+        }
+    }
+
+    private var periodLabel: String {
+        let format = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: .gmt).year()
+        return (date ?? today).formatted(period == .month ? format.month(.wide) : format)
+    }
+
+    private func move(_ step: Int) {
+        let start = calendar.dateInterval(of: period.component, for: date ?? today)?.start ?? today
+        date = calendar.date(byAdding: period.component, value: step, to: start)
+    }
+
+    private func report(_ currency: Currency, in window: DateInterval) -> MoneyReport {
+        let byLedger = payroll.filter(\.wasReceived).reduce(into: [UUID: UUID]()) {
+            result, receipt in
+            if let id = receipt.ledgerID { result[id] = receipt.employerID }
+        }
+        return MoneyReport(
+            currency: currency, window: window, accountID: accountID, accounts: accounts,
+            entries: entries,
+            employerByID: Dictionary(uniqueKeysWithValues: employers.map { ($0.id, $0.name) }),
+            matchedEmployerByLedger: byLedger)
+    }
+
+    private func summary(_ report: MoneyReport) -> some View {
+        Section {
+            LabeledContent("Actual income", value: display(try? report.total(.income)))
+            LabeledContent("Actual expenses", value: display(try? report.total(.expense)))
+            LabeledContent("Transfer fees", value: display(try? report.total(.transferFee)))
+            LabeledContent("Net activity") {
+                Text(display(try? report.total())).font(.title2.bold().monospacedDigit())
+            }
+        } header: {
+            Text("Actual activity")
+        } footer: {
+            Text(
+                "Net activity excludes transfers of principal, opening balances, balance adjustments and previews."
+            )
+        }
+    }
+
+    @ViewBuilder
+    private func breakdown(
+        _ title: LocalizedStringKey, for report: MoneyReport, kind: MoneyReport.Kind,
+        label: (MoneyReport.Item) -> String
+    ) -> some View {
+        if let groups = try? report.breakdown(kind, by: label),
+            let maximum = groups.first?.amount.minorUnits.magnitude
+        {
+            Section(title) {
+                ForEach(groups) { group in
+                    VStack(alignment: .leading, spacing: 6) {
+                        LabeledContent(group.label, value: group.amount.displayText(locale: locale))
+                        ProgressView(
+                            value: Double(group.amount.minorUnits.magnitude), total: Double(maximum)
+                        )
+                        .tint(NummusTheme(colorScheme: colorScheme).accent)
+                        .accessibilityHidden(true)
+                    }
+                }
+            }
+        }
+    }
+
+    private func display(_ amount: Money?) -> String {
+        amount?.displayText(locale: locale) ?? String(localized: "Unavailable")
+    }
+}
+
+struct CSVReportDocument: FileDocument {
+    static let readableContentTypes: [UTType] = [.commaSeparatedText]
+    let csv: String
+
+    init(csv: String) { self.csv = csv }
+
+    init(configuration: ReadConfiguration) throws {
+        guard let data = configuration.file.regularFileContents,
+            let csv = String(data: data, encoding: .utf8)
+        else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        self.csv = csv
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(csv.utf8))
+    }
+}

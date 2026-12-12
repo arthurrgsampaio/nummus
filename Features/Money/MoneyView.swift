@@ -15,19 +15,28 @@ struct MoneyView: View {
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
     @Query private var billEvents: [BillEvent]
+    @Query private var billInstallments: [BillInstallment]
     @Query private var accountArchives: [AccountArchive]
     @Query private var assignments: [SpendingAssignment]
     @Query private var payroll: [PayrollReceipt]
+    @Query private var expectations: [ExpectedIncome]
     @Query private var funds: [SavingsFund]
     @Query private var fundMovements: [FundMovement]
+    @Query private var fundTransfers: [FundTransfer]
     @State private var accountFilter: UUID?
     @State private var kindFilter: LedgerKind?
+    @State private var currencyFilter: Currency?
+    @State private var categoryFilter: String?
+    @State private var sourceFilter: String?
+    @State private var employerFilter: UUID?
     @State private var showsHistory = false
     @State private var dateFilter: DateFilter = .all
     @State private var fromDay = Date.distantPast
     @State private var throughDay = Date.distantPast
     @State private var editor: Editor?
     @State private var selectedAccountID: UUID?
+    @State private var notificationExpectation: UUID?
+    @Environment(BillNotificationRoute.self) private var reminderRoute
 
     var body: some View {
         Group {
@@ -54,6 +63,11 @@ struct MoneyView: View {
                         }
                     }
                     transactionsSection
+                    Section {
+                        NavigationLink("Expected income") { ExpectedIncomeView() }
+                        NavigationLink("Money reports") { MoneyReportView() }
+                        NavigationLink("Categories") { MoneyCategoriesView() }
+                    }
                 }
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -70,6 +84,24 @@ struct MoneyView: View {
             }
         }
         .navigationTitle("Money")
+        .onChange(of: reminderRoute.expectationID, initial: true) { _, id in
+            guard let id else { return }
+            reminderRoute.expectationID = nil
+            notificationExpectation = id
+        }
+        .navigationDestination(
+            isPresented: Binding(
+                get: { notificationExpectation != nil },
+                set: { if !$0 { notificationExpectation = nil } })
+        ) {
+            if let record = expectations.first(where: { $0.id == notificationExpectation }) {
+                ExpectedIncomeDetail(
+                    entry: record, account: accounts.first { $0.id == record.accountID },
+                    accounts: activeAccounts, today: today)
+            } else {
+                ContentUnavailableView("Expected income unavailable", systemImage: "wallet.bifold")
+            }
+        }
         .navigationDestination(item: $selectedAccountID) { id in
             if let account = accounts.first(where: { $0.id == id }) {
                 accountDetail(account)
@@ -139,9 +171,20 @@ struct MoneyView: View {
     }
 
     private var transactionsSection: some View {
+        let currencies = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.currency) })
+        let matchedEmployers = payroll.filter(\.wasReceived).reduce(into: [UUID: UUID]()) {
+            result, receipt in
+            if let id = receipt.ledgerID { result[id] = receipt.employerID }
+        }
         let filtered = entries.filter { entry in
             (accountFilter.map { entry.accountIDs.contains($0) } ?? true)
                 && (kindFilter == nil || entry.kind == kindFilter) && includes(day: entry.day)
+                && (currencyFilter == nil
+                    || entry.accountIDs.contains { currencies[$0] == currencyFilter })
+                && (categoryFilter == nil || entry.category == categoryFilter)
+                && (sourceFilter == nil || (entry.kind == .income && entry.name == sourceFilter))
+                && (employerFilter == nil
+                    || (matchedEmployers[entry.id] ?? entry.employerID) == employerFilter)
         }
         let visible = showsHistory ? filtered : Array(filtered.prefix(15))
         return Section {
@@ -186,6 +229,7 @@ struct MoneyView: View {
                     }
                 }
             }
+            if !entries.isEmpty { additionalFilters }
             if visible.isEmpty {
                 Text("No transactions").foregroundStyle(.secondary)
             }
@@ -195,6 +239,44 @@ struct MoneyView: View {
             }
         } header: {
             Text(showsHistory ? "Transactions" : "Recent transactions")
+        }
+    }
+
+    private var additionalFilters: some View {
+        let categories = Set(entries.compactMap(\.category)).sorted()
+        let incomeSources = Set(entries.filter { $0.kind == .income }.compactMap(\.name)).sorted()
+        let currencies = Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
+        return DisclosureGroup("More filters") {
+            if currencies.count > 1 {
+                Picker("Currency", selection: $currencyFilter) {
+                    Text("All currencies").tag(Currency?.none)
+                    ForEach(currencies, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
+                }
+            }
+            if !categories.isEmpty {
+                Picker("Category", selection: $categoryFilter) {
+                    Text("All categories").tag(String?.none)
+                    ForEach(categories, id: \.self) { Text($0).tag(Optional($0)) }
+                }
+            }
+            if !incomeSources.isEmpty {
+                Picker("Income source", selection: $sourceFilter) {
+                    Text("All sources").tag(String?.none)
+                    ForEach(incomeSources, id: \.self) { Text($0).tag(Optional($0)) }
+                }
+            }
+            if !employers.isEmpty {
+                Picker("Employer", selection: $employerFilter) {
+                    Text("All employers").tag(UUID?.none)
+                    ForEach(employers) { Text($0.name).tag(Optional($0.id)) }
+                }
+            }
+            Button("Reset additional filters") {
+                currencyFilter = nil
+                categoryFilter = nil
+                sourceFilter = nil
+                employerFilter = nil
+            }
         }
     }
 
@@ -316,7 +398,9 @@ struct MoneyView: View {
 
     @ViewBuilder
     private func transactionLink(_ entry: LedgerEntry, account: CashAccount? = nil) -> some View {
-        if billEvents.contains(where: { $0.ledgerID == entry.id }) {
+        if billEvents.contains(where: { $0.ledgerID == entry.id })
+            || billInstallments.contains(where: { $0.ledgerID == entry.id })
+        {
             VStack(alignment: .leading, spacing: 4) {
                 transactionRow(entry, account: account)
                 Text("Bill payment · Manage in Budget")
@@ -327,6 +411,20 @@ struct MoneyView: View {
                 transactionRow(entry, account: account)
                 Text("Payroll receipt · Manage in Work")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+        } else if fundTransfers.contains(where: { $0.ledgerID == entry.id }) {
+            VStack(alignment: .leading, spacing: 4) {
+                transactionRow(entry, account: account)
+                Text("Fund transfer · Manage in Funds").font(.caption).foregroundStyle(.secondary)
+                if entry.reversedAt != nil {
+                    Text("Reversed").font(.caption.bold()).foregroundStyle(.secondary)
+                }
+            }
+        } else if expectations.contains(where: { $0.isReceived && $0.ledgerID == entry.id }) {
+            VStack(alignment: .leading, spacing: 4) {
+                transactionRow(entry, account: account)
+                Text("Expected income receipt · Manage in Expected income").font(.caption)
+                    .foregroundStyle(.secondary)
             }
         } else if entry.reversedAt == nil {
             Button {

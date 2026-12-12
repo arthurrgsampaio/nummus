@@ -1,0 +1,86 @@
+import SwiftData
+import SwiftUI
+import UserNotifications
+
+struct ReminderSettingsView: View {
+    @Environment(\.modelContext) private var context
+    @AppStorage("reminders.shiftStart") private var shiftStart = false
+    @AppStorage("reminders.shiftEnd") private var shiftEnd = false
+    @AppStorage("reminders.payrollCutoff") private var payrollCutoff = false
+    @AppStorage("reminders.payrollPayday") private var payrollPayday = false
+    @AppStorage("reminders.expectedIncome") private var expectedIncome = false
+    @AppStorage(WorkReminderAgenda.leadKey) private var lead = 60
+    @AppStorage(WorkReminderAgenda.timeKey) private var minuteOfDay = 540
+    @State private var allowsDelivery = false
+    @State private var time = Date(timeIntervalSince1970: 32_400)
+    @State private var denied = false
+
+    var body: some View {
+        Form {
+            if !allowsDelivery {
+                Section {
+                    Button("Allow notifications") { Task { await requestPermission() } }
+                    if denied {
+                        Text("Enable notifications for Nummus in iPhone Settings.").foregroundStyle(
+                            .secondary)
+                    }
+                }
+            }
+            Section("Work") {
+                Toggle("Before a scheduled shift", isOn: $shiftStart)
+                if shiftStart {
+                    Picker("Remind me before", selection: $lead) {
+                        ForEach([15, 30, 60, 120, 1_440], id: \.self) { minutes in
+                            Text(minutesText(minutes)).tag(minutes)
+                        }
+                    }
+                }
+                Toggle("At the end of a shift", isOn: $shiftEnd)
+            }
+            .disabled(!allowsDelivery)
+            Section {
+                Toggle("Payroll cutoff", isOn: $payrollCutoff)
+                Toggle("Expected payroll", isOn: $payrollPayday)
+                Toggle("Expected income", isOn: $expectedIncome)
+                DatePicker(
+                    "Daily reminder time", selection: $time, displayedComponents: .hourAndMinute
+                )
+                .environment(\.calendar, LedgerDates.calendar)
+                .environment(\.timeZone, .gmt)
+            } header: {
+                Text("Payments")
+            } footer: {
+                Text(
+                    "Manage individual bill reminders in Budget. Open Nummus periodically to refresh scheduled reminders."
+                )
+            }
+            .disabled(!allowsDelivery)
+        }
+        .navigationTitle("Notification preferences")
+        .task {
+            let settings = await UNUserNotificationCenter.current().notificationSettings()
+            allowsDelivery = BillNotifications.canSend(settings.authorizationStatus)
+            time = Date(timeIntervalSince1970: Double(minuteOfDay * 60))
+        }
+        .onChange(of: time) {
+            let calendar = LedgerDates.calendar
+            minuteOfDay =
+                calendar.component(.hour, from: time) * 60 + calendar.component(.minute, from: time)
+        }
+        .onChange(
+            of: [shiftStart, shiftEnd, payrollCutoff, payrollPayday, expectedIncome], initial: false
+        ) { refresh() }
+        .onChange(of: lead) { refresh() }
+        .onChange(of: minuteOfDay) { refresh() }
+    }
+
+    private func requestPermission() async {
+        do {
+            allowsDelivery = try await UNUserNotificationCenter.current().requestAuthorization(
+                options: [.alert, .sound])
+            denied = !allowsDelivery
+        } catch { denied = true }
+    }
+
+    private func refresh() { Task { await WorkReminders.refresh(in: context) } }
+}

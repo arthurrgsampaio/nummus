@@ -12,6 +12,9 @@ struct WorkCalendarView: View {
     @Query private var paidBreaks: [ShiftPaidBreak]
     @Query private var deductions: [EstimatedDeduction]
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
+    @Query private var payPeriods: [PayrollPeriod]
+    @Environment(BillNotificationRoute.self) private var reminderRoute
+    @State private var notifiedPeriod: UUID?
     @State private var selectedDay: Date = .now
     @State private var employerFilter: UUID?
     @State private var editor: Editor?
@@ -63,6 +66,13 @@ struct WorkCalendarView: View {
             } header: {
                 Text(selectedDay, format: .dateTime.weekday(.wide).day().month(.wide))
             }
+            if !shifts.isEmpty {
+                Section {
+                    NavigationLink("Work history") {
+                        WorkHistoryView(date: selectedDay, employerID: employerFilter)
+                    }
+                }
+            }
             if activeEmployers.isEmpty {
                 Section {
                     NavigationLink("Manage employers") { EmployersView() }
@@ -88,6 +98,34 @@ struct WorkCalendarView: View {
                 } label: {
                     Label("Employers", systemImage: "briefcase")
                 }
+            }
+        }
+        .onChange(of: reminderRoute.shiftID, initial: true) { _, id in
+            guard let id else { return }
+            reminderRoute.shiftID = nil
+            if let shift = shifts.first(where: { $0.id == id }) {
+                selectedDay = shift.start
+                employerFilter = nil
+                openEditor(for: shift)
+            }
+        }
+        .onChange(of: reminderRoute.periodID, initial: true) { _, id in
+            guard let id else { return }
+            reminderRoute.periodID = nil
+            notifiedPeriod = id
+        }
+        .navigationDestination(item: $notifiedPeriod) { id in
+            if let period = payPeriods.first(where: { $0.id == id }),
+                let employer = employers.first(where: { $0.id == period.employerID })
+            {
+                PayPeriodDetail(
+                    period: period, employer: employer,
+                    today: LedgerDates.today(in: calendar.timeZone)
+                )
+                .environment(\.calendar, LedgerDates.calendar)
+                .environment(\.timeZone, .gmt)
+            } else {
+                ContentUnavailableView("Pay period unavailable", systemImage: "doc.text")
             }
         }
         .sheet(item: $editor) { editor in

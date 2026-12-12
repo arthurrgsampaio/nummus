@@ -139,7 +139,8 @@ enum PayrollPosting {
             throw PayrollIssue.duplicateReceipt
         }
 
-        let linked = linkedIDs(receipts)
+        let expectations = try context.fetch(FetchDescriptor<ExpectedIncome>())
+        let linked = linkedIDs(receipts).union(ExpectedIncome.linkedIDs(expectations))
         if let match {
             guard matches(match, receipt: receipt, account: account, linkedIDs: linked) else {
                 throw PayrollIssue.invalidMatch
@@ -181,5 +182,6 @@ enum PayrollPosting {
         }
         receipt.markReversed()
         try LedgerDraft.commit(in: context)
+        WorkReminders.updateAfterSave(in: context)
     }
 }

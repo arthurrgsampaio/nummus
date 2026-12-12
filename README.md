@@ -4,7 +4,7 @@ Your time. Your money. Your future.
 
 Nummus is a private, native iOS app for tracking work, payroll, personal finances, budgets and savings funds. It is offline-first, with optional online exchange-rate updates. No bank credentials, backend or user account are required.
 
-**Status:** v0.0.1 infrastructure was verified on iPhone. Foundation and the Work milestone are in progress. Employer registration, currency, colors and editing have been exercised on iPhone. Work includes a local shift calendar, multi-day scheduling, employer break rules, a weekly summary and week copying. Money includes local accounts, account archiving and deletion for unused accounts, actual income and expenses, adjustments, transfers, and balances by currency. Budget includes recurring bills, upcoming payment forecasts, linked payment confirmation, and monthly spending and savings targets. Payroll records payslip drafts, actual deductions and confirmed or matched deposits. Funds reserves existing money for goals. Home brings balances, funds, bills and upcoming shifts together.
+**Status:** v0.0.1 infrastructure was verified on iPhone. Foundation and the Work milestone are in progress. Employer registration, currency, colors and editing have been exercised on iPhone. Work includes a local shift calendar, multi-day scheduling, employer break rules, weekly, monthly and yearly summaries, week copying, and actual hours with an original schedule snapshot. Money includes local accounts, account archiving and deletion for unused accounts, actual income and expenses, adjustments, transfers, and balances by currency. Money also tracks expected income, provides monthly and yearly reports, and exports actual activity as CSV. Budget includes recurring bills, upcoming payment forecasts, linked payment confirmation and installments, monthly spending and savings targets, opt-in bill reminders, recurring schedule revisions, and daily bill cash flow. Payroll records payslip drafts, actual deductions and confirmed or matched deposits. Payroll also supports configured schedules, reviewed pay periods and partial or final reconciliation. Funds reserves existing money for goals. Home brings balances, funds, bills and upcoming shifts together.
 
 ## Core capabilities
 
@@ -23,6 +23,8 @@ Swift 6, SwiftUI, SwiftData, Swift Charts, Swift Package Manager, Swift Testing,
 ## Getting started
 
 Follow [Setup](docs/SETUP.md) to run the portable tests, build an IPA in GitHub Actions and validate it with local signing. Settings includes diagnostics for checking local counter persistence and notification delivery. The iOS build workflow generates the Xcode project from `project.yml` on macOS CI.
+
+Settings includes local backup and restore, and optional Face ID or device-passcode authentication.
 
 ## Documentation
 

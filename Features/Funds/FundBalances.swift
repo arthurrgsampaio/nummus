@@ -48,6 +48,9 @@ struct FundMovementDraft {
     var amount = ""
     var day: Date
     var note = ""
+    var counterpartID: UUID?
+    var counterpartAmount = ""
+    var transferFee = ""
 
     @MainActor
     func save(to fund: SavingsFund, today: Date, locale: Locale, in context: ModelContext) throws {
@@ -68,27 +71,56 @@ struct FundMovementDraft {
             day: date, note: cleanedNote.isEmpty ? nil : cleanedNote)
         let candidate = movements + [movement]
         if isWithdrawal {
-            try validateWithdrawal(candidate, fundID: fund.id, currency: currency)
-        } else {
-            let id = account.id
-            let archive = FetchDescriptor<AccountArchive>(
-                predicate: #Predicate { $0.accountID == id })
-            guard try context.fetch(archive).isEmpty else { throw LedgerIssue.archivedAccount }
+            try Self.validateWithdrawal(candidate, fundID: fund.id, currency: currency)
+        }
+        let affected: [CashAccount]
+        do {
+            if let counterpartID {
+                guard let other = accounts.first(where: { $0.id == counterpartID }),
+                    other.id != account.id, let otherCurrency = other.currency
+                else { throw LedgerIssue.selectDestination }
+                let sender = isWithdrawal ? account : other
+                let receiver = isWithdrawal ? other : account
+                let otherAmount = currency == otherCurrency ? amount : counterpartAmount
+                var posting = LedgerDraft(kind: .transfer, accountID: sender.id, day: date)
+                posting.destinationID = receiver.id
+                posting.amount = isWithdrawal ? amount : otherAmount
+                posting.received = isWithdrawal ? otherAmount : amount
+                posting.fee = transferFee
+                posting.note = note
+                try posting.stage(locale: locale, today: today, in: context)
+                context.insert(FundTransfer(movementID: movement.id, ledgerID: posting.id))
+                affected = isWithdrawal ? [account] : [sender, account]
+            } else if !isWithdrawal {
+                let id = account.id
+                let archive = FetchDescriptor<AccountArchive>(
+                    predicate: #Predicate { $0.accountID == id })
+                guard try context.fetch(archive).isEmpty else { throw LedgerIssue.archivedAccount }
+                affected = [account]
+            } else {
+                affected = []
+            }
+
             let balances = try FundBalances(
                 accounts: accounts, entries: context.fetch(FetchDescriptor<LedgerEntry>()),
                 funds: context.fetch(FetchDescriptor<SavingsFund>()), movements: candidate)
-            let atMovement = try balances.snapshot(for: account, through: date)
-            let current = try balances.snapshot(for: account)
-            guard atMovement.unreserved.minorUnits >= 0, current.unreserved.minorUnits >= 0 else {
-                throw FundIssue.insufficientUnreserved
+            for item in affected {
+                let atMovement = try balances.snapshot(for: item, through: date)
+                let current = try balances.snapshot(for: item)
+                guard atMovement.unreserved.minorUnits >= 0, current.unreserved.minorUnits >= 0
+                else {
+                    throw FundIssue.insufficientUnreserved
+                }
             }
+            context.insert(movement)
+            try LedgerDraft.commit(in: context)
+        } catch {
+            context.rollback()
+            throw error
         }
-
-        context.insert(movement)
-        try LedgerDraft.commit(in: context)
     }
 
-    private func validateWithdrawal(
+    static func validateWithdrawal(
         _ movements: [FundMovement], fundID: UUID, currency: Currency
     ) throws {
         let ordered = movements.filter { $0.fundID == fundID }
@@ -108,4 +140,5 @@ enum FundIssue: Error {
     case positiveTarget
     case insufficientUnreserved
     case withdrawalExceedsFund
+    case missingTransfer
 }

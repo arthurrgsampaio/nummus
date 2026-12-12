@@ -8,11 +8,12 @@ struct MonthlyPlanActivity {
     let entries: [LedgerEntry]
     let assignments: [SpendingAssignment]
     let billEvents: [BillEvent]
+    var billInstallments: [BillInstallment] = []
     let funds: [SavingsFund]
     let movements: [FundMovement]
 
     func spending(_ bucket: SpendingBucket?) throws -> Money {
-        let billPayments = Set(billEvents.compactMap(\.ledgerID))
+        let billPayments = Set(billEvents.compactMap(\.ledgerID) + billInstallments.map(\.ledgerID))
         let assigned = Dictionary(
             uniqueKeysWithValues: assignments.compactMap { assignment in
                 assignment.bucket.map { (assignment.ledgerID, $0) }

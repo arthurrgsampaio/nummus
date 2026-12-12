@@ -45,9 +45,11 @@ extension LedgerIssue {
         case LedgerIssue.alreadyReversed: "This transaction has already been reversed."
         case LedgerIssue.billPayment: "Manage this bill payment from Budget."
         case LedgerIssue.payrollPayment: "Manage this receipt from Work → Payroll."
+        case LedgerIssue.fundTransfer: "Manage this transfer from Funds."
+        case LedgerIssue.expectedIncomePayment: "Manage this receipt from Money → Expected income."
         case LedgerIssue.archivedAccount: "Restore the account or choose an active account."
         case LedgerIssue.accountHasHistory:
-            "This account has transactions, bills or funds. Archive it to keep its history."
+            "This account has transactions, bills, funds or expected income. Archive it to keep its history."
         case MoneyError.fractionalMinorUnits:
             "Enter an amount that fits the precision of the account currency."
         case MoneyError.amountOutOfRange:

@@ -5,6 +5,24 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Create, rename, archive and restore income and expense category preferences while retaining names on historical transactions.
+- Configure opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
+- Include payroll forecasts in the selected destination account's cash flow when configured.
+- Move and reserve savings in one operation across tracked accounts, including actual foreign amounts and fees, and reverse from Funds.
+- Show a conservative account-level safe-to-spend estimate for the selected cash-flow scenario and export Work history as CSV.
+- Convert Home balances into the reporting currency using manual overrides or cached Frankfurter reference rates.
+- Export the local store to Files, preview and queue a restore, and recover the previous store.
+- Optional device authentication on return to Nummus, with an app switcher cover.
+- Record actual shift hours while retaining the original schedule, and review monthly and annual Work totals.
+- Configure employer payroll schedules, review suggested or custom pay periods, and reconcile partial and final payslips with signed adjustments.
+- Model remaining monthly spending in daily cash flow, and replace a recurring bill frequency while preserving prior occurrences.
+- Record, reconcile and reverse bill installments while keeping the unpaid remainder in forecasts.
+- Add dated or undated expected deposits. Match existing Money income or post a new receipt, and optionally include dated expectations in cash flow.
+- Add monthly and yearly Money reports by currency and account, category and income breakdowns, and local CSV export.
+- Filter transactions by currency, source, employer and category. Reuse recently used categories when entering transactions.
+- Optional per-bill local reminders with configurable lead time, local delivery time, weekly overdue follow-up, and snooze.
+- Effective-dated revisions for recurring bill details, preserving the original cadence and saved occurrences.
+- Daily bill cash-flow projection by account with the first projected shortfall and a list of unpaid bills.
 - Account-backed savings funds with editable goals, deadlines and manual deposit and withdrawal history.
 - Home shows actual balances by currency, reserved and unreserved money, open bills and upcoming shifts.
 - Money and Budget include fund reservations in available balances and bill forecasts.

@@ -10,6 +10,10 @@ struct BudgetView: View {
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
     @Query(sort: \BillPlan.name) private var plans: [BillPlan]
     @Query private var events: [BillEvent]
+    @Query private var revisions: [BillScheduleRevision]
+    @Query private var installments: [BillInstallment]
+    @Query private var reminders: [BillReminder]
+    @Environment(BillNotificationRoute.self) private var billRoute
     @Query private var accountArchives: [AccountArchive]
     @Query private var entries: [LedgerEntry]
     @Query private var funds: [SavingsFund]
@@ -47,18 +51,33 @@ struct BudgetView: View {
             }
         }
         .navigationTitle("Budget")
-        .sheet(item: $editor) { sheet in
+        .onChange(of: billRoute.occurrenceID, initial: true) { openReminder() }
+        .sheet(item: $editor, onDismiss: refreshReminders) { sheet in
             NavigationStack {
                 switch sheet.mode {
                 case .new(let day):
                     if let first = activeAccounts.first {
                         BillPlanForm(accounts: activeAccounts, accountID: first.id, firstDue: day)
                     }
+                case .reminder(let plan):
+                    BillReminderForm(plan: plan, reminder: reminder(for: plan))
+                case .cadence(let plan):
+                    BillCadenceForm(plan: plan, today: today)
+                case .revision(let plan):
+                    if let currency = accounts.first(where: { $0.id == plan.accountID })?.currency {
+                        BillScheduleRevisionForm(
+                            plan: plan, previous: latestRevision(for: plan), today: today,
+                            currency: currency, locale: locale)
+                    }
                 case .occurrence(let occurrence):
                     if let currency = account(for: occurrence)?.currency {
                         BillActionsView(
                             occurrence: occurrence, accounts: activeAccounts, currency: currency,
-                            today: today, close: { editor = nil })
+                            today: today, close: { editor = nil }
+                        ) {
+                            BillReminderForm(
+                                plan: occurrence.plan, reminder: reminder(for: occurrence.plan))
+                        }
                     }
                 }
             }
@@ -71,16 +90,46 @@ struct BudgetView: View {
                 plan.stop(on: today)
                 do {
                     try LedgerDraft.commit(in: modelContext)
+                    refreshReminders()
                 } catch {
                     self.error = BillIssue.message(for: error)
                 }
             }
         } message: { _ in
             Text(
-                "Scheduled occurrences from today onward will stop. Earlier bills and payment history will stay available."
+                "Unpaid occurrences from today onward will stop. Bills with existing payments remain in the history and any installment balance stays due."
             )
         }
         .modifier(LedgerSaveAlert(error: $error))
+    }
+
+    private func reminder(for plan: BillPlan) -> BillReminder? {
+        reminders.first { $0.planID == plan.id }
+    }
+
+    private func latestRevision(for plan: BillPlan) -> BillScheduleRevision? {
+        revisions.filter { $0.planID == plan.id }.max { $0.effectiveDay < $1.effectiveDay }
+    }
+
+    private func refreshReminders() {
+        Task { await BillNotifications.refresh(in: modelContext) }
+    }
+
+    private func openReminder() {
+        guard let id = billRoute.occurrenceID else { return }
+        billRoute.occurrenceID = nil
+        let event = events.first { $0.key == id }
+        let seconds = id.split(separator: ":").last.flatMap { Int64($0) }
+        guard let seconds else { return }
+        let day = event?.changedDay ?? Date(timeIntervalSince1970: Double(seconds))
+        guard let end = calendar.date(byAdding: .day, value: 1, to: day),
+            let occurrence = BillOccurrence.make(
+                plans: plans, events: events, revisions: revisions, installments: installments,
+                in: DateInterval(start: day, end: end)
+            ).first(where: { $0.id == id })
+        else { return }
+        selectedMonth = day
+        editor = Editor(mode: .occurrence(occurrence))
     }
 
     private var activeAccounts: [CashAccount] {
@@ -96,12 +145,15 @@ struct BudgetView: View {
     }
 
     private func budgetList(_ window: DateInterval) -> some View {
-        let scheduled = BillOccurrence.make(plans: plans, events: events, in: window)
+        let scheduled = BillOccurrence.make(
+            plans: plans, events: events, revisions: revisions, installments: installments,
+            in: window)
         let paid = scheduled.filter(\.isPaid)
         let open = scheduled.filter(\.isOpen)
         let skipped = scheduled.filter(\.isSkipped)
         let pendingThroughMonth = BillOccurrence.pending(
-            plans: plans, events: events, before: window.end)
+            plans: plans, events: events, revisions: revisions, installments: installments,
+            before: window.end)
         let visibleOverdue =
             window.start <= today && today < window.end
             ? pendingThroughMonth.filter { $0.day < window.start } : []
@@ -117,6 +169,13 @@ struct BudgetView: View {
             }
             Section {
                 NavigationLink("Monthly plan") { MonthlyPlanView(window: window) }
+                if today < window.end {
+                    NavigationLink("Bill cash flow") {
+                        BillCashFlowView(
+                            balances: balances, pending: pendingThroughMonth, today: today,
+                            end: window.end)
+                    }
+                }
             }
             if !scheduled.isEmpty {
                 Section("Monthly bills") {
@@ -127,7 +186,7 @@ struct BudgetView: View {
                                 "Remaining", value: summary(open, currency: currency, paid: false))
                             LabeledContent(
                                 "Paid for this month",
-                                value: summary(paid, currency: currency, paid: true))
+                                value: summary(scheduled, currency: currency, paid: true))
                         }
                     }
                 }
@@ -155,10 +214,33 @@ struct BudgetView: View {
                     DisclosureGroup("Bill schedules") {
                         ForEach(plans) { plan in
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(plan.name).font(.headline)
-                                Text(plan.stoppedOn == nil ? plan.recurrence.title : "Stopped")
+                                Text(latestRevision(for: plan)?.name ?? plan.name).font(.headline)
+                                if let stop = plan.stoppedOn {
+                                    Text(
+                                        stop <= today
+                                            ? "Stopped" : "Ends \(stop.formatted(dateStyle))"
+                                    )
                                     .foregroundStyle(.secondary)
+                                } else {
+                                    Text(plan.recurrence.title).foregroundStyle(.secondary)
+                                }
+                                Button {
+                                    editor = Editor(mode: .reminder(plan))
+                                } label: {
+                                    Label(
+                                        reminder(for: plan) == nil
+                                            ? "Set reminder" : "Edit reminder", systemImage: "bell")
+                                }
+                                .buttonStyle(.borderless)
                                 if plan.stoppedOn == nil && plan.recurrence != .once {
+                                    Button("Revise schedule") {
+                                        editor = Editor(mode: .revision(plan))
+                                    }
+                                    .buttonStyle(.borderless)
+                                    Button("Change frequency") {
+                                        editor = Editor(mode: .cadence(plan))
+                                    }
+                                    .buttonStyle(.borderless)
                                     Button("Stop future bills", role: .destructive) {
                                         planToStop = plan
                                     }
@@ -170,6 +252,11 @@ struct BudgetView: View {
                 }
             }
         }
+    }
+
+    private var dateStyle: Date.FormatStyle {
+        Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: .gmt)
     }
 
     private var monthFormat: Date.FormatStyle {
@@ -201,24 +288,41 @@ struct BudgetView: View {
     }
 
     private func summary(_ items: [BillOccurrence], currency: Currency, paid: Bool) -> String {
-        let amounts = items.filter { account(for: $0)?.currency == currency }.compactMap { item in
-            paid ? payment(for: item)?.amount : item.amount
+        let amounts = items.filter { account(for: $0)?.currency == currency }.flatMap { item in
+            if !paid { return [item.remaining] }
+            return receivedAmounts(for: item)
         }
         return (try? Money.total(minorUnits: amounts, currency: currency))?.displayText(
             locale: locale)
             ?? String(localized: "Unavailable")
     }
 
+    private func receivedAmounts(for item: BillOccurrence) -> [Int64] {
+        item.installments.filter { $0.reversedAt == nil }.map(\.amount)
+            + [payment(for: item)?.amount].compactMap { $0 }
+    }
+
+    private func rowAmount(_ item: BillOccurrence, currency: Currency) -> String {
+        if item.isPaid {
+            return (try? Money.total(minorUnits: receivedAmounts(for: item), currency: currency))?
+                .displayText(locale: locale) ?? String(localized: "Unavailable")
+        }
+        let amount = item.isOpen ? item.remaining : item.amount
+        return Money(minorUnits: amount, currency: currency).displayText(locale: locale)
+    }
+
+    private var balances: FundBalances {
+        FundBalances(accounts: accounts, entries: entries, funds: funds, movements: movements)
+    }
+
     private func forecast(_ pending: [BillOccurrence]) -> some View {
         let grouped = Dictionary(grouping: pending) { $0.plan.accountID }
-        let balances = FundBalances(
-            accounts: accounts, entries: entries, funds: funds, movements: movements)
         return Section {
             ForEach(accounts.filter { grouped[$0.id] != nil }) { account in
                 if let currency = account.currency, let unpaid = grouped[account.id],
                     let snapshot = try? balances.snapshot(for: account),
                     let projected = try? Money.total(
-                        minorUnits: [snapshot.unreserved.minorUnits] + unpaid.map { -$0.amount },
+                        minorUnits: [snapshot.unreserved.minorUnits] + unpaid.map { -$0.remaining },
                         currency: currency)
                 {
                     VStack(alignment: .leading, spacing: 4) {
@@ -262,17 +366,19 @@ struct BudgetView: View {
                 Image(systemName: item.isPaid ? "checkmark.circle" : "doc.text")
                     .foregroundStyle(.tint)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(item.plan.name).font(.headline)
-                    Text("\(item.day.formatted(dateFormat)) · \(Text(item.plan.method.title))")
+                    Text(item.name).font(.headline)
+                    Text("\(item.day.formatted(dateFormat)) · \(Text(item.method.title))")
                         .font(.subheadline).foregroundStyle(.secondary)
                     if let currency {
-                        Text(
-                            Money(
-                                minorUnits: payment(for: item)?.amount ?? item.amount,
-                                currency: currency
-                            )
-                            .displayText(locale: locale)
-                        ).font(.headline.monospacedDigit())
+                        Text(rowAmount(item, currency: currency)).font(.headline.monospacedDigit())
+                    }
+                    if item.isOpen, item.hasInstallments {
+                        Text("Partially paid · Remaining amount").font(.caption).foregroundStyle(
+                            .secondary)
+                    }
+                    if item.isOpen, reminder(for: item.plan) != nil {
+                        Label("Reminder on", systemImage: "bell").font(.caption).foregroundStyle(
+                            .secondary)
                     }
                     if item.isOpen && item.day < today {
                         Label("Overdue", systemImage: "exclamationmark.circle")
@@ -287,13 +393,22 @@ struct BudgetView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("budget-bill-row")
-        .accessibilityValue(Text(item.isPaid ? "Paid" : item.isSkipped ? "Skipped" : "Unpaid"))
+        .accessibilityValue(Text(paymentStatus(item)))
+    }
+
+    private func paymentStatus(_ item: BillOccurrence) -> LocalizedStringKey {
+        if item.isPaid { return "Paid" }
+        if item.isSkipped { return "Skipped" }
+        return item.hasInstallments ? "Partially paid" : "Unpaid"
     }
 
     private struct Editor: Identifiable {
         enum Mode {
             case new(Date)
             case occurrence(BillOccurrence)
+            case reminder(BillPlan)
+            case revision(BillPlan)
+            case cadence(BillPlan)
         }
         let id = UUID()
         let mode: Mode

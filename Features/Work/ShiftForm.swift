@@ -7,6 +7,7 @@ struct ShiftForm: View {
     @Environment(\.modelContext) private var modelContext
     @Query private var employerBreakRules: [EmployerBreakRule]
     @Query private var deductions: [EstimatedDeduction]
+    @Query private var plans: [ShiftPlanSnapshot]
     @State private var draft: ShiftDraft
     @State private var error: LocalizedStringKey?
     @State private var overlapNames: String?
@@ -44,6 +45,25 @@ struct ShiftForm: View {
                     "Ends", selection: $draft.end, displayedComponents: [.date, .hourAndMinute])
             }
 
+            if let plan = plans.first(where: { $0.shiftID == editing?.id }) {
+                Section("Original schedule") {
+                    let style = Date.FormatStyle(
+                        date: .abbreviated, time: .shortened,
+                        timeZone: TimeZone(identifier: plan.timeZoneIdentifier) ?? calendar.timeZone
+                    )
+                    LabeledContent("Planned start", value: plan.start.formatted(style))
+                    LabeledContent("Planned end", value: plan.end.formatted(style))
+                    if plan.unpaidMinutes > 0 {
+                        LabeledContent(
+                            "Planned unpaid break", value: minutesText(plan.unpaidMinutes))
+                    }
+                    if plan.paidBreakMinutes > 0 {
+                        LabeledContent(
+                            "Planned paid break", value: minutesText(plan.paidBreakMinutes))
+                    }
+                }
+            }
+
             Section("Break") {
                 Picker("Break type", selection: $draft.breakMode) {
                     Text("Automatic").tag(ShiftBreakMode.automatic)
@@ -65,6 +85,13 @@ struct ShiftForm: View {
                     ForEach(ShiftStatus.allCases, id: \.self) { status in
                         Text(status.title).tag(status)
                     }
+                }
+                if editing?.status == .scheduled, draft.status == .scheduled {
+                    Button("Record actual hours") { draft.status = .completed }
+                }
+                if draft.status == .completed {
+                    Text("Start, end and break values are the hours you worked.")
+                        .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
 

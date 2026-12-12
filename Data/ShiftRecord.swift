@@ -55,11 +55,13 @@ final class ShiftRecord {
     @MainActor
     func delete(in context: ModelContext) throws {
         do {
+            try ShiftPlanSnapshot.remove(for: id, in: context)
             try ShiftPaidBreak.apply(minutes: 0, to: id, in: context)
             try EstimatedDeduction.apply(nil, to: .shift(id), in: context)
             try ShiftPaySource.apply(nil, to: id, in: context)
             context.delete(self)
             try context.save()
+            WorkReminders.updateAfterSave(in: context)
         } catch {
             context.rollback()
             throw error
