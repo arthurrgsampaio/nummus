@@ -76,11 +76,26 @@ final class MoneyFlowTests: XCTestCase {
             return
         }
         bill.tap()
-        app.buttons["Confirm payment"].tap()
-        app.navigationBars.buttons["Confirm"].tap()
-        XCTAssertTrue(app.staticTexts["Paid"].waitForExistence(timeout: 5))
+        let openPayment = app.buttons["Confirm payment"]
+        XCTAssertTrue(openPayment.waitForExistence(timeout: 5))
+        openPayment.tap()
+        let payment = app.navigationBars["Confirm payment"]
+        XCTAssertTrue(payment.waitForExistence(timeout: 5))
+        payment.buttons["Confirm"].tap()
+        guard payment.waitForNonExistence(timeout: 5) else {
+            XCTFail("Expected payment to be saved. \(app.debugDescription)")
+            return
+        }
+        let paid = NSPredicate(format: "value == %@", "Paid")
+        XCTAssertEqual(
+            XCTWaiter.wait(
+                for: [XCTNSPredicateExpectation(predicate: paid, object: bill)], timeout: 5),
+            .completed, app.debugDescription)
 
         app.tabBars.buttons["Money"].tap()
+        if app.navigationBars["Money"].exists {
+            app.buttons["money-account-row"].firstMatch.tap()
+        }
         XCTAssertTrue(app.navigationBars["Sample bank"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["€95.00"].firstMatch.waitForExistence(timeout: 5))
     }

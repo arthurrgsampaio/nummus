@@ -137,7 +137,88 @@ struct BillPlanForm: View {
     }
 }
 
-struct BillOccurrenceForm: View {
+struct BillActionsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.locale) private var locale
+    @State private var confirmsChange = false
+    @State private var error: LocalizedStringKey?
+
+    let occurrence: BillOccurrence
+    let accounts: [CashAccount]
+    let currency: Currency
+    let today: Date
+    let close: () -> Void
+
+    var body: some View {
+        List {
+            Section {
+                LabeledContent(
+                    "Scheduled amount",
+                    value: Money(minorUnits: occurrence.amount, currency: currency)
+                        .displayText(locale: locale))
+                LabeledContent("Due date") {
+                    Text(occurrence.day, format: .dateTime.day().month(.abbreviated).year())
+                }
+            }
+            Section {
+                if occurrence.isOpen {
+                    NavigationLink("Confirm payment") { form(.pay) }
+                    NavigationLink("Edit this bill") { form(.revise) }
+                    Button("Skip this bill") { confirmsChange = true }
+                } else if occurrence.isPaid {
+                    Button("Reverse payment", role: .destructive) { confirmsChange = true }
+                } else {
+                    Button("Restore bill") {
+                        update { try occurrence.setSkipped(false, in: modelContext) }
+                    }
+                }
+            }
+        }
+        .navigationTitle(occurrence.plan.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Done", action: close) }
+        }
+        .alert(
+            occurrence.isPaid ? "Reverse payment?" : "Skip this bill?", isPresented: $confirmsChange
+        ) {
+            Button("Cancel", role: .cancel) {}
+            Button(occurrence.isPaid ? "Reverse payment" : "Skip bill", role: .destructive) {
+                update {
+                    if occurrence.isPaid {
+                        try occurrence.reversePayment(in: modelContext)
+                    } else {
+                        try occurrence.setSkipped(true, in: modelContext)
+                    }
+                }
+            }
+        } message: {
+            if occurrence.isPaid {
+                Text("The expense will be reversed in Money.")
+            } else {
+                Text("This occurrence will be removed from the forecast.")
+            }
+        }
+        .modifier(LedgerSaveAlert(error: $error))
+    }
+
+    private func form(_ action: BillOccurrenceForm.Action) -> some View {
+        BillOccurrenceForm(
+            occurrence: occurrence, accounts: accounts, currency: currency, today: today,
+            action: action, locale: locale, onSave: close)
+    }
+
+    private func update(_ operation: () throws -> Void) {
+        do {
+            try operation()
+            close()
+        } catch {
+            self.error = BillIssue.message(for: error)
+        }
+    }
+}
+
+private struct BillOccurrenceForm: View {
     enum Action: Equatable { case pay, revise }
 
     @Environment(\.modelContext) private var modelContext
@@ -153,16 +234,18 @@ struct BillOccurrenceForm: View {
     let currency: Currency
     let today: Date
     let action: Action
+    let onSave: () -> Void
 
     init(
         occurrence: BillOccurrence, accounts: [CashAccount], currency: Currency, today: Date,
-        action: Action, locale: Locale
+        action: Action, locale: Locale, onSave: @escaping () -> Void
     ) {
         self.occurrence = occurrence
         self.accounts = accounts.filter { $0.currency == currency }
         self.currency = currency
         self.today = today
         self.action = action
+        self.onSave = onSave
         _amount = State(
             initialValue: Money(minorUnits: occurrence.amount, currency: currency).entryText(
                 locale: locale))
@@ -212,7 +295,7 @@ struct BillOccurrenceForm: View {
                 let money = try Money(entered: amount, currency: currency, locale: locale)
                 try occurrence.change(day: day, amount: money, in: modelContext)
             }
-            dismiss()
+            onSave()
         } catch {
             self.error = BillIssue.message(for: error)
         }

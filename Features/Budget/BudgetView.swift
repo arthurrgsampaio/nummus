@@ -12,9 +12,8 @@ struct BudgetView: View {
     @Query private var events: [BillEvent]
     @Query private var entries: [LedgerEntry]
     @State private var selectedMonth: Date?
-    @State private var selected: BillOccurrence?
     @State private var editor: Editor?
-    @State private var confirmation: Confirmation?
+    @State private var planToStop: BillPlan?
     @State private var error: LocalizedStringKey?
 
     let openMoney: () -> Void
@@ -50,37 +49,31 @@ struct BudgetView: View {
                     if let first = accounts.first {
                         BillPlanForm(accounts: accounts, accountID: first.id, firstDue: day)
                     }
-                case .occurrence(let occurrence, let action):
+                case .occurrence(let occurrence):
                     if let currency = account(for: occurrence)?.currency {
-                        BillOccurrenceForm(
+                        BillActionsView(
                             occurrence: occurrence, accounts: accounts, currency: currency,
-                            today: today, action: action, locale: locale)
+                            today: today, close: { editor = nil })
                     }
                 }
             }
             .environment(\.calendar, calendar)
             .environment(\.timeZone, .gmt)
         }
-        .confirmationDialog("Bill actions", isPresented: selectedBinding, presenting: selected) {
-            item in
-            if item.isOpen {
-                Button("Confirm payment") { editor = Editor(mode: .occurrence(item, .pay)) }
-                Button("Edit this bill") { editor = Editor(mode: .occurrence(item, .revise)) }
-                Button("Skip this bill") { confirmation = .skip(item) }
-            } else if item.isPaid {
-                Button("Reverse payment", role: .destructive) { confirmation = .reverse(item) }
-            } else {
-                Button("Restore bill") { perform { try item.setSkipped(false, in: modelContext) } }
+        .alert("Stop future bills?", isPresented: confirmBinding, presenting: planToStop) { plan in
+            Button("Cancel", role: .cancel) {}
+            Button("Stop future bills", role: .destructive) {
+                plan.stop(on: today)
+                do {
+                    try LedgerDraft.commit(in: modelContext)
+                } catch {
+                    self.error = BillIssue.message(for: error)
+                }
             }
-            Button("Cancel", role: .cancel) {}
-        } message: { item in
-            Text(item.plan.name)
-        }
-        .alert("Confirm change", isPresented: confirmBinding, presenting: confirmation) { action in
-            Button("Cancel", role: .cancel) {}
-            Button(action.title, role: .destructive) { apply(action) }
-        } message: { action in
-            Text(action.message)
+        } message: { _ in
+            Text(
+                "Scheduled occurrences from today onward will stop. Earlier bills and payment history will stay available."
+            )
         }
         .modifier(LedgerSaveAlert(error: $error))
     }
@@ -88,12 +81,8 @@ struct BudgetView: View {
     private var calendar: Calendar { LedgerDates.calendar }
     private var today: Date { LedgerDates.today(in: localTimeZone) }
 
-    private var selectedBinding: Binding<Bool> {
-        Binding(get: { selected != nil }, set: { if !$0 { selected = nil } })
-    }
-
     private var confirmBinding: Binding<Bool> {
-        Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } })
+        Binding(get: { planToStop != nil }, set: { if !$0 { planToStop = nil } })
     }
 
     private func budgetList(_ window: DateInterval) -> some View {
@@ -157,7 +146,7 @@ struct BudgetView: View {
                                     .foregroundStyle(.secondary)
                                 if plan.stoppedOn == nil && plan.recurrence != .once {
                                     Button("Stop future bills", role: .destructive) {
-                                        confirmation = .stop(plan)
+                                        planToStop = plan
                                     }
                                     .buttonStyle(.borderless)
                                 }
@@ -254,7 +243,7 @@ struct BudgetView: View {
         let dateFormat = Date.FormatStyle(
             date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: .gmt)
         return Button {
-            selected = item
+            editor = Editor(mode: .occurrence(item))
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: item.isPaid ? "checkmark.circle" : "doc.text")
@@ -285,54 +274,16 @@ struct BudgetView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("budget-bill-row")
-    }
-
-    private func perform(_ action: () throws -> Void) {
-        do { try action() } catch { self.error = BillIssue.message(for: error) }
-    }
-
-    private func apply(_ action: Confirmation) {
-        perform {
-            switch action {
-            case .skip(let item): try item.setSkipped(true, in: modelContext)
-            case .reverse(let item): try item.reversePayment(in: modelContext)
-            case .stop(let plan):
-                plan.stop(on: today)
-                try LedgerDraft.commit(in: modelContext)
-            }
-        }
+        .accessibilityValue(Text(item.isPaid ? "Paid" : item.isSkipped ? "Skipped" : "Unpaid"))
     }
 
     private struct Editor: Identifiable {
         enum Mode {
             case new(Date)
-            case occurrence(BillOccurrence, BillOccurrenceForm.Action)
+            case occurrence(BillOccurrence)
         }
         let id = UUID()
         let mode: Mode
     }
 
-    private enum Confirmation {
-        case skip(BillOccurrence)
-        case reverse(BillOccurrence)
-        case stop(BillPlan)
-
-        var title: LocalizedStringKey {
-            switch self {
-            case .skip: "Skip bill"
-            case .reverse: "Reverse payment"
-            case .stop: "Stop future bills"
-            }
-        }
-
-        var message: LocalizedStringKey {
-            switch self {
-            case .skip: "This occurrence will be removed from the forecast."
-            case .reverse:
-                "The expense will be reversed in Money and the bill will become unpaid again."
-            case .stop:
-                "Scheduled occurrences from today onward will stop. Earlier bills and payment history will stay available."
-            }
-        }
-    }
 }
