@@ -5,6 +5,7 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Create, rename, archive and restore income and expense category preferences while retaining names on historical transactions.
 - Configure opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
 - Include payroll forecasts in the selected destination account's cash flow when configured.
 - Move and reserve savings in one operation across tracked accounts, including actual foreign amounts and fees, and reverse from Funds.

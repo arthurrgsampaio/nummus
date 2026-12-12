@@ -109,7 +109,7 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Include saved payroll estimates in cash flow when a matching destination account is selected and expected receipts are enabled.
 - [x] Add opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
 - [ ] Validate non-bill reminders and check remaining v1 notification types on iPhone.
-- [ ] Add category lifecycle management.
+- [x] Add category lifecycle management without rewriting historical transactions.
 
 ### Funds and Home overview (FUND-01/02, REPORT-01)
 
@@ -121,6 +121,12 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Move savings into a separate tracked account with a linked transfer and reservation, including foreign amounts and a fee.
 - [x] Show an account-level safe-to-spend estimate in the selected budget scenario without including expected receipts.
 - [ ] Validate cash-flow assumptions and the overview on iPhone. A consolidated projection still requires explicit account-level spending allocation.
+
+## v1.0 release checks
+
+- [ ] Verify the integrated build on iPhone, including upgrading existing data, offline launch, signing renewal, Files backup and recovery, device authentication, notification delivery, and accessibility.
+- [ ] Confirm real employer cutoff conventions, holiday overrides, and optional overtime and premium rules before relying on estimates.
+- [ ] Complete the remaining reporting, consolidated account projection and reminder requirements. Keep original currencies, dates and historical records authoritative.
 
 ## Backlog after v1.0
 

@@ -7,6 +7,7 @@ struct TransactionEditor: View {
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
     @Query private var entries: [LedgerEntry]
+    @Query private var categoryPreferences: [MoneyCategory]
     @State private var draft: LedgerDraft
     @State private var error: LocalizedStringKey?
     @State private var confirmsReversal = false
@@ -56,7 +57,7 @@ struct TransactionEditor: View {
                     TextField(draft.kind == .income ? "Source or name" : "Name", text: $draft.name)
                     TextField("Category", text: $draft.category)
                     if !categories.isEmpty {
-                        Menu("Use a recent category") {
+                        Menu("Choose a category") {
                             ForEach(categories, id: \.self) { category in
                                 Button(category) { draft.category = category }
                             }
@@ -118,10 +119,8 @@ struct TransactionEditor: View {
     }
 
     private var categories: [String] {
-        let active = entries.filter { $0.kind == draft.kind && $0.reversedAt == nil }
-            .sorted { $0.createdAt > $1.createdAt }
-        var seen = Set<String>()
-        return Array(active.compactMap(\.category).filter { seen.insert($0).inserted }.prefix(12))
+        MoneyCategory.names(
+            kind: draft.kind, entries: entries, preferences: categoryPreferences, archived: false)
     }
 
     private var source: CashAccount? {

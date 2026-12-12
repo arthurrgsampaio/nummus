@@ -62,11 +62,12 @@ struct MoneyView: View {
                             }
                         }
                     }
+                    transactionsSection
                     Section {
                         NavigationLink("Expected income") { ExpectedIncomeView() }
                         NavigationLink("Money reports") { MoneyReportView() }
+                        NavigationLink("Categories") { MoneyCategoriesView() }
                     }
-                    transactionsSection
                 }
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {

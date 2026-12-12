@@ -7,7 +7,7 @@ enum NummusSchemaV12: VersionedSchema {
         NummusSchemaV11.models + [
             ShiftPlanSnapshot.self, EmployerPayrollSchedule.self, PayrollPeriod.self,
             PayrollPeriodShift.self, PayrollPeriodReceipt.self, PayrollAdjustment.self,
-            ExchangeQuote.self, FundTransfer.self,
+            ExchangeQuote.self, FundTransfer.self, MoneyCategory.self,
         ]
     }
 }
