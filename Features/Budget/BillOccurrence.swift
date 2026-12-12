@@ -55,7 +55,7 @@ struct BillOccurrence: Identifiable {
         var posting = LedgerDraft(kind: .expense, accountID: accountID, day: day)
         posting.amount = amount
         posting.name = plan.name
-        posting.category = plan.category
+        posting.category = plan.category ?? ""
 
         do {
             let event = try eventForUpdate(in: context)
