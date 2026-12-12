@@ -8,7 +8,7 @@ struct EmployerDraft {
     var deductionPercentage = ""
     var currency: Currency = .eur
     var effectiveDate = Date.now
-    var color: EmployerColor = .forest
+    var color: AccentColor = .forest
     var icon: EmployerIcon = .briefcase
 
     @MainActor

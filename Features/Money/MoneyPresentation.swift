@@ -1,0 +1,86 @@
+import NummusCore
+import SwiftUI
+
+extension AccountKind {
+    var title: LocalizedStringKey {
+        switch self {
+        case .bank: "Bank account"
+        case .cash: "Cash"
+        case .other: "Other account"
+        }
+    }
+}
+
+enum AccountIcon: String, CaseIterable {
+    case bank = "building.columns"
+    case cash = "banknote"
+    case wallet = "wallet.bifold"
+    case card = "creditcard"
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .bank: "Bank"
+        case .cash: "Cash"
+        case .wallet: "Wallet"
+        case .card: "Card"
+        }
+    }
+}
+
+extension LedgerKind {
+    var title: LocalizedStringKey {
+        switch self {
+        case .income: "Income"
+        case .expense: "Expense"
+        case .transfer: "Transfer"
+        case .adjustment: "Balance adjustment"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .income: "arrow.down.left"
+        case .expense: "arrow.up.right"
+        case .transfer: "arrow.left.arrow.right"
+        case .adjustment: "plusminus"
+        }
+    }
+}
+
+extension LedgerIssue {
+    static func message(for error: any Error) -> LocalizedStringKey {
+        switch error {
+        case LedgerIssue.nameRequired: "Enter an account name."
+        case LedgerIssue.selectAccount: "Choose an account."
+        case LedgerIssue.selectDestination: "Choose a different destination account."
+        case LedgerIssue.invalidDate:
+            "Choose a date on or after the account opening dates and no later than today."
+        case LedgerIssue.invalidAmount:
+            "Enter a valid amount using your decimal separator and no grouping separators."
+        case LedgerIssue.reasonRequired: "Enter a reason for the balance adjustment."
+        case LedgerIssue.alreadyReversed: "This transaction has already been reversed."
+        case MoneyError.fractionalMinorUnits:
+            "Enter an amount that fits the precision of the account currency."
+        case MoneyError.amountOutOfRange:
+            "This amount would put an account balance outside the supported range."
+        default: "Your changes are still here. Try again."
+        }
+    }
+}
+
+struct LedgerSaveAlert: ViewModifier {
+    @Binding var error: LocalizedStringKey?
+
+    func body(content: Content) -> some View {
+        content.alert(
+            "Could not save changes",
+            isPresented: Binding(
+                get: { error != nil }, set: { if !$0 { error = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            if let error { Text(error) }
+        }
+    }
+}

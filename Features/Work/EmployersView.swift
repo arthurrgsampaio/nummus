@@ -96,7 +96,7 @@ struct EmployersView: View {
 
     private func employerRow(_ employer: Employer) -> some View {
         let theme = NummusTheme(colorScheme: colorScheme)
-        let color = EmployerColor(rawValue: employer.colorKey) ?? .forest
+        let color = AccentColor(rawValue: employer.colorKey) ?? .forest
 
         return HStack(spacing: 12) {
             Image(systemName: employer.iconName)
