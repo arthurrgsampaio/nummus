@@ -48,5 +48,40 @@ final class MoneyFlowTests: XCTestCase {
         app.navigationBars.buttons["Edit account"].tap()
         XCTAssertTrue(app.navigationBars["Edit account"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Icon"].exists)
+        app.navigationBars.buttons["Cancel"].tap()
+        addAndPayBill(in: app)
+    }
+
+    @MainActor
+    private func addAndPayBill(in app: XCUIApplication) {
+        app.tabBars.buttons["Budget"].tap()
+        let add = app.navigationBars.buttons["Add bill"]
+        guard add.waitForExistence(timeout: 5) else {
+            XCTFail("Expected Budget. \(app.debugDescription)")
+            return
+        }
+        add.tap()
+        let name = app.textFields["Bill name"]
+        name.tap()
+        name.typeText("Sample bill")
+        let amount = app.textFields["Amount"]
+        amount.tap()
+        amount.typeText("25")
+        app.navigationBars.buttons["Save"].tap()
+
+        let bill = app.buttons["budget-bill-row"].firstMatch
+        if !bill.isHittable { app.swipeUp() }
+        guard bill.waitForExistence(timeout: 5) else {
+            XCTFail("Expected the saved bill. \(app.debugDescription)")
+            return
+        }
+        bill.tap()
+        app.buttons["Confirm payment"].tap()
+        app.navigationBars.buttons["Confirm"].tap()
+        XCTAssertTrue(app.staticTexts["Paid"].waitForExistence(timeout: 5))
+
+        app.tabBars.buttons["Money"].tap()
+        XCTAssertTrue(app.navigationBars["Sample bank"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["€95.00"].firstMatch.waitForExistence(timeout: 5))
     }
 }

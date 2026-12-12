@@ -38,8 +38,17 @@ struct RootTabView: View {
                 Label("Money", systemImage: "wallet.bifold")
             }
             .tag(Tab.money)
-            emptyTab("Budget", emptyTitle: "No budget yet", systemImage: "chart.pie")
-                .tag(Tab.budget)
+            ZStack {
+                LocalStorageView {
+                    NavigationStack {
+                        BudgetView { selectedTab = .money }
+                    }
+                }
+            }
+            .tabItem {
+                Label("Budget", systemImage: "chart.pie")
+            }
+            .tag(Tab.budget)
             emptyTab("Funds", emptyTitle: "No funds yet", systemImage: "banknote")
                 .tag(Tab.funds)
         }

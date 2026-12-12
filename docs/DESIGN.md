@@ -94,6 +94,10 @@ The native calendar follows references 02, 05 and 06. It uses employer color ind
 
 Money follows references 10–14 with prominent per-currency balances, native account and amount-first entry forms, and a transaction history. A bank, cash or wallet symbol follows the account type. Account details show the opening balance and each signed movement in that account. The opening date marks the start of the account balance. Transfers accept actual received and sent amounts in both currencies when they differ and keep fees separate. Reserved balances, recurring expenses and consolidated FX totals will appear when their underlying flows are available.
 
+## Bills and monthly forecast
+
+Budget follows references 15–17 with monthly outstanding and confirmed bill totals, per-account forecasts, and distinct overdue, paid and skipped sections. Recurring bills use the configured date anchor. Direct debit stays in the forecast until the user confirms the actual amount and account. The forecast covers recorded bills. Reminder controls and broader monthly spending plans are pending.
+
 ## State and accessibility checklist
 
 For each view implement relevant empty, populated, loading, offline, unavailable, error, and confirmation states. In financial contexts distinguish actual from estimated with words, not just colors. Unavailable exchange rates must be explicitly identified. Do not display fabricated totals. Forms offer clear validation and preserve unsaved input where appropriate. Test large accessibility text sizes, VoiceOver order/labels, contrast, keyboard interactions, Reduce Motion and both themes. Every critical action must have clear feedback; destructive actions need confirmation as appropriate.
