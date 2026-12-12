@@ -28,6 +28,10 @@ extension BillIssue {
         case BillIssue.endBeforeFirstDue: "The end date must be on or after the first due date."
         case BillIssue.closedOccurrence: "This bill is already paid or skipped."
         case BillIssue.currencyMismatch: "Use a payment account in the same currency as this bill."
+        case BillIssue.invalidRevisionDate:
+            "Choose an effective date from today through the end of the schedule."
+        case BillIssue.revisionConflicts:
+            "Choose a date after later revisions and any occurrences you have already changed, skipped or paid."
         case BillIssue.missingPayment: "The linked payment could not be found."
         default: LedgerIssue.message(for: error)
         }
@@ -137,7 +141,7 @@ struct BillPlanForm: View {
     }
 }
 
-struct BillActionsView: View {
+struct BillActionsView<Reminder: View>: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     @State private var confirmsChange = false
@@ -148,6 +152,7 @@ struct BillActionsView: View {
     let currency: Currency
     let today: Date
     let close: () -> Void
+    @ViewBuilder let reminder: () -> Reminder
 
     var body: some View {
         List {
@@ -169,6 +174,7 @@ struct BillActionsView: View {
                             .foregroundStyle(.secondary)
                     }
                     NavigationLink("Edit this bill") { form(.revise) }
+                    NavigationLink("Bill reminders", destination: reminder)
                     Button("Skip this bill") { confirmsChange = true }
                 } else if occurrence.isPaid {
                     Button("Reverse payment", role: .destructive) { confirmsChange = true }
@@ -179,7 +185,7 @@ struct BillActionsView: View {
                 }
             }
         }
-        .navigationTitle(occurrence.plan.name)
+        .navigationTitle(occurrence.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Done", action: close) }
@@ -264,7 +270,7 @@ private struct BillOccurrenceForm: View {
     var body: some View {
         Form {
             Section {
-                Text(occurrence.plan.name).font(.headline)
+                Text(occurrence.name).font(.headline)
                 TextField("Amount (\(currency.rawValue))", text: $amount).keyboardType(.decimalPad)
                 if action == .pay {
                     Picker("Paid from", selection: $accountID) {

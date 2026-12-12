@@ -6,28 +6,45 @@ struct BillOccurrence: Identifiable {
     let plan: BillPlan
     let scheduledDay: Date
     let event: BillEvent?
+    let revision: BillScheduleRevision?
 
     var id: String { BillEvent.identity(planID: plan.id, scheduledDay: scheduledDay) }
     var day: Date { event?.changedDay ?? scheduledDay }
-    var amount: Int64 { event?.changedAmount ?? plan.amount }
+    var amount: Int64 { event?.changedAmount ?? revision?.amount ?? plan.amount }
+    var name: String { revision?.name ?? plan.name }
+    var method: BillMethod { revision?.method ?? plan.method }
+    var category: String? { revision == nil ? plan.category : revision?.category }
     var isSkipped: Bool { event?.skipped == true }
     var isPaid: Bool { event?.ledgerID != nil }
     var isOpen: Bool { !isPaid && !isSkipped }
 
-    static func pending(plans: [BillPlan], events: [BillEvent], before end: Date)
+    static func pending(
+        plans: [BillPlan], events: [BillEvent], revisions: [BillScheduleRevision] = [],
+        before end: Date
+    )
         -> [BillOccurrence]
     {
         let first = (plans.map(\.anchor) + events.compactMap(\.changedDay)).min() ?? end
         guard first < end else { return [] }
-        return make(plans: plans, events: events, in: DateInterval(start: first, end: end))
-            .filter(\.isOpen)
+        return make(
+            plans: plans, events: events, revisions: revisions,
+            in: DateInterval(start: first, end: end)
+        )
+        .filter(\.isOpen)
     }
 
-    static func make(plans: [BillPlan], events: [BillEvent], in window: DateInterval)
+    static func make(
+        plans: [BillPlan], events: [BillEvent], revisions: [BillScheduleRevision] = [],
+        in window: DateInterval
+    )
         -> [BillOccurrence]
     {
         let eventsByPlan = Dictionary(grouping: events, by: \.planID)
+        let revisionsByPlan = Dictionary(grouping: revisions, by: \.planID)
         return plans.flatMap { plan in
+            let history = (revisionsByPlan[plan.id] ?? []).sorted {
+                $0.effectiveDay > $1.effectiveDay
+            }
             let exceptions = eventsByPlan[plan.id] ?? []
             let bySchedule = Dictionary(
                 uniqueKeysWithValues: exceptions.map { ($0.scheduledDay, $0) })
@@ -36,7 +53,9 @@ struct BillOccurrence: Identifiable {
             let candidates = Set(schedule + exceptions.map(\.scheduledDay))
             return candidates.compactMap { day -> BillOccurrence? in
                 let event = bySchedule[day]
-                let occurrence = BillOccurrence(plan: plan, scheduledDay: day, event: event)
+                let revision = history.first { $0.effectiveDay <= day }
+                let occurrence = BillOccurrence(
+                    plan: plan, scheduledDay: day, event: event, revision: revision)
                 guard occurrence.day >= window.start, occurrence.day < window.end else {
                     return nil
                 }
@@ -47,7 +66,7 @@ struct BillOccurrence: Identifiable {
                 else { return nil }
                 return occurrence
             }
-        }.sorted { ($0.day, $0.plan.name, $0.id) < ($1.day, $1.plan.name, $1.id) }
+        }.sorted { ($0.day, $0.name, $0.id) < ($1.day, $1.name, $1.id) }
     }
 
     @MainActor
@@ -63,8 +82,8 @@ struct BillOccurrence: Identifiable {
         else { throw BillIssue.currencyMismatch }
         var posting = LedgerDraft(kind: .expense, accountID: accountID, day: day)
         posting.amount = amount
-        posting.name = plan.name
-        posting.category = plan.category ?? ""
+        posting.name = name
+        posting.category = category ?? ""
 
         do {
             let event = try eventForUpdate(in: context)
@@ -129,4 +148,6 @@ enum BillIssue: Error {
     case missingPayment
     case nameRequired
     case endBeforeFirstDue
+    case invalidRevisionDate
+    case revisionConflicts
 }

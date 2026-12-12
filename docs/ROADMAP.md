@@ -93,14 +93,18 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add full-date transaction filters and account deletion, archiving and restoration with dependency guards.
 - [x] Add monthly spending and savings targets with prior-month defaults, per-expense classifications, and net manual fund contributions (BUD-01).
 - [ ] Verify account lifecycle and monthly plan reconciliation on iPhone.
-- [ ] Add partial bill payments, optional reminders, recurring schedule revisions, reusable category management, source filters, and consolidated currency conversion.
+- [x] Add per-bill reminder preferences, local delivery, snooze, and an occurrence route (BILL-02).
+- [x] Add recurring bill revisions for name, amount, payment method and category without changing the recurrence anchor (BILL-01).
+- [x] Add a daily bill-only cash-flow view with per-account shortfall dates (BUD-02/03).
+- [ ] Validate alert delivery, opening a bill from a notification, and snoozing on iPhone.
+- [ ] Add partial bill payments, recurrence cadence changes, reusable category management, source filters, and consolidated currency conversion. Full cash-flow modeling still requires expected receipts and variable spending.
 
 ### Funds and Home overview (FUND-01/02, REPORT-01)
 
 - [x] Add account-backed funds with goals, deadlines and manual contributions and withdrawals.
 - [x] Show actual, reserved and unreserved balances in Home and Money, with reserves reflected in the Budget bill forecast.
 - [x] Show upcoming shifts and unpaid bills through month-end in Home.
-- [ ] Verify reservations and the Home overview on iPhone.
+- [ ] Verify reservations and the Home overview on iPhone using [build 14](https://github.com/arthurrgsampaio/nummus/actions/runs/49020337716), packaged from merged PR #16.
 - [ ] Add separate-account fund transfers, consolidated FX, full safe-to-spend and expected payroll forecasts.
 
 ## Backlog after v1.0

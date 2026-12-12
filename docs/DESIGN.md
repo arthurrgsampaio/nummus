@@ -102,6 +102,10 @@ Budget follows references 15–17 with monthly outstanding and confirmed bill to
 
 Work includes a Payroll list, with confirmed totals per currency, a payslip draft form, and linked or posted receipt confirmation. The native screens use references 07 and 09 for amount hierarchy and status. Expected net is optional and user-entered. Actual PAYE, USC, PRSI and other deductions are separate fields. Automatic schedules, payroll forecasts and adjustments are pending.
 
+## Bill management
+
+References 15, 16 and 28 inform the optional reminder indicator and reminder form. Reminder previews use generic manual-payment or direct-debit text to keep financial details private. The cash-flow screen follows reference 18 with an account picker, projected month-end balance, shortfall date, daily chart and included events. This slice shows bill events only, so the forecast labels that assumption.
+
 ## Funds and Home overview
 
 Funds follows references 19–21 with native goal cards, linked account details, and manual deposit and withdrawal forms. Home uses reference 01 to prioritize actual balances by currency, reserved and unreserved amounts, upcoming shifts and unpaid bills through month-end. The overview keeps separate currency totals. The safe-to-spend card and forecast chart will appear with their underlying models.

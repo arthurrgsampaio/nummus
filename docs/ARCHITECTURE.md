@@ -83,6 +83,8 @@ Schema V10 stores account-backed funds and immutable signed movements as reserva
 
 Account archives use a marker keyed by account ID. The deletion check includes reversed ledger entries, either transfer leg, bill plans and funds. Schema V10 also introduces monthly targets keyed by civil month and currency, and optional expense classifications keyed by ledger ID. A correction stores the new classification with its replacement ledger entry. Monthly variable spending excludes bill payments linked to Budget, and savings progress counts signed fund movements only.
 
+Schema V11 adds per-bill reminder settings and effective-dated revisions for bill details. Revisions apply by original scheduled day and leave occurrence identity and cadence intact. A revision cannot overwrite a later revision or affect an occurrence that already has an event record. The notification coordinator schedules a rolling 60-day window with a bounded queue and refreshes on foreground entry and after bill changes. Notification payloads identify the occurrence without including names or amounts on the lock screen. The bill cash-flow view uses unreserved ledger balances and unpaid bills only.
+
 ## Build and release
 
 

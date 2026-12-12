@@ -38,6 +38,7 @@ private struct HomeOverview: View {
     @Query private var movements: [FundMovement]
     @Query private var plans: [BillPlan]
     @Query private var billEvents: [BillEvent]
+    @Query private var billRevisions: [BillScheduleRevision]
     @Query private var employers: [Employer]
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
 
@@ -124,7 +125,8 @@ private struct HomeOverview: View {
     private func billsSection(_ theme: NummusTheme, now: Date) -> some View {
         let today = LedgerDates.today(in: timeZone, now: now)
         let end = LedgerDates.calendar.dateInterval(of: .month, for: today)?.end ?? today
-        let upcoming = BillOccurrence.pending(plans: plans, events: billEvents, before: end)
+        let upcoming = BillOccurrence.pending(
+            plans: plans, events: billEvents, revisions: billRevisions, before: end)
         let style = Date.FormatStyle(
             date: .abbreviated, time: .omitted, locale: locale,
             calendar: LedgerDates.calendar, timeZone: .gmt)
@@ -135,7 +137,7 @@ private struct HomeOverview: View {
             } else {
                 ForEach(upcoming.prefix(3)) { bill in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(bill.plan.name).font(.headline)
+                        Text(bill.name).font(.headline)
                         Text(bill.day.formatted(style)).font(.subheadline).foregroundStyle(
                             theme.secondaryText)
                         if let currency = accounts.first(where: { $0.id == bill.plan.accountID })?
