@@ -5,6 +5,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Move and reserve savings in one operation across tracked accounts, including actual foreign amounts and fees, and reverse from Funds.
+- Show a conservative account-level safe-to-spend estimate for the selected cash-flow scenario and export Work history as CSV.
 - Convert Home balances into the reporting currency using manual overrides or cached Frankfurter reference rates.
 - Export the local store to Files, preview and queue a restore, and recover the previous store.
 - Optional device authentication on return to Nummus, with an app switcher cover.

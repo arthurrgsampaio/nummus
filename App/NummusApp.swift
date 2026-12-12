@@ -1,3 +1,4 @@
+import NummusCore
 import SwiftUI
 
 @main

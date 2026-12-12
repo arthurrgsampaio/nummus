@@ -115,7 +115,9 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Show upcoming shifts and unpaid bills through month-end in Home.
 - [ ] Verify reservations and the Home overview on iPhone using [build 14](https://github.com/arthurrgsampaio/nummus/actions/runs/49020337716), packaged from merged PR #16.
 - [x] Show outstanding expected payroll on Home separately from actual balances.
-- [ ] Add separate-account fund transfers and complete the safe-to-spend conventions.
+- [x] Move savings into a separate tracked account with a linked transfer and reservation, including foreign amounts and a fee.
+- [x] Show an account-level safe-to-spend estimate in the selected budget scenario without including expected receipts.
+- [ ] Validate cash-flow assumptions and the overview on iPhone. A consolidated projection still requires explicit account-level spending allocation.
 
 ## Backlog after v1.0
 

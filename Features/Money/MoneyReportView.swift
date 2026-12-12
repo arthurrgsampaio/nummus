@@ -23,7 +23,7 @@ struct MoneyReportView: View {
     @State private var date: Date?
     @State private var currencySelection: Currency?
     @State private var accountID: UUID?
-    @State private var document: MoneyReportDocument?
+    @State private var document: CSVReportDocument?
     @State private var exports = false
     @State private var confirmsExport = false
     @State private var error: LocalizedStringKey?
@@ -49,7 +49,7 @@ struct MoneyReportView: View {
                     }
                     if !report.items.isEmpty {
                         Button {
-                            document = MoneyReportDocument(csv: report.csv())
+                            document = CSVReportDocument(csv: report.csv())
                             confirmsExport = true
                         } label: {
                             Label("Export CSV", systemImage: "square.and.arrow.up")
@@ -198,7 +198,7 @@ struct MoneyReportView: View {
     }
 }
 
-private struct MoneyReportDocument: FileDocument {
+struct CSVReportDocument: FileDocument {
     static let readableContentTypes: [UTType] = [.commaSeparatedText]
     let csv: String
 

@@ -22,6 +22,7 @@ struct MoneyView: View {
     @Query private var expectations: [ExpectedIncome]
     @Query private var funds: [SavingsFund]
     @Query private var fundMovements: [FundMovement]
+    @Query private var fundTransfers: [FundTransfer]
     @State private var accountFilter: UUID?
     @State private var kindFilter: LedgerKind?
     @State private var currencyFilter: Currency?
@@ -389,6 +390,14 @@ struct MoneyView: View {
                 transactionRow(entry, account: account)
                 Text("Payroll receipt · Manage in Work")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+        } else if fundTransfers.contains(where: { $0.ledgerID == entry.id }) {
+            VStack(alignment: .leading, spacing: 4) {
+                transactionRow(entry, account: account)
+                Text("Fund transfer · Manage in Funds").font(.caption).foregroundStyle(.secondary)
+                if entry.reversedAt != nil {
+                    Text("Reversed").font(.caption.bold()).foregroundStyle(.secondary)
+                }
             }
         } else if expectations.contains(where: { $0.isReceived && $0.ledgerID == entry.id }) {
             VStack(alignment: .leading, spacing: 4) {

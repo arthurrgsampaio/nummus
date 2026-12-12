@@ -15,6 +15,8 @@ struct BillCashFlow {
     let bills: [BillOccurrence]
     let receipts: [ExpectedIncome]
     let modeledSpending: Money
+    let conservativeHeadroom: Money
+    let projectedHeadroom: Money
 
     var firstShortfall: Point? { points.first { $0.lowest.minorUnits < 0 } }
 
@@ -39,16 +41,22 @@ struct BillCashFlow {
         modeledSpending = try Money.total(
             minorUnits: spending.values.map(\.minorUnits), currency: opening.currency)
         var balance = opening
+        var conservative = opening
+        var projectedMinimum = opening.minorUnits
         var timeline: [Point] = []
         var day = today
         while day < end {
-            if let due = byDay[day] {
+            let outflows =
+                (byDay[day] ?? []).map { -$0.remaining }
+                + (spending[day].map { [-$0.minorUnits] } ?? [])
+            if !outflows.isEmpty {
                 balance = try Money.total(
-                    minorUnits: [balance.minorUnits] + due.map { -$0.remaining },
-                    currency: balance.currency)
+                    minorUnits: [balance.minorUnits] + outflows, currency: balance.currency)
+                conservative = try Money.total(
+                    minorUnits: [conservative.minorUnits] + outflows, currency: opening.currency)
             }
-            if let variable = spending[day] { balance = try balance.subtracting(variable) }
             let afterOutflows = balance
+            projectedMinimum = min(projectedMinimum, afterOutflows.minorUnits)
             if let incoming = receiptsByDay[day] {
                 balance = try Money.total(
                     minorUnits: [balance.minorUnits] + incoming.map(\.amount),
@@ -59,6 +67,9 @@ struct BillCashFlow {
             day = next
         }
         points = timeline
+        conservativeHeadroom = Money(
+            minorUnits: max(0, conservative.minorUnits), currency: opening.currency)
+        projectedHeadroom = Money(minorUnits: max(0, projectedMinimum), currency: opening.currency)
     }
 }
 
@@ -168,6 +179,22 @@ struct BillCashFlowView: View {
                             "The scenario spreads the remaining essential and discretionary targets across the rest of each month, using this account. Savings targets and unclassified expenses are excluded from the modeled amounts."
                         )
                     }
+                }
+            }
+            if includesSpending {
+                Section {
+                    LabeledContent(
+                        "Current safe-to-spend estimate",
+                        value: flow.conservativeHeadroom.displayText(locale: locale))
+                    if includesExpected {
+                        LabeledContent(
+                            "Projected headroom",
+                            value: flow.projectedHeadroom.displayText(locale: locale))
+                    }
+                } footer: {
+                    Text(
+                        "Current safe-to-spend excludes expected receipts. The estimate applies to this account and the selected horizon, using the bills and spending you entered."
+                    )
                 }
             }
             Section("Daily projection") {

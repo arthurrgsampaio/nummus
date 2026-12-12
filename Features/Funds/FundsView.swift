@@ -3,6 +3,10 @@ import SwiftData
 import SwiftUI
 
 struct FundsView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query private var transfers: [FundTransfer]
+    @State private var reversesMovement: FundMovement?
+    @State private var transferError: LocalizedStringKey?
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
     @Environment(\.colorScheme) private var colorScheme
@@ -73,6 +77,22 @@ struct FundsView: View {
             }
         }
         .navigationTitle("Funds")
+        .alert(
+            "Reverse linked transfer?", isPresented: confirmsTransfer, presenting: reversesMovement
+        ) { movement in
+            Button("Cancel", role: .cancel) {}
+            Button("Reverse transfer", role: .destructive) {
+                guard let link = transfers.first(where: { $0.movementID == movement.id }) else {
+                    return
+                }
+                do { try link.reverse(movement, in: modelContext) } catch {
+                    transferError = FundIssue.message(for: error)
+                }
+            }
+        } message: { _ in
+            Text("Money will reverse the transfer and Funds will record the opposite movement.")
+        }
+        .modifier(LedgerSaveAlert(error: $transferError))
         .navigationDestination(item: $selectedFundID) { id in
             if let fund = funds.first(where: { $0.id == id }), let account = account(for: fund) {
                 detail(fund, account: account)
@@ -89,12 +109,17 @@ struct FundsView: View {
                 case .movement(let fund, let account, let balance, let withdrawal):
                     FundMovementForm(
                         fund: fund, account: account, current: balance, isWithdrawal: withdrawal,
-                        today: today)
+                        today: today,
+                        otherAccounts: archivedIDs.contains(account.id) ? [] : activeAccounts)
                 }
             }
             .environment(\.calendar, LedgerDates.calendar)
             .environment(\.timeZone, .gmt)
         }
+    }
+
+    private var confirmsTransfer: Binding<Bool> {
+        Binding(get: { reversesMovement != nil }, set: { if !$0 { reversesMovement = nil } })
     }
 
     private var archivedIDs: Set<UUID> { Set(accountArchives.map(\.accountID)) }
@@ -195,6 +220,15 @@ struct FundsView: View {
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("fund-movement-row")
+                        if let link = transfers.first(where: { $0.movementID == movement.id }) {
+                            if link.reversalID == nil {
+                                Button("Reverse linked transfer", role: .destructive) {
+                                    reversesMovement = movement
+                                }
+                            } else {
+                                Text("Transfer reversed").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
             }

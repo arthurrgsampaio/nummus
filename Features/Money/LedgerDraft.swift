@@ -78,6 +78,9 @@ struct LedgerDraft {
         if let original, try PayrollReceipt.paymentLink(for: original.id, in: context) != nil {
             throw LedgerIssue.payrollPayment
         }
+        if let original, try FundTransfer.hasLedgerLink(original.id, in: context) {
+            throw LedgerIssue.fundTransfer
+        }
         if let original, try ExpectedIncome.hasLedgerLink(original.id, in: context) {
             throw LedgerIssue.expectedIncomePayment
         }
@@ -129,6 +132,9 @@ struct LedgerDraft {
         }
         if try PayrollReceipt.paymentLink(for: entry.id, in: context) != nil {
             throw LedgerIssue.payrollPayment
+        }
+        if try FundTransfer.hasLedgerLink(entry.id, in: context) {
+            throw LedgerIssue.fundTransfer
         }
         if try ExpectedIncome.hasLedgerLink(entry.id, in: context) {
             throw LedgerIssue.expectedIncomePayment
@@ -254,6 +260,7 @@ enum LedgerIssue: Error, Equatable {
     case billPayment
     case payrollPayment
     case expectedIncomePayment
+    case fundTransfer
     case archivedAccount
     case accountHasHistory
 }

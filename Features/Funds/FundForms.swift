@@ -26,6 +26,7 @@ extension FundIssue {
         case FundIssue.nameRequired: "Enter a fund name."
         case FundIssue.positiveTarget: "Enter a goal greater than zero."
         case FundIssue.insufficientUnreserved: "This account does not have enough unreserved money."
+        case FundIssue.missingTransfer: "The linked transfer was not found."
         case FundIssue.withdrawalExceedsFund:
             "This withdrawal exceeds the fund balance available on that date."
         default: LedgerIssue.message(for: error)
@@ -165,18 +166,24 @@ struct FundMovementForm: View {
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
     @State private var draft: FundMovementDraft
+    @State private var usesTransfer = false
     @State private var error: LocalizedStringKey?
 
     let fund: SavingsFund
     let account: CashAccount
     let current: Money
     let today: Date
+    let otherAccounts: [CashAccount]
 
-    init(fund: SavingsFund, account: CashAccount, current: Money, isWithdrawal: Bool, today: Date) {
+    init(
+        fund: SavingsFund, account: CashAccount, current: Money, isWithdrawal: Bool, today: Date,
+        otherAccounts: [CashAccount]
+    ) {
         self.fund = fund
         self.account = account
         self.current = current
         self.today = today
+        self.otherAccounts = otherAccounts.filter { $0.id != account.id }
         _draft = State(initialValue: FundMovementDraft(isWithdrawal: isWithdrawal, day: today))
     }
 
@@ -191,19 +198,61 @@ struct FundMovementForm: View {
                     displayedComponents: .date)
                 TextField("Note (optional)", text: $draft.note, axis: .vertical)
             }
+            if !otherAccounts.isEmpty {
+                Section("Transfer") {
+                    Toggle("Move money between accounts", isOn: $usesTransfer)
+                    if usesTransfer {
+                        Picker(
+                            draft.isWithdrawal ? "Destination" : "Source",
+                            selection: $draft.counterpartID
+                        ) {
+                            Text("Choose account").tag(UUID?.none)
+                            ForEach(otherAccounts) { item in
+                                Text("\(item.name) · \(item.currencyCode)").tag(Optional(item.id))
+                            }
+                        }
+                        if let other = otherAccounts.first(where: { $0.id == draft.counterpartID })
+                        {
+                            if other.currency != account.currency {
+                                let prompt =
+                                    draft.isWithdrawal
+                                    ? "Received (\(other.currencyCode))"
+                                    : "Sent (\(other.currencyCode))"
+                                TextField(prompt, text: $draft.counterpartAmount).keyboardType(
+                                    .decimalPad)
+                            }
+                            let code =
+                                draft.isWithdrawal ? account.currencyCode : other.currencyCode
+                            TextField("Fee in \(code) (optional)", text: $draft.transferFee)
+                                .keyboardType(.decimalPad)
+                        }
+                    }
+                }
+            }
             Section {
                 LabeledContent("Currently reserved", value: current.displayText(locale: locale))
                 if let preview {
                     LabeledContent("After movement", value: preview.displayText(locale: locale))
                 }
             } footer: {
-                Text(
-                    draft.isWithdrawal
-                        ? "The money becomes unreserved in the same account."
-                        : "This moves money into the reserved balance of the same account.")
+                if usesTransfer {
+                    Text("Records one actual transfer and one change to the fund reservation.")
+                } else {
+                    Text(
+                        draft.isWithdrawal
+                            ? "The money becomes unreserved in the same account."
+                            : "This moves money into the reserved balance of the same account.")
+                }
             }
         }
         .navigationTitle(draft.isWithdrawal ? "Withdraw from fund" : "Add to fund")
+        .onChange(of: usesTransfer) {
+            draft.counterpartID = usesTransfer ? otherAccounts.first?.id : nil
+        }
+        .onChange(of: draft.counterpartID) {
+            draft.counterpartAmount = ""
+            draft.transferFee = ""
+        }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
@@ -223,6 +272,7 @@ struct FundMovementForm: View {
 
     private func save() {
         do {
+            if usesTransfer && draft.counterpartID == nil { throw LedgerIssue.selectDestination }
             try draft.save(to: fund, today: today, locale: locale, in: modelContext)
             dismiss()
         } catch {

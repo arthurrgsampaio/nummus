@@ -1,6 +1,7 @@
 import NummusCore
 import SwiftData
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct WorkActivity {
     struct Estimate {
@@ -66,6 +67,10 @@ struct WorkHistoryView: View {
     @State private var date: Date
     @State private var period: Period = .month
     @State private var employerID: UUID?
+    @State private var document: CSVReportDocument?
+    @State private var confirmsExport = false
+    @State private var exports = false
+    @State private var exportFailed = false
 
     init(date: Date, employerID: UUID?) {
         _date = State(initialValue: date)
@@ -96,9 +101,34 @@ struct WorkHistoryView: View {
                 let visible = shifts.filter { employerID == nil || $0.employerID == employerID }
                 report("Completed shifts", shifts: visible, window: window, status: .completed)
                 report("Scheduled shifts", shifts: visible, window: window, status: .scheduled)
+                if visible.contains(where: {
+                    $0.timing?.touches(window) == true && $0.status != .cancelled
+                }) {
+                    Button {
+                        document = CSVReportDocument(csv: csv(shifts: visible, window: window))
+                        confirmsExport = true
+                    } label: {
+                        Label("Export CSV", systemImage: "square.and.arrow.up")
+                    }
+                }
             }
         }
         .navigationTitle("Work history")
+        .alert("Export unencrypted CSV?", isPresented: $confirmsExport) {
+            Button("Cancel", role: .cancel) {}
+            Button("Export CSV") { exports = true }
+        } message: {
+            Text("The file contains work and pay information. Save it somewhere private.")
+        }
+        .fileExporter(
+            isPresented: $exports, document: document, contentType: .commaSeparatedText,
+            defaultFilename: "Nummus work report"
+        ) { result in
+            if case .failure = result { exportFailed = true }
+        }
+        .alert("Could not export Work report", isPresented: $exportFailed) {
+            Button("OK", role: .cancel) {}
+        }
     }
 
     private func report(
@@ -133,6 +163,31 @@ struct WorkHistoryView: View {
         } footer: {
             Text("Time is allocated across calendar boundaries. Pay figures use saved shift terms.")
         }
+    }
+
+    private func csv(shifts: [ShiftRecord], window: DateInterval) -> String {
+        let invariant = Locale(identifier: "en_US_POSIX")
+        let format = Decimal.FormatStyle(locale: invariant).grouping(.never).precision(
+            .fractionLength(0...8))
+        let rows = [ShiftStatus.completed, .scheduled].flatMap { status -> [String] in
+            let totals = WorkActivity(
+                shifts: shifts, deductions: deductions, window: window, status: status)
+            let prefix = [status.rawValue, String(totals.duration), String(totals.paid)]
+            let reports = totals.estimates.keys.sorted { $0.rawValue < $1.rawValue }.compactMap {
+                currency -> String? in
+                guard let estimate = totals.estimates[currency] else { return nil }
+                return [
+                    status.rawValue, "", "", currency.rawValue, estimate.gross.formatted(format),
+                    estimate.net.map { $0.formatted(format) } ?? "",
+                ].joined(separator: ",")
+            }
+            return [(prefix + ["", "", ""]).joined(separator: ",")] + reports
+        }
+        return
+            ([
+                "status,combined_duration_minutes,combined_paid_minutes,currency,estimated_gross,estimated_net"
+            ] + rows)
+            .joined(separator: "\r\n") + "\r\n"
     }
 
     private var periodName: String {
