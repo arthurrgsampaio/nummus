@@ -16,6 +16,7 @@ Nummus connects work, pay, balances, expenses and future plans. Native iPhone ap
 ### SHIFT — Shifts and calendar
 - SHIFT-01: employer, start date and time, and end date and time are the only required inputs; auto-calculate duration, break, paid minutes, gross and estimated net. Allow precise minute entry, shifts ending on later dates, and optional actual shift edits. Validate zero duration and invalid breaks.
 - SHIFT-02: scheduled, completed and cancelled states; planned shifts affect forecast, completed shifts affect actual worked-hour reports. Easy duplication of shift/week; cancelled shifts excluded from pay.
+- SHIFT-02 deletion: allow explicit removal after confirmation. A deleted shift is removed from all Work totals. Preserve its employer and pay terms.
 - SHIFT-03: monthly/yearly history and employer filters; combined and per-employer paid hours, gross/net estimates, total duration. Unified calendar across all jobs; colors and labels per employer.
 - SHIFT-03 weekly view: assign paid time to each calendar week a shift overlaps. When the break's clock time is unavailable, prorate unpaid minutes across those weeks and preserve the total.
 - SHIFT-04: warn for two employers same day; detect true overlap (including overnight and previous/next day), duplicates and optional short travel gap. Do not silently drop overlapping records; explicit resolution/override with clear warning for historical corrections. No weekly hour-limit warnings.

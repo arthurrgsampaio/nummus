@@ -3,7 +3,6 @@ import SwiftData
 import SwiftUI
 
 struct EmployersView: View {
-    @Environment(\.calendar) private var calendar
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
@@ -110,14 +109,8 @@ struct EmployersView: View {
                     Text("\(rateText(terms)) per hour")
                         .font(.subheadline).foregroundStyle(theme.secondaryText)
                 } else if let terms = employer.nextTerms(after: ratesAsOf) {
-                    let startFormat = Date.FormatStyle(
-                        date: .abbreviated, time: .omitted, locale: locale, calendar: calendar,
-                        timeZone: TimeZone(identifier: terms.timeZoneIdentifier)
-                            ?? calendar.timeZone)
-                    Text(
-                        "\(rateText(terms)) per hour from \(terms.effectiveDate.formatted(startFormat))"
-                    )
-                    .font(.subheadline).foregroundStyle(theme.secondaryText)
+                    Text("\(rateText(terms)) per hour · Upcoming")
+                        .font(.subheadline).foregroundStyle(theme.secondaryText)
                 }
             }
         }

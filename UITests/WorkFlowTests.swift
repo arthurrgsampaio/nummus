@@ -57,6 +57,38 @@ final class WorkFlowTests: XCTestCase {
 
         XCTAssertTrue(app.navigationBars["Employers"].waitForExistence(timeout: 5))
         XCTAssertFalse(archivedSection.exists)
+        addAndDeleteShift(in: app)
+    }
+
+    @MainActor
+    private func addAndDeleteShift(in app: XCUIApplication) {
+        app.navigationBars["Employers"].buttons.firstMatch.tap()
+        let add = app.buttons["Add shift"]
+        guard add.waitForExistence(timeout: 5) else {
+            XCTFail("Expected Add shift. \(app.debugDescription)")
+            return
+        }
+        add.tap()
+        app.navigationBars.buttons["Save"].tap()
+        let shift = app.descendants(matching: .any).matching(identifier: "shift-row").firstMatch
+        app.swipeUp()
+        guard shift.waitForExistence(timeout: 5) else {
+            XCTFail("Expected the saved shift. \(app.debugDescription)")
+            return
+        }
+        shift.tap()
+        guard app.navigationBars["Edit shift"].waitForExistence(timeout: 5) else {
+            XCTFail("Expected the shift editor. \(app.debugDescription)")
+            return
+        }
+        let delete = app.buttons["Delete shift"]
+        if !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        let confirmation = app.alerts.buttons["Delete shift"]
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        confirmation.tap()
+        XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5))
+        XCTAssertFalse(shift.exists)
     }
 
     @MainActor

@@ -117,7 +117,7 @@ struct EmployerForm: View {
     }
 
     private var termsFields: some View {
-        Section("Pay terms") {
+        Section {
             TextField("Hourly rate", text: $draft.hourlyRate)
                 .keyboardType(.decimalPad)
             Picker("Currency", selection: $draft.currency) {
@@ -130,6 +130,18 @@ struct EmployerForm: View {
             )
             .environment(\.calendar, termsCalendar)
             .environment(\.timeZone, termsCalendar.timeZone)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Estimated deduction (%)")
+                    .font(.subheadline)
+                    .accessibilityHidden(true)
+                TextField("Optional", text: $draft.deductionPercentage)
+                    .accessibilityLabel("Estimated deduction percentage")
+                    .keyboardType(.decimalPad)
+            }
+        } header: {
+            Text("Pay terms")
+        } footer: {
+            Text("Enter a percentage to preview estimated net pay for shifts using these terms.")
         }
     }
 
@@ -178,6 +190,8 @@ struct EmployerForm: View {
         case .missingName: "Enter the employer name."
         case .invalidHourlyRate:
             "Enter a nonnegative hourly rate using your decimal separator and no grouping separators."
+        case .invalidDeduction:
+            "Enter a percentage from 0 to 100 using your decimal separator."
         case .duplicateEffectiveDate:
             "Pay terms already exist for this date. Choose a different date."
         case .saveFailed: "Nummus could not save the changes. Your form is still here. Try again."

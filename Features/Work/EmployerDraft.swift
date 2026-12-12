@@ -5,6 +5,7 @@ import SwiftData
 struct EmployerDraft {
     var name = ""
     var hourlyRate = ""
+    var deductionPercentage = ""
     var currency: Currency = .eur
     var effectiveDate = Date.now
     var color: EmployerColor = .forest
@@ -16,12 +17,13 @@ struct EmployerDraft {
     {
         let trimmedName = try validatedName()
         let terms = try makeTerms(locale: locale, calendar: calendar)
+        let deduction = try estimatedDeduction(locale: locale)
         let employer = Employer(
             name: trimmedName, colorKey: color.rawValue, iconName: icon.rawValue,
             initialTerms: terms)
 
         context.insert(employer)
-        try saveChanges(in: context)
+        try saveChanges(in: context, terms: terms, deduction: deduction)
     }
 
     @MainActor
@@ -38,6 +40,7 @@ struct EmployerDraft {
         throws(EmployerDraftError)
     {
         let newTerms = try makeTerms(locale: locale, calendar: calendar)
+        let deduction = try estimatedDeduction(locale: locale)
         guard
             !employer.terms.contains(where: {
                 calendar.isDate($0.effectiveDate, inSameDayAs: newTerms.effectiveDate)
@@ -46,12 +49,17 @@ struct EmployerDraft {
             throw EmployerDraftError.duplicateEffectiveDate
         }
         employer.appendTerms(newTerms)
-        try saveChanges(in: context)
+        try saveChanges(in: context, terms: newTerms, deduction: deduction)
     }
 
     @MainActor
-    private func saveChanges(in context: ModelContext) throws(EmployerDraftError) {
+    private func saveChanges(
+        in context: ModelContext, terms: EmploymentTerms? = nil, deduction: Decimal? = nil
+    ) throws(EmployerDraftError) {
         do {
+            if let terms, let deduction {
+                try EstimatedDeduction.apply(deduction, to: .terms(terms.id), in: context)
+            }
             try context.save()
         } catch {
             context.rollback()
@@ -68,7 +76,9 @@ struct EmployerDraft {
     private func makeTerms(locale: Locale, calendar: Calendar) throws(EmployerDraftError)
         -> EmploymentTerms
     {
-        let rate = try parseHourlyRate(locale: locale)
+        guard let rate = parseDecimal(hourlyRate, locale: locale) else {
+            throw EmployerDraftError.invalidHourlyRate
+        }
         return EmploymentTerms(
             hourlyRate: rate,
             currency: currency,
@@ -76,8 +86,19 @@ struct EmployerDraft {
             timeZoneIdentifier: calendar.timeZone.identifier)
     }
 
-    private func parseHourlyRate(locale: Locale) throws(EmployerDraftError) -> Decimal {
-        let input = hourlyRate.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func estimatedDeduction(locale: Locale) throws(EmployerDraftError) -> Decimal? {
+        guard !deductionPercentage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        guard let percentage = parseDecimal(deductionPercentage, locale: locale), percentage <= 100
+        else {
+            throw EmployerDraftError.invalidDeduction
+        }
+        return percentage
+    }
+
+    private func parseDecimal(_ text: String, locale: Locale) -> Decimal? {
+        let input = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let parts = input.components(separatedBy: locale.decimalSeparator ?? ".")
         let digits = parts.joined()
         // Check the whole input before parsing. Decimal can accept a numeric prefix.
@@ -88,7 +109,7 @@ struct EmployerDraft {
             let value = Decimal(
                 string: parts.joined(separator: "."), locale: Locale(identifier: "en_US_POSIX"))
         else {
-            throw EmployerDraftError.invalidHourlyRate
+            return nil
         }
         return value
     }
@@ -97,6 +118,7 @@ struct EmployerDraft {
 enum EmployerDraftError: Error, Equatable {
     case missingName
     case invalidHourlyRate
+    case invalidDeduction
     case duplicateEffectiveDate
     case saveFailed
 }

@@ -71,6 +71,8 @@ Schema V4 adds ShiftRecord with an employer ID, absolute start/end times, entry 
 
 Schema V5 adds employer break rules and paid-break snapshots in separate tables. Existing unpaid minutes stay on each shift, and changes to a rule only affect shifts that use automatic breaks when saved. Start and end are stored as instants with the original entry time zone. The weekly summary splits shifts at calendar-week boundaries and shows elapsed duration and paid time for scheduled and completed shifts. Without a recorded break time, cumulative proportional allocation of unpaid minutes preserves whole minutes across adjacent weeks. Copying a week uses shifts starting in that week, keeps wall-clock start/end and saved paid or unpaid break lengths, takes applicable pay terms at the new start, and saves the batch only after duplicate and overlap validation. Payroll-period allocation is separate.
 
+Schema V6 adds an optional deduction percentage keyed by pay term or shift. A shift snapshots the percentage with its hourly rate and currency. Same-day edits keep the saved terms and deduction. Changing the employer or local start date uses the newly applicable terms. Work uses Decimal for gross and net estimates in the original currency. Deleting a shift removes its break and deduction snapshots in the same save.
+
 ## Build and release
 
 
