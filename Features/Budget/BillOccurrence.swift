@@ -14,6 +14,15 @@ struct BillOccurrence: Identifiable {
     var isPaid: Bool { event?.ledgerID != nil }
     var isOpen: Bool { !isPaid && !isSkipped }
 
+    static func pending(plans: [BillPlan], events: [BillEvent], before end: Date)
+        -> [BillOccurrence]
+    {
+        let first = (plans.map(\.anchor) + events.compactMap(\.changedDay)).min() ?? end
+        guard first < end else { return [] }
+        return make(plans: plans, events: events, in: DateInterval(start: first, end: end))
+            .filter(\.isOpen)
+    }
+
     static func make(plans: [BillPlan], events: [BillEvent], in window: DateInterval)
         -> [BillOccurrence]
     {

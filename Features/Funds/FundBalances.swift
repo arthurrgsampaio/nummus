@@ -1,0 +1,111 @@
+import Foundation
+import NummusCore
+import SwiftData
+
+struct FundBalances {
+    let accounts: [CashAccount]
+    let entries: [LedgerEntry]
+    let funds: [SavingsFund]
+    let movements: [FundMovement]
+
+    func reserved(in account: CashAccount, through day: Date? = nil) throws -> Money {
+        guard let currency = account.currency else { throw MoneyError.currencyMismatch }
+        let ids = Set(funds.filter { $0.accountID == account.id }.map(\.id))
+        let amounts = movements.filter { movement in
+            ids.contains(movement.fundID) && (day.map { movement.day <= $0 } ?? true)
+        }.map(\.minorUnits)
+        return try Money.total(minorUnits: amounts, currency: currency)
+    }
+
+    func snapshot(for account: CashAccount, through day: Date? = nil) throws -> Snapshot {
+        let datedEntries = day.map { date in entries.filter { $0.day <= date } } ?? entries
+        let actual = try account.balance(entries: datedEntries)
+        let reserved = try reserved(in: account, through: day)
+        return Snapshot(
+            actual: actual, reserved: reserved, unreserved: try actual.subtracting(reserved))
+    }
+
+    func totals(for currency: Currency) throws -> Snapshot {
+        let matching = try accounts.filter { $0.currency == currency }.map { try snapshot(for: $0) }
+        return try Snapshot(
+            actual: Money.total(minorUnits: matching.map(\.actual.minorUnits), currency: currency),
+            reserved: Money.total(
+                minorUnits: matching.map(\.reserved.minorUnits), currency: currency),
+            unreserved: Money.total(
+                minorUnits: matching.map(\.unreserved.minorUnits), currency: currency))
+    }
+
+    struct Snapshot {
+        let actual: Money
+        let reserved: Money
+        let unreserved: Money
+    }
+}
+
+struct FundMovementDraft {
+    let id = UUID()
+    let isWithdrawal: Bool
+    var amount = ""
+    var day: Date
+    var note = ""
+
+    @MainActor
+    func save(to fund: SavingsFund, today: Date, locale: Locale, in context: ModelContext) throws {
+        let movements = try context.fetch(FetchDescriptor<FundMovement>())
+        guard !movements.contains(where: { $0.id == id }) else { return }
+        let accounts = try context.fetch(FetchDescriptor<CashAccount>())
+        guard let account = accounts.first(where: { $0.id == fund.accountID }),
+            let currency = account.currency
+        else { throw LedgerIssue.selectAccount }
+        let date = LedgerDates.calendar.startOfDay(for: day)
+        guard date >= account.openingDay, date <= today else { throw LedgerIssue.invalidDate }
+        let units = try Money(entered: amount, currency: currency, locale: locale).minorUnits
+        guard units > 0 else { throw LedgerIssue.invalidAmount }
+
+        let cleanedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let movement = FundMovement(
+            id: id, fundID: fund.id, minorUnits: isWithdrawal ? -units : units,
+            day: date, note: cleanedNote.isEmpty ? nil : cleanedNote)
+        let candidate = movements + [movement]
+        if isWithdrawal {
+            try validateWithdrawal(candidate, fundID: fund.id, currency: currency)
+        } else {
+            let id = account.id
+            let archive = FetchDescriptor<AccountArchive>(
+                predicate: #Predicate { $0.accountID == id })
+            guard try context.fetch(archive).isEmpty else { throw LedgerIssue.archivedAccount }
+            let balances = try FundBalances(
+                accounts: accounts, entries: context.fetch(FetchDescriptor<LedgerEntry>()),
+                funds: context.fetch(FetchDescriptor<SavingsFund>()), movements: candidate)
+            let atMovement = try balances.snapshot(for: account, through: date)
+            let current = try balances.snapshot(for: account)
+            guard atMovement.unreserved.minorUnits >= 0, current.unreserved.minorUnits >= 0 else {
+                throw FundIssue.insufficientUnreserved
+            }
+        }
+
+        context.insert(movement)
+        try LedgerDraft.commit(in: context)
+    }
+
+    private func validateWithdrawal(
+        _ movements: [FundMovement], fundID: UUID, currency: Currency
+    ) throws {
+        let ordered = movements.filter { $0.fundID == fundID }
+            .sorted {
+                ($0.day, $0.createdAt, $0.id.uuidString) < ($1.day, $1.createdAt, $1.id.uuidString)
+            }
+        var balance = Money(minorUnits: 0, currency: currency)
+        for movement in ordered {
+            balance = try balance.adding(Money(minorUnits: movement.minorUnits, currency: currency))
+            guard balance.minorUnits >= 0 else { throw FundIssue.withdrawalExceedsFund }
+        }
+    }
+}
+
+enum FundIssue: Error {
+    case nameRequired
+    case positiveTarget
+    case insufficientUnreserved
+    case withdrawalExceedsFund
+}

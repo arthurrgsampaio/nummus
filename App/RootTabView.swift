@@ -8,7 +8,10 @@ struct RootTabView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             NavigationStack {
-                HomeView(appearance: $appearance)
+                HomeView(
+                    appearance: $appearance, openMoney: { selectedTab = .money },
+                    openWork: { selectedTab = .work }, openBudget: { selectedTab = .budget },
+                    openFunds: { selectedTab = .funds })
             }
             .tabItem {
                 Label("Home", systemImage: "house")
@@ -49,8 +52,17 @@ struct RootTabView: View {
                 Label("Budget", systemImage: "chart.pie")
             }
             .tag(Tab.budget)
-            emptyTab("Funds", emptyTitle: "No funds yet", systemImage: "banknote")
-                .tag(Tab.funds)
+            ZStack {
+                LocalStorageView {
+                    NavigationStack {
+                        FundsView { selectedTab = .money }
+                    }
+                }
+            }
+            .tabItem {
+                Label("Funds", systemImage: "banknote")
+            }
+            .tag(Tab.funds)
         }
         .tint(NummusTheme(colorScheme: colorScheme).accent)
     }
@@ -59,17 +71,4 @@ struct RootTabView: View {
         case home, work, money, budget, funds
     }
 
-    private func emptyTab(
-        _ title: LocalizedStringKey,
-        emptyTitle: LocalizedStringKey,
-        systemImage: String
-    ) -> some View {
-        NavigationStack {
-            ContentUnavailableView(emptyTitle, systemImage: systemImage)
-                .navigationTitle(title)
-        }
-        .tabItem {
-            Label(title, systemImage: systemImage)
-        }
-    }
 }

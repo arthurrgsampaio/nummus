@@ -76,7 +76,7 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Correct dated pay terms, retain previous values, and delete unused terms. Allow an explicit refresh of scheduled shift estimates.
 - [x] Record payslip drafts with optional period, gross, actual itemized deductions and expected net.
 - [x] Confirm a new Money receipt or match existing income, with duplicate detection and an auditable reversal.
-- [ ] Verify payslip entry, linked income and corrections on iPhone.
+- [ ] Verify payslip entry, linked income and corrections on iPhone using [build 13](https://github.com/arthurrgsampaio/nummus/actions/runs/48911089321), packaged from merged PR #15.
 - [ ] Add generated pay periods, forecast allocation, signed adjustments and installments.
 
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
@@ -90,7 +90,18 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [ ] Verify Money on iPhone, including updating in place from the prior Work build.
 - [x] Add one-time and recurring bills, occurrence changes and skips, linked bill payments and reversals, monthly totals and a per-account bill forecast.
 - [ ] Verify bill and Money reconciliation together on iPhone.
-- [ ] Add linked payroll and partial bill payments, optional reminders, recurring schedule revisions, reusable category management, date and source filters, and consolidated currency conversion.
+- [x] Add full-date transaction filters and account deletion, archiving and restoration with dependency guards.
+- [x] Add monthly spending and savings targets with prior-month defaults, per-expense classifications, and net manual fund contributions (BUD-01).
+- [ ] Verify account lifecycle and monthly plan reconciliation on iPhone.
+- [ ] Add partial bill payments, optional reminders, recurring schedule revisions, reusable category management, source filters, and consolidated currency conversion.
+
+### Funds and Home overview (FUND-01/02, REPORT-01)
+
+- [x] Add account-backed funds with goals, deadlines and manual contributions and withdrawals.
+- [x] Show actual, reserved and unreserved balances in Home and Money, with reserves reflected in the Budget bill forecast.
+- [x] Show upcoming shifts and unpaid bills through month-end in Home.
+- [ ] Verify reservations and the Home overview on iPhone.
+- [ ] Add separate-account fund transfers, consolidated FX, full safe-to-spend and expected payroll forecasts.
 
 ## Backlog after v1.0
 

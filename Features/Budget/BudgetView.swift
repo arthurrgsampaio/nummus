@@ -10,7 +10,10 @@ struct BudgetView: View {
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
     @Query(sort: \BillPlan.name) private var plans: [BillPlan]
     @Query private var events: [BillEvent]
+    @Query private var accountArchives: [AccountArchive]
     @Query private var entries: [LedgerEntry]
+    @Query private var funds: [SavingsFund]
+    @Query private var movements: [FundMovement]
     @State private var selectedMonth: Date?
     @State private var editor: Editor?
     @State private var planToStop: BillPlan?
@@ -32,10 +35,12 @@ struct BudgetView: View {
                 budgetList(window)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                editor = Editor(mode: .new(max(window.start, today)))
-                            } label: {
-                                Label("Add bill", systemImage: "plus")
+                            if !activeAccounts.isEmpty {
+                                Button {
+                                    editor = Editor(mode: .new(max(window.start, today)))
+                                } label: {
+                                    Label("Add bill", systemImage: "plus")
+                                }
                             }
                         }
                     }
@@ -46,13 +51,13 @@ struct BudgetView: View {
             NavigationStack {
                 switch sheet.mode {
                 case .new(let day):
-                    if let first = accounts.first {
-                        BillPlanForm(accounts: accounts, accountID: first.id, firstDue: day)
+                    if let first = activeAccounts.first {
+                        BillPlanForm(accounts: activeAccounts, accountID: first.id, firstDue: day)
                     }
                 case .occurrence(let occurrence):
                     if let currency = account(for: occurrence)?.currency {
                         BillActionsView(
-                            occurrence: occurrence, accounts: accounts, currency: currency,
+                            occurrence: occurrence, accounts: activeAccounts, currency: currency,
                             today: today, close: { editor = nil })
                     }
                 }
@@ -78,6 +83,11 @@ struct BudgetView: View {
         .modifier(LedgerSaveAlert(error: $error))
     }
 
+    private var activeAccounts: [CashAccount] {
+        let archived = Set(accountArchives.map(\.accountID))
+        return accounts.filter { !archived.contains($0.id) }
+    }
+
     private var calendar: Calendar { LedgerDates.calendar }
     private var today: Date { LedgerDates.today(in: localTimeZone) }
 
@@ -90,7 +100,8 @@ struct BudgetView: View {
         let paid = scheduled.filter(\.isPaid)
         let open = scheduled.filter(\.isOpen)
         let skipped = scheduled.filter(\.isSkipped)
-        let pendingThroughMonth = pending(before: window.end)
+        let pendingThroughMonth = BillOccurrence.pending(
+            plans: plans, events: events, before: window.end)
         let visibleOverdue =
             window.start <= today && today < window.end
             ? pendingThroughMonth.filter { $0.day < window.start } : []
@@ -103,6 +114,9 @@ struct BudgetView: View {
                         -1, title: "Previous month", icon: "chevron.left", from: window.start)
                     monthButton(1, title: "Next month", icon: "chevron.right", from: window.start)
                 }
+            }
+            Section {
+                NavigationLink("Monthly plan") { MonthlyPlanView(window: window) }
             }
             if !scheduled.isEmpty {
                 Section("Monthly bills") {
@@ -174,15 +188,6 @@ struct BudgetView: View {
         .accessibilityLabel(Text(title))
     }
 
-    private func pending(before end: Date) -> [BillOccurrence] {
-        let first = (plans.map(\.anchor) + events.compactMap(\.changedDay)).min() ?? end
-        guard first < end else { return [] }
-        return BillOccurrence.make(
-            plans: plans, events: events, in: DateInterval(start: first, end: end)
-        )
-        .filter(\.isOpen)
-    }
-
     private func currencyCodes(for items: [BillOccurrence]) -> [Currency] {
         Set(items.compactMap { account(for: $0)?.currency }).sorted { $0.rawValue < $1.rawValue }
     }
@@ -206,16 +211,24 @@ struct BudgetView: View {
 
     private func forecast(_ pending: [BillOccurrence]) -> some View {
         let grouped = Dictionary(grouping: pending) { $0.plan.accountID }
+        let balances = FundBalances(
+            accounts: accounts, entries: entries, funds: funds, movements: movements)
         return Section {
             ForEach(accounts.filter { grouped[$0.id] != nil }) { account in
                 if let currency = account.currency, let unpaid = grouped[account.id],
-                    let actual = try? account.balance(entries: entries),
+                    let snapshot = try? balances.snapshot(for: account),
                     let projected = try? Money.total(
-                        minorUnits: [actual.minorUnits] + unpaid.map { -$0.amount },
+                        minorUnits: [snapshot.unreserved.minorUnits] + unpaid.map { -$0.amount },
                         currency: currency)
                 {
                     VStack(alignment: .leading, spacing: 4) {
                         LabeledContent(account.name, value: projected.displayText(locale: locale))
+                        if accountArchives.contains(where: { $0.accountID == account.id }) {
+                            Text(
+                                "Scheduled account is archived. Select an active account when paying."
+                            )
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        }
                         if projected.minorUnits < 0 {
                             Label(
                                 "Current balance may not cover these bills",
@@ -230,7 +243,7 @@ struct BudgetView: View {
                 }
             }
         } header: {
-            Text("After unpaid bills through this month")
+            Text("Unreserved after bills through this month")
         } footer: {
             Text(
                 "Based on posted balances and unpaid bills. Includes overdue bills and excludes future income and other spending."
