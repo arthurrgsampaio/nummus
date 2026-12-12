@@ -27,7 +27,7 @@ struct EmployerForm: View {
             draft.currency = currency
         case .editProfile(let employer):
             draft.name = employer.name
-            draft.color = EmployerColor(rawValue: employer.colorKey) ?? .forest
+            draft.color = AccentColor(rawValue: employer.colorKey) ?? .forest
             draft.icon = EmployerIcon(rawValue: employer.iconName) ?? .briefcase
         case .addTerms(let employer):
             draft.currency =
@@ -77,7 +77,7 @@ struct EmployerForm: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Calendar color")
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 56))], alignment: .leading) {
-                    ForEach(EmployerColor.allCases, id: \.self) { option in
+                    ForEach(AccentColor.allCases, id: \.self) { option in
                         colorSwatch(for: option)
                     }
                 }
@@ -91,7 +91,7 @@ struct EmployerForm: View {
         }
     }
 
-    private func colorSwatch(for option: EmployerColor) -> some View {
+    private func colorSwatch(for option: AccentColor) -> some View {
         let theme = NummusTheme(colorScheme: colorScheme)
         let selected = draft.color == option
 

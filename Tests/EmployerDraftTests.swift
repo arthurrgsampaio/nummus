@@ -36,7 +36,7 @@ func savesEmployerWithExactInitialTermsAndReopensStore() throws {
     let terms = try #require(employer.terms.first)
     #expect(employer.terms.count == 1)
     #expect(employer.name == "Example employer")
-    #expect(employer.colorKey == EmployerColor.blue.rawValue)
+    #expect(employer.colorKey == AccentColor.blue.rawValue)
     #expect(employer.iconName == EmployerIcon.building.rawValue)
     #expect(
         terms.hourlyRate == Decimal(string: "14.155", locale: Locale(identifier: "en_US_POSIX")))

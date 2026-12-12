@@ -73,6 +73,8 @@ Schema V5 adds employer break rules and paid-break snapshots in separate tables.
 
 Schema V6 adds an optional deduction percentage keyed by pay term or shift. A shift snapshots the percentage with its hourly rate and currency. Same-day edits keep the saved terms and deduction. Changing the employer or local start date uses the newly applicable terms. Work uses Decimal for gross and net estimates in the original currency. Deleting a shift removes its break and deduction snapshots in the same save.
 
+Schema V7 adds accounts and a manual actual ledger. Currency and opening balance are stable per account. Ledger dates are civil dates encoded at UTC midnight. A transfer is one record with both account IDs, the sent and received amounts, and a separately charged source-currency fee. Corrections reverse the original and insert its replacement in one save using a stable form ID. Reversal keeps the original values and excludes them from current balances. Opening balances and adjustments have no income classification. Booked entries drive account balances and separate totals by currency.
+
 ## Build and release
 
 

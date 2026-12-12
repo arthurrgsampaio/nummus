@@ -73,6 +73,14 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
 
+### Money ledger foundation (MONEY-01–04)
+
+- [x] Add bank, cash and other accounts with opening balances, currencies and appearance.
+- [x] Record actual income with optional employer/source/category, expenses, balance adjustments and same- or cross-currency transfers with separately charged fees.
+- [x] Derive account and per-currency balances. Add transaction filters and preserve original entries on correction or reversal.
+- [ ] Verify Money on iPhone, including updating in place from the prior Work build.
+- [ ] Add linked payroll and bill posting, recurring bills, reusable category management, date and source filters, and consolidated currency conversion.
+
 ## Backlog after v1.0
 
 Apple Wallet/Shortcuts, automatic Apple Pay capture, bank CSV import, OCR for rosters/payslips, full Irish tax engine, widgets, iCloud, Apple Watch/iPad. Prioritize after stable release. Do not silently add to v1.0.

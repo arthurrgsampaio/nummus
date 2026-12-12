@@ -373,7 +373,7 @@ struct WorkCalendarView: View {
     }
 
     private func employerColor(_ employer: Employer?) -> Color {
-        let option = employer.flatMap { EmployerColor(rawValue: $0.colorKey) } ?? .forest
+        let option = employer.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .forest
         return option.color(using: NummusTheme(colorScheme: colorScheme))
     }
 

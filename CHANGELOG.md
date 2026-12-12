@@ -5,6 +5,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Money accounts with independent currencies and opening balances, plus actual income, expenses, adjustments and transfers.
+- Transaction filters, corrections and reversal history. Cross-currency transfers retain both actual amounts and any separate fee.
 - Native Home, Work, Money, Budget, and Funds tabs with truthful empty states.
 - Settings accessible from Home with a persistent System, Light, or Dark appearance preference.
 - Portable currency and money types with exact minor-unit conversion and checked arithmetic.
