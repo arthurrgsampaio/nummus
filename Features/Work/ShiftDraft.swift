@@ -92,6 +92,9 @@ struct ShiftDraft {
                 employerID: employer.id, start: timing.start, calendar: calendar) == true
         let record: ShiftRecord
         if let shift {
+            if shift.status == .scheduled, status == .completed {
+                try ShiftPlanSnapshot.capture(shift, in: context)
+            }
             shift.update(
                 employerID: employer.id, timing: timing, status: status, calendar: calendar,
                 terms: terms)

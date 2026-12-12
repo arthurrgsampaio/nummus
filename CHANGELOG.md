@@ -5,6 +5,8 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Record actual shift hours while retaining the original schedule, and review monthly and annual Work totals.
+- Configure employer payroll schedules, review suggested or custom pay periods, and reconcile partial and final payslips with signed adjustments.
 - Model remaining monthly spending in daily cash flow, and replace a recurring bill frequency while preserving prior occurrences.
 - Record, reconcile and reverse bill installments while keeping the unpaid remainder in forecasts.
 - Add dated or undated expected deposits. Match existing Money income or post a new receipt, and optionally include dated expectations in cash flow.

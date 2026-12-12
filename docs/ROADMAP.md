@@ -69,7 +69,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [ ] Verify week boundaries, default breaks and week copy on iPhone.
 - [x] Add confirmed shift deletion and per-shift net estimates from optional effective-dated employer deduction percentages.
 - [ ] Verify shift deletion and estimated net on iPhone.
-- [ ] Add separate planned and actual time entry, and monthly totals after the overnight allocation convention is confirmed.
+- [x] Record actual hours with the original schedule retained. Review monthly and yearly history using the same prorated paid-time allocation as the weekly view.
+- [ ] Review the calendar time zone and overnight allocations on iPhone.
 
 ### Payroll receipts (EMP-01, PAY-04, PAY-07)
 
@@ -77,7 +78,9 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Record payslip drafts with optional period, gross, actual itemized deductions and expected net.
 - [x] Confirm a new Money receipt or match existing income, with duplicate detection and an auditable reversal.
 - [ ] Verify payslip entry, linked income and corrections on iPhone using [build 13](https://github.com/arthurrgsampaio/nummus/actions/runs/48911089321), packaged from merged PR #15.
-- [ ] Add generated pay periods, forecast allocation, signed adjustments and installments.
+- [x] Generate date suggestions from employer payroll rules, review shift allocations, snapshot the estimate, and reconcile confirmed payslips as partial or final payments.
+- [x] Record signed adjustment categories with explicit net effect.
+- [ ] Verify configured payroll schedules, cutoff selection and reconciliation on iPhone.
 
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
 

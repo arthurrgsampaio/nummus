@@ -63,6 +63,13 @@ struct WorkCalendarView: View {
             } header: {
                 Text(selectedDay, format: .dateTime.weekday(.wide).day().month(.wide))
             }
+            if !shifts.isEmpty {
+                Section {
+                    NavigationLink("Work history") {
+                        WorkHistoryView(date: selectedDay, employerID: employerFilter)
+                    }
+                }
+            }
             if activeEmployers.isEmpty {
                 Section {
                     NavigationLink("Manage employers") { EmployersView() }

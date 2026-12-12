@@ -1,0 +1,154 @@
+import Foundation
+import NummusCore
+import SwiftData
+
+struct PayrollPeriodEstimate {
+    let currency: Currency
+    let minutes: Int
+    let gross: Int64
+    let net: Int64?
+    let addition: Int64
+
+    init(
+        shifts: [ShiftRecord], deductions: [EstimatedDeduction], currency: Currency, addition: Int64
+    ) throws {
+        let rates = Dictionary(uniqueKeysWithValues: deductions.map { ($0.key, $0.percentage) })
+        var gross: Decimal = 0
+        var net: Decimal? = 0
+        var minutes = 0
+        for shift in shifts {
+            guard shift.status != .cancelled, shift.currencyCode == currency.rawValue,
+                let timing = shift.timing, let rate = shift.hourlyRate,
+                let grossAmount = timing.grossEstimate(hourlyRate: rate)
+            else { throw PayPeriodIssue.ineligibleShift }
+            let estimate = PayEstimate(
+                gross: grossAmount,
+                deductionPercentage: rates[EstimatedDeduction.Owner.shift(shift.id).key])
+            gross += estimate.gross
+            net = net.flatMap { accumulated in estimate.net.map { $0 + accumulated } }
+            minutes += timing.paidMinutes
+        }
+        let additionAmount = Money(minorUnits: addition, currency: currency).majorUnits
+        self.currency = currency
+        self.minutes = minutes
+        self.gross = try Self.units(gross, currency: currency)
+        self.net = try net.map { try Self.units(max(0, $0 + additionAmount), currency: currency) }
+        self.addition = addition
+    }
+
+    private static func units(_ amount: Decimal, currency: Currency) throws -> Int64 {
+        var input = amount
+        var rounded = Decimal()
+        // Sum the shift estimates before rounding the period to the currency precision.
+        NSDecimalRound(&rounded, &input, currency.minorUnitDigits, .plain)
+        return try Money(exactly: rounded, currency: currency).minorUnits
+    }
+}
+
+enum PayPeriodIssue: Error {
+    case invalidDates, overlap, finalized, ineligibleShift, invalidReceipt,
+        installmentExceedsEstimate
+}
+
+@MainActor
+enum PayrollPeriods {
+    static func save(
+        _ period: PayrollPeriod?, employer: Employer, dates: PayrollPeriodDates,
+        shiftIDs: Set<UUID>, currency: Currency, addition: Int64, in context: ModelContext
+    ) throws {
+        let calendar = LedgerDates.calendar
+        let normalized = PayrollPeriodDates(
+            start: calendar.startOfDay(for: dates.start),
+            cutoff: calendar.startOfDay(for: dates.cutoff),
+            payday: calendar.startOfDay(for: dates.payday))
+        guard normalized.start <= normalized.cutoff
+        else { throw PayPeriodIssue.invalidDates }
+
+        let periods = try context.fetch(FetchDescriptor<PayrollPeriod>())
+        guard
+            !periods.contains(where: {
+                $0.employerID == employer.id && $0.id != period?.id && $0.cancelledAt == nil
+                    && $0.start <= normalized.cutoff && normalized.start <= $0.cutoff
+            })
+        else { throw PayPeriodIssue.overlap }
+        let links = try context.fetch(FetchDescriptor<PayrollPeriodReceipt>())
+        guard period?.cancelledAt == nil, !links.contains(where: { $0.periodID == period?.id })
+        else { throw PayPeriodIssue.finalized }
+
+        let allShifts = try context.fetch(FetchDescriptor<ShiftRecord>())
+        let shifts = allShifts.filter { shiftIDs.contains($0.id) && $0.employerID == employer.id }
+        let assignments = try context.fetch(FetchDescriptor<PayrollPeriodShift>())
+        guard shifts.count == shiftIDs.count,
+            !assignments.contains(where: {
+                shiftIDs.contains($0.shiftID) && $0.periodID != period?.id
+            })
+        else { throw PayPeriodIssue.ineligibleShift }
+        let deductions = try context.fetch(FetchDescriptor<EstimatedDeduction>())
+        let forecast = try PayrollPeriodEstimate(
+            shifts: shifts, deductions: deductions, currency: currency, addition: addition)
+        let saved: PayrollPeriod
+        if let period {
+            period.update(dates: normalized, forecast: forecast)
+            saved = period
+        } else {
+            saved = PayrollPeriod(employerID: employer.id, dates: normalized, forecast: forecast)
+            context.insert(saved)
+        }
+
+        let existing = assignments.filter { $0.periodID == saved.id }
+        for item in existing where !shiftIDs.contains(item.shiftID) { context.delete(item) }
+        for shift in shifts {
+            if let item = existing.first(where: { $0.shiftID == shift.id }) {
+                item.refresh(from: shift)
+            } else {
+                context.insert(PayrollPeriodShift(shift: shift, periodID: saved.id))
+            }
+        }
+        try LedgerDraft.commit(in: context)
+    }
+
+    static func attach(
+        _ receipt: PayrollReceipt, to period: PayrollPeriod, final: Bool, in context: ModelContext
+    ) throws {
+        let links = try context.fetch(FetchDescriptor<PayrollPeriodReceipt>())
+        let receipts = try context.fetch(FetchDescriptor<PayrollReceipt>())
+        let active = received(for: period, links: links, receipts: receipts)
+        guard period.cancelledAt == nil, receipt.wasReceived, receipt.net > 0,
+            receipt.employerID == period.employerID, receipt.currencyCode == period.currencyCode,
+            !links.contains(where: { $0.receiptID == receipt.id }),
+            !active.contains(where: { $0.link.isFinal }), let currency = period.currency
+        else { throw PayPeriodIssue.invalidReceipt }
+        if !final, let expected = period.expectedNet {
+            let revisedTotal = try Money.total(
+                minorUnits: active.map { $0.receipt.net } + [receipt.net], currency: currency)
+            guard revisedTotal.minorUnits < expected else {
+                throw PayPeriodIssue.installmentExceedsEstimate
+            }
+        }
+        context.insert(
+            PayrollPeriodReceipt(receiptID: receipt.id, periodID: period.id, isFinal: final))
+        try LedgerDraft.commit(in: context)
+    }
+
+    static func received(
+        for period: PayrollPeriod, links: [PayrollPeriodReceipt], receipts: [PayrollReceipt]
+    ) -> [(link: PayrollPeriodReceipt, receipt: PayrollReceipt)] {
+        let byID = Dictionary(
+            uniqueKeysWithValues: receipts.filter(\.wasReceived).map { ($0.id, $0) })
+        return links.filter { $0.periodID == period.id }.compactMap { link in
+            byID[link.receiptID].map { (link, $0) }
+        }
+        .sorted { $0.receipt.receivedDay < $1.receipt.receivedDay }
+    }
+
+    static func cancel(_ period: PayrollPeriod, in context: ModelContext) throws {
+        let links = try context.fetch(FetchDescriptor<PayrollPeriodReceipt>())
+        guard !links.contains(where: { $0.periodID == period.id }) else {
+            throw PayPeriodIssue.finalized
+        }
+        let assignments = try context.fetch(FetchDescriptor<PayrollPeriodShift>())
+        for item in assignments where item.periodID == period.id { context.delete(item) }
+        period.cancel()
+        try LedgerDraft.commit(in: context)
+    }
+}

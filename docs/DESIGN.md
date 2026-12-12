@@ -100,7 +100,7 @@ Budget follows references 15–17 with monthly outstanding and confirmed bill to
 
 ## Payroll receipts
 
-Work includes a Payroll list, with confirmed totals per currency, a payslip draft form, and linked or posted receipt confirmation. The native screens use references 07 and 09 for amount hierarchy and status. Expected net is optional and user-entered. Actual PAYE, USC, PRSI and other deductions are separate fields. Automatic schedules, payroll forecasts and adjustments are pending.
+Work includes a Payroll list, with confirmed totals per currency, a payslip draft form, and linked or posted receipt confirmation. The native screens use references 07 and 09 for amount hierarchy and status. Expected net is optional and user-entered. Actual PAYE, USC, PRSI and other deductions are separate fields. Payroll adds a reviewed pay-period flow based on references 07–09. The period editor gives boundary-crossing shifts a separate label and asks the user to select them explicitly. The detail screen shows forecasts and actual receipt amounts, with gross-only and net explanations labeled separately. Shift editing keeps the original planned interval visible after completion.
 
 ## Bill management
 
