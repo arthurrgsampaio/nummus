@@ -84,7 +84,7 @@ struct MoneyReport {
         }
     }
 
-    func csv() -> String {
+    func csv(portfolio: Portfolio? = nil) -> String {
         let style = Date.ISO8601FormatStyle(timeZone: .gmt).year().month().day().dateSeparator(
             .dash)
         let invariant = Locale(identifier: "en_US_POSIX")
@@ -92,17 +92,43 @@ struct MoneyReport {
             let amount = Money(minorUnits: item.minorUnits, currency: currency).entryText(
                 locale: invariant)
             return [
-                item.date.formatted(style), item.kind.rawValue, csvField(item.account),
+                item.date.formatted(style), item.kind.rawValue, Self.csvField(item.account),
                 currency.rawValue,
-                amount, csvField(item.source ?? ""), csvField(item.employer ?? ""),
-                csvField(item.category ?? ""),
+                amount, Self.csvField(item.source ?? ""), Self.csvField(item.employer ?? ""),
+                Self.csvField(item.category ?? ""),
             ].joined(separator: ",")
         }
-        return (["date,type,account,currency,amount,source,employer,category"] + rows).joined(
-            separator: "\r\n") + "\r\n"
+        let summaries =
+            portfolio.map { portfolio in
+                portfolio.rows.map { kind, amount in
+                    [
+                        portfolio.day.formatted(style), kind,
+                        Self.csvField(portfolio.accountName ?? ""),
+                        currency.rawValue, amount.entryText(locale: invariant), "", "", "",
+                    ].joined(separator: ",")
+                }
+            } ?? []
+        return (["date,type,account,currency,amount,source,employer,category"] + rows + summaries)
+            .joined(separator: "\r\n") + "\r\n"
     }
 
-    private func csvField(_ value: String) -> String {
+    struct Portfolio {
+        let day: Date
+        let accountName: String?
+        let balances: FundBalances.Snapshot
+        let saved: Money
+
+        var rows: [(String, Money)] {
+            [
+                ("balance_at_close", balances.actual),
+                ("reserved_at_close", balances.reserved),
+                ("available_at_close", balances.unreserved),
+                ("net_fund_contributions", saved),
+            ]
+        }
+    }
+
+    static func csvField(_ value: String) -> String {
         let first = value.trimmingCharacters(in: .whitespacesAndNewlines).first
         let needsProtection = first.map { "=+-@".contains($0) } ?? false
         let text = (needsProtection ? "'" + value : value).replacingOccurrences(

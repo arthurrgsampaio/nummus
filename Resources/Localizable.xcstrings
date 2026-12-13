@@ -585,6 +585,22 @@
         }
       }
     },
+    "Actual net": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual net"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Líquido recebido"
+          }
+        }
+      }
+    },
     "Actual payslip amounts": {
       "localizations": {
         "en": {
@@ -1029,6 +1045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Após a movimentação"
+          }
+        }
+      }
+    },
+    "After planned spending and savings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After planned spending and savings"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Após os gastos e a economia planejados"
           }
         }
       }
@@ -1653,6 +1685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saldos"
+          }
+        }
+      }
+    },
+    "Balances on %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Balances on %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saldos em %@"
           }
         }
       }
@@ -2473,6 +2521,22 @@
         }
       }
     },
+    "Choose occurrence": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose occurrence"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selecione a ocorrência"
+          }
+        }
+      }
+    },
     "Choose receipt": {
       "localizations": {
         "en": {
@@ -2501,6 +2565,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escolher movimentação"
+          }
+        }
+      }
+    },
+    "Choose which occurrence to use for the repeated shift time.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose which occurrence to use for the repeated shift time."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selecione qual ocorrência do horário repetido deve ser usada no turno."
           }
         }
       }
@@ -2549,6 +2629,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comparação com a estimativa"
+          }
+        }
+      }
+    },
+    "Compares this month's activity and targets. Check cash flow for account balances and earlier overdue bills.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compares this month's activity and targets. Check cash flow for account balances and earlier overdue bills."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compara as movimentações e metas do mês. Consulte o fluxo de caixa para ver os saldos por conta e as contas vencidas de meses anteriores."
+          }
+        }
+      }
+    },
+    "Comparisons include earlier installments for each closed period.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparisons include earlier installments for each closed period."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As comparações incluem as parcelas anteriores de cada período encerrado."
           }
         }
       }
@@ -3289,6 +3401,22 @@
         }
       }
     },
+    "Dated expected receipts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dated expected receipts"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recebimentos previstos com data"
+          }
+        }
+      }
+    },
     "Dates": {
       "localizations": {
         "en": {
@@ -3961,6 +4089,22 @@
         }
       }
     },
+    "Effective net per paid hour": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effective net per paid hour"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valor líquido por hora paga"
+          }
+        }
+      }
+    },
     "Emergency": {
       "localizations": {
         "en": {
@@ -4069,6 +4213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Data de término"
+          }
+        }
+      }
+    },
+    "End time occurrence": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End time occurrence"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocorrência da hora de término"
           }
         }
       }
@@ -5113,6 +5273,22 @@
         }
       }
     },
+    "First occurrence": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First occurrence"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primeira ocorrência"
+          }
+        }
+      }
+    },
     "First shortfall": {
       "localizations": {
         "en": {
@@ -5237,6 +5413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conta de origem"
+          }
+        }
+      }
+    },
+    "Fund movements change the reserved balance and are separate from income and expenses.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fund movements change the reserved balance and are separate from income and expenses."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movimentações dos cofrinhos alteram o saldo reservado e ficam separadas de receitas e despesas."
           }
         }
       }
@@ -5461,6 +5653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bruto recebido"
+          }
+        }
+      }
+    },
+    "Gross, taxes and paid time are shown when recorded on every included payslip.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gross, taxes and paid time are shown when recorded on every included payslip."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O valor bruto, os impostos e o tempo pago aparecem quando foram registrados em todos os holerites incluídos."
           }
         }
       }
@@ -6377,6 +6585,22 @@
         }
       }
     },
+    "Monthly outlook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monthly outlook"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projeção do mês"
+          }
+        }
+      }
+    },
     "Monthly plan": {
       "localizations": {
         "en": {
@@ -6501,6 +6725,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "O resultado líquido exclui o principal das transferências, saldos iniciais, ajustes de saldo e previsões."
+          }
+        }
+      }
+    },
+    "Net adjustments by category": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Net adjustments by category"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes líquidos por categoria"
           }
         }
       }
@@ -6889,6 +7129,22 @@
         }
       }
     },
+    "No confirmed payroll in this period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No confirmed payroll in this period"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum salário confirmado neste período"
+          }
+        }
+      }
+    },
     "No destination": {
       "localizations": {
         "en": {
@@ -6901,6 +7157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sem destino"
+          }
+        }
+      }
+    },
+    "No eligible bills are due on these dates.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No eligible bills are due on these dates."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma conta pode ser pausada nessas datas."
           }
         }
       }
@@ -8057,6 +8329,38 @@
         }
       }
     },
+    "Pause bill schedule": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause bill schedule"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar recorrência"
+          }
+        }
+      }
+    },
+    "Pause dates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause dates"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausar nas datas"
+          }
+        }
+      }
+    },
     "Pay period unavailable": {
       "localizations": {
         "en": {
@@ -8085,6 +8389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Períodos de pagamento"
+          }
+        }
+      }
+    },
+    "Pay periods closed in this interval": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pay periods closed in this interval"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Períodos de pagamento encerrados neste intervalo"
           }
         }
       }
@@ -8313,6 +8633,38 @@
         }
       }
     },
+    "Payroll history": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payroll history"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Histórico da folha"
+          }
+        }
+      }
+    },
+    "Payroll history unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payroll history unavailable"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Histórico de folha indisponível"
+          }
+        }
+      }
+    },
     "Payroll receipt · Manage in Work": {
       "localizations": {
         "en": {
@@ -8485,6 +8837,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Início do período"
+          }
+        }
+      }
+    },
+    "Plan breakdown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan breakdown"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detalhes do plano"
           }
         }
       }
@@ -9033,6 +9401,22 @@
         }
       }
     },
+    "Received in this period": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Received in this period"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recebido neste período"
+          }
+        }
+      }
+    },
     "Received per paid hour": {
       "localizations": {
         "en": {
@@ -9157,6 +9541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrar período trabalhado"
+          }
+        }
+      }
+    },
+    "Recorded outflows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded outflows"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saídas registradas"
           }
         }
       }
@@ -9301,6 +9701,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restante"
+          }
+        }
+      }
+    },
+    "Remaining savings target": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remaining savings target"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restante da meta de economia"
+          }
+        }
+      }
+    },
+    "Remaining spending targets": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remaining spending targets"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restante das metas de gastos"
           }
         }
       }
@@ -10217,6 +10649,22 @@
         }
       }
     },
+    "Schedule options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schedule options"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opções da recorrência"
+          }
+        }
+      }
+    },
     "Scheduled": {
       "localizations": {
         "en": {
@@ -10357,6 +10805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turnos agendados"
+          }
+        }
+      }
+    },
+    "Second occurrence": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Second occurrence"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segunda ocorrência"
           }
         }
       }
@@ -10841,6 +11305,22 @@
         }
       }
     },
+    "Start time occurrence": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start time occurrence"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocorrência da hora de início"
+          }
+        }
+      }
+    },
     "Start, end and break values are the hours you worked.": {
       "localizations": {
         "en": {
@@ -11157,6 +11637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "O saldo e o histórico continuam visíveis. Novas movimentações exigem uma conta ativa."
+          }
+        }
+      }
+    },
+    "The clock shows this time twice because of the time change.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clock shows this time twice because of the time change."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O relógio mostra este horário duas vezes por causa da mudança de hora."
           }
         }
       }
@@ -11865,6 +12361,22 @@
         }
       }
     },
+    "This outlook uses current posted activity and dated receipts that are still due. Check cash flow for account balances and earlier overdue bills.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This outlook uses current posted activity and dated receipts that are still due. Check cash flow for account balances and earlier overdue bills."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta projeção usa as movimentações registradas e os recebimentos com data que ainda estão pendentes. Consulte o fluxo de caixa para ver os saldos por conta e as contas vencidas de meses anteriores."
+          }
+        }
+      }
+    },
     "This period already has receipt history and cannot be changed.": {
       "localizations": {
         "en": {
@@ -12057,6 +12569,22 @@
         }
       }
     },
+    "Time between employers: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time between employers: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervalo entre empregos: %@"
+          }
+        }
+      }
+    },
     "Time is allocated across calendar boundaries. Pay figures use saved shift terms.": {
       "localizations": {
         "en": {
@@ -12229,6 +12757,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Viagem"
+          }
+        }
+      }
+    },
+    "Travel time between employers": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Travel time between employers"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tempo de deslocamento entre empregos"
           }
         }
       }
@@ -12633,6 +13177,22 @@
         }
       }
     },
+    "Unpaid bills this month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpaid bills this month"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contas em aberto neste mês"
+          }
+        }
+      }
+    },
     "Unpaid break ? %@": {
       "localizations": {
         "en": {
@@ -12677,6 +13237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "As ocorrências em aberto a partir de hoje serão encerradas. Contas com pagamentos no histórico permanecem visíveis e o saldo das parcelas continua em aberto."
+          }
+        }
+      }
+    },
+    "Unpaid occurrences without installments are skipped between these dates. The usual schedule resumes afterward. This only changes your plan in Nummus.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpaid occurrences without installments are skipped between these dates. The usual schedule resumes afterward. This only changes your plan in Nummus."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contas em aberto e sem parcelas serão puladas entre essas datas. A recorrência normal volta depois. A mudança vale apenas para o seu plano no Nummus."
           }
         }
       }

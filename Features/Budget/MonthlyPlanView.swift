@@ -1,17 +1,22 @@
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
 
 struct MonthlyPlanView: View {
     @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var timeZone
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
     @Query private var accounts: [CashAccount]
     @Query private var budgets: [MonthlyBudget]
     @Query private var entries: [LedgerEntry]
     @Query private var assignments: [SpendingAssignment]
     @Query private var billEvents: [BillEvent]
+    @Query private var billPlans: [BillPlan]
+    @Query private var billRevisions: [BillScheduleRevision]
+    @Query private var expectations: [ExpectedIncome]
+    @Query private var payroll: [PayrollPeriod]
+    @Query private var payrollLinks: [PayrollPeriodReceipt]
+    @Query private var receipts: [PayrollReceipt]
     @Query private var billInstallments: [BillInstallment]
     @Query private var funds: [SavingsFund]
     @Query private var movements: [FundMovement]
@@ -88,6 +93,9 @@ struct MonthlyPlanView: View {
                     .foregroundStyle(.secondary)
                 }
             }
+            if let plan, window.end > LedgerDates.today(in: timeZone) {
+                outlook(activity, plan: plan)
+            }
             Section("Essential spending") {
                 progress(
                     target: plan?.essential, actual: try? activity.spending(.essential),
@@ -116,6 +124,41 @@ struct MonthlyPlanView: View {
                     "A savings target is a plan. Add or withdraw money in Funds to change the amount reserved."
                 )
             }
+        }
+    }
+
+    @ViewBuilder
+    private func outlook(_ activity: MonthlyPlanActivity, plan: MonthlyBudget) -> some View {
+        let bills = BillOccurrence.make(
+            plans: billPlans, events: billEvents, revisions: billRevisions,
+            installments: billInstallments, in: window)
+        let result = try? MonthlyBudgetOutlook(
+            activity: activity, pendingBills: bills, expectations: expectations,
+            payroll: payroll, links: payrollLinks, receipts: receipts, plan: plan,
+            today: LedgerDates.today(in: timeZone))
+        Section {
+            if let result {
+                LabeledContent(
+                    "After planned spending and savings", value: display(result.afterSavings))
+                DisclosureGroup("Plan breakdown") {
+                    LabeledContent("Actual income", value: display(result.postedIncome))
+                    LabeledContent("Dated expected receipts", value: display(result.datedReceipts))
+                    LabeledContent("Recorded outflows", value: display(result.postedOutflows))
+                    LabeledContent("Unpaid bills this month", value: display(result.unpaidBills))
+                    LabeledContent(
+                        "Remaining spending targets", value: display(result.remainingSpending))
+                    LabeledContent(
+                        "Remaining savings target", value: display(result.remainingSavings))
+                }
+            } else {
+                Text("Projection unavailable")
+            }
+        } header: {
+            Text("Monthly outlook")
+        } footer: {
+            Text(
+                "This outlook uses current posted activity and dated receipts that are still due. Check cash flow for account balances and earlier overdue bills."
+            )
         }
     }
 

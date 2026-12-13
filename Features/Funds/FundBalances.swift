@@ -25,8 +25,19 @@ struct FundBalances {
             actual: actual, reserved: reserved, unreserved: try actual.subtracting(reserved))
     }
 
-    func totals(for currency: Currency) throws -> Snapshot {
-        let matching = try accounts.filter { $0.currency == currency }.map { try snapshot(for: $0) }
+    func netContributions(for currency: Currency, during window: DateInterval) throws -> Money {
+        let accountIDs = Set(accounts.filter { $0.currency == currency }.map(\.id))
+        let fundIDs = Set(funds.filter { accountIDs.contains($0.accountID) }.map(\.id))
+        let included = movements.filter {
+            fundIDs.contains($0.fundID) && $0.day >= window.start && $0.day < window.end
+        }
+        return try Money.total(minorUnits: included.map(\.minorUnits), currency: currency)
+    }
+
+    func totals(for currency: Currency, through day: Date? = nil) throws -> Snapshot {
+        let matching = try accounts.filter { account in
+            account.currency == currency && (day.map { account.openingDay <= $0 } ?? true)
+        }.map { try snapshot(for: $0, through: day) }
         return try Snapshot(
             actual: Money.total(minorUnits: matching.map(\.actual.minorUnits), currency: currency),
             reserved: Money.total(

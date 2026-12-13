@@ -128,6 +128,15 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [ ] Verify the simplified layout and icon on iPhone in both languages and appearances.
 - [ ] Validate cash-flow assumptions and the overview on iPhone.
 
+## Integrated validation batch
+
+- [x] Add DST occurrence selection, safe week copying across clock changes, and optional short travel-gap warnings (SHIFT-04).
+- [x] Add received and reconciled payroll history with CSV, and period-end balances and net fund contributions to Money reports (REPORT-02).
+- [x] Add a monthly outlook after bills, variable spending and savings targets (BUD-02).
+- [x] Add date-range pauses for recurring bills without changing the recurrence anchor or payment history (BILL-01).
+- [x] Consolidate cloud validation and packaging behind the manual IPA workflow (SYS-03).
+- [ ] Run one integrated macOS validation after local review and verify the resulting revision on iPhone.
+
 ## v1.0 release checks
 
 - [x] Add English and Brazilian Portuguese to the app and introduce the updated indigo palette.

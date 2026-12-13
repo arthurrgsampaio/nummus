@@ -51,6 +51,12 @@ public struct ShiftTiming: Equatable, Sendable {
         start < day.end && day.start < end
     }
 
+    public func gapMinutes(to other: ShiftTiming) -> Int? {
+        guard !overlaps(other) else { return nil }
+        let minutes = max(start, other.start).timeIntervalSince(min(end, other.end)) / 60
+        return Int(exactly: minutes.rounded(.down))
+    }
+
     public func overlaps(_ other: ShiftTiming) -> Bool {
         start < other.end && other.start < end
     }

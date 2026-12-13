@@ -87,6 +87,8 @@ struct BudgetView: View {
                     BillReminderForm(plan: plan, reminder: reminder(for: plan))
                 case .cadence(let plan):
                     BillCadenceForm(plan: plan, today: today)
+                case .pause(let plan):
+                    BillPauseForm(plan: plan, today: today)
                 case .revision(let plan):
                     if let currency = accounts.first(where: { $0.id == plan.accountID })?.currency {
                         BillScheduleRevisionForm(
@@ -248,28 +250,33 @@ struct BudgetView: View {
                                 } else {
                                     Text(plan.recurrence.title).foregroundStyle(.secondary)
                                 }
-                                Button {
-                                    editor = Editor(mode: .reminder(plan))
+                                Menu {
+                                    Button {
+                                        editor = Editor(mode: .reminder(plan))
+                                    } label: {
+                                        Label(
+                                            reminder(for: plan) == nil
+                                                ? "Set reminder" : "Edit reminder",
+                                            systemImage: "bell")
+                                    }
+                                    if plan.stoppedOn == nil && plan.recurrence != .once {
+                                        Button("Revise schedule") {
+                                            editor = Editor(mode: .revision(plan))
+                                        }
+                                        Button("Change frequency") {
+                                            editor = Editor(mode: .cadence(plan))
+                                        }
+                                        Button("Pause dates") {
+                                            editor = Editor(mode: .pause(plan))
+                                        }
+                                        Button("Stop future bills", role: .destructive) {
+                                            planToStop = plan
+                                        }
+                                    }
                                 } label: {
-                                    Label(
-                                        reminder(for: plan) == nil
-                                            ? "Set reminder" : "Edit reminder", systemImage: "bell")
+                                    Label("Schedule options", systemImage: "ellipsis.circle")
                                 }
                                 .buttonStyle(.borderless)
-                                if plan.stoppedOn == nil && plan.recurrence != .once {
-                                    Button("Revise schedule") {
-                                        editor = Editor(mode: .revision(plan))
-                                    }
-                                    .buttonStyle(.borderless)
-                                    Button("Change frequency") {
-                                        editor = Editor(mode: .cadence(plan))
-                                    }
-                                    .buttonStyle(.borderless)
-                                    Button("Stop future bills", role: .destructive) {
-                                        planToStop = plan
-                                    }
-                                    .buttonStyle(.borderless)
-                                }
                             }
                         }
                     }
@@ -433,6 +440,7 @@ struct BudgetView: View {
             case reminder(BillPlan)
             case revision(BillPlan)
             case cadence(BillPlan)
+            case pause(BillPlan)
         }
         let id = UUID()
         let mode: Mode

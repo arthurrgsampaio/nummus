@@ -1,9 +1,6 @@
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
-
 import UniformTypeIdentifiers
 
 struct MoneyReportView: View {
@@ -20,6 +17,8 @@ struct MoneyReportView: View {
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
     @Query private var entries: [LedgerEntry]
+    @Query private var funds: [SavingsFund]
+    @Query private var movements: [FundMovement]
     @Query private var employers: [Employer]
     @Query private var payroll: [PayrollReceipt]
     @State private var period: Period = .month
@@ -37,7 +36,9 @@ struct MoneyReportView: View {
                 filters(currency)
                 if let window = calendar.dateInterval(of: period.component, for: date ?? today) {
                     let report = report(currency, in: window)
+                    let portfolio = portfolio(currency, in: window)
                     summary(report)
+                    if let portfolio { portfolioSection(portfolio) }
                     breakdown("Income by source", for: report, kind: .income) {
                         $0.source ?? $0.employer ?? NummusLanguage.text("Unassigned")
                     }
@@ -50,9 +51,9 @@ struct MoneyReportView: View {
                     breakdown("Spending by category", for: report, kind: .expense) {
                         $0.category ?? NummusLanguage.text("Uncategorized")
                     }
-                    if !report.items.isEmpty {
+                    if !report.items.isEmpty || portfolio != nil {
                         Button {
-                            document = CSVReportDocument(csv: report.csv())
+                            document = CSVReportDocument(csv: report.csv(portfolio: portfolio))
                             confirmsExport = true
                         } label: {
                             Label("Export CSV", systemImage: "square.and.arrow.up")
@@ -142,6 +143,41 @@ struct MoneyReportView: View {
     private func move(_ step: Int) {
         let start = calendar.dateInterval(of: period.component, for: date ?? today)?.start ?? today
         date = calendar.date(byAdding: period.component, value: step, to: start)
+    }
+
+    private func portfolio(_ currency: Currency, in window: DateInterval) -> MoneyReport.Portfolio?
+    {
+        guard window.start <= today,
+            let lastDay = calendar.date(byAdding: .day, value: -1, to: window.end)
+        else { return nil }
+        let day = min(lastDay, today)
+        let visible = accounts.filter { accountID == nil || accountID == $0.id }
+        guard visible.contains(where: { $0.currency == currency && $0.openingDay <= day })
+        else { return nil }
+        let balances = FundBalances(
+            accounts: visible, entries: entries, funds: funds, movements: movements)
+        guard let snapshot = try? balances.totals(for: currency, through: day),
+            let saved = try? balances.netContributions(for: currency, during: window)
+        else { return nil }
+        return MoneyReport.Portfolio(
+            day: day, accountName: visible.first(where: { $0.id == accountID })?.name,
+            balances: snapshot, saved: saved)
+    }
+
+    private func portfolioSection(_ report: MoneyReport.Portfolio) -> some View {
+        let style = Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: locale, calendar: calendar, timeZone: .gmt)
+        return Section {
+            AvailableBalanceView(balance: report.balances, prominent: false)
+            LabeledContent(
+                "Net fund contributions", value: report.saved.displayText(locale: locale))
+        } header: {
+            Text("Balances on \(report.day.formatted(style))")
+        } footer: {
+            Text(
+                "Fund movements change the reserved balance and are separate from income and expenses."
+            )
+        }
     }
 
     private func report(_ currency: Currency, in window: DateInterval) -> MoneyReport {

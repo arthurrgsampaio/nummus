@@ -164,11 +164,47 @@ struct BillOccurrence: Identifiable {
 
     @MainActor
     func setSkipped(_ value: Bool, in context: ModelContext) throws {
+        try stageSkip(value, in: context)
+        try LedgerDraft.commit(in: context)
+    }
+
+    @MainActor
+    private func stageSkip(_ value: Bool, in context: ModelContext) throws {
         try requireNoInstallments(in: context)
         let event = try eventForUpdate(in: context)
         guard event.ledgerID == nil else { throw BillIssue.closedOccurrence }
         event.setSkipped(value)
-        try LedgerDraft.commit(in: context)
+    }
+
+    @MainActor
+    static func pause(
+        _ plan: BillPlan, from first: Date, through last: Date, today: Date,
+        in context: ModelContext
+    ) throws -> Int {
+        let calendar = LedgerDates.calendar
+        let start = calendar.startOfDay(for: first)
+        let lastDay = calendar.startOfDay(for: last)
+        guard plan.recurrence != .once, plan.stoppedOn == nil, start >= today, lastDay >= start,
+            let end = calendar.date(byAdding: .day, value: 1, to: lastDay)
+        else { throw BillIssue.invalidRevisionDate }
+        let planID = plan.id
+        let events = try context.fetch(
+            FetchDescriptor<BillEvent>(predicate: #Predicate { $0.planID == planID }))
+        let installments = try context.fetch(FetchDescriptor<BillInstallment>())
+        let items = make(
+            plans: [plan], events: events, installments: installments,
+            in: DateInterval(start: start, end: end)
+        ).filter { $0.isOpen && !$0.hasInstallments }
+
+        guard !items.isEmpty else { return 0 }
+        do {
+            for item in items { try item.stageSkip(true, in: context) }
+            try LedgerDraft.commit(in: context)
+            return items.count
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 
     @MainActor

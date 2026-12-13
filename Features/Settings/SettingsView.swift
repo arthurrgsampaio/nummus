@@ -32,6 +32,7 @@ struct SettingsView: View {
     @Environment(\.locale) private var locale
     @AppStorage(NummusLanguage.storageKey) private var language: NummusLanguage = .system
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
+    @AppStorage("work.travelGapMinutes") private var travelGap = 0
     @Binding var appearance: AppAppearance
 
     var body: some View {
@@ -68,6 +69,16 @@ struct SettingsView: View {
             Section("Data and Privacy") {
                 NavigationLink("Backup and restore") { BackupSettingsView() }
                 NavigationLink("Privacy") { PrivacySettingsView() }
+            }
+
+            Section("Work") {
+                Picker("Travel time between employers", selection: $travelGap) {
+                    Text("Off").tag(0)
+                    ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in
+                        Text(minutesText(minutes)).tag(minutes)
+                    }
+                }
+                .pickerStyle(.navigationLink)
             }
 
             Section("Notifications") {

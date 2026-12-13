@@ -5,6 +5,11 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
+- Choose the first or second occurrence of a repeated local shift time and enable an optional travel-gap warning between employers.
+- Report confirmed payroll, payslip taxes and closed-period differences by month or year, with CSV export.
+- Include historical balances, reservations and net fund contributions in Money reports and CSV.
+- Compare monthly posted activity, dated receipts, open bills, remaining spending and savings targets.
+- Pause recurring bills for a date range while retaining their schedule and existing payments.
 - Export and restore optional password-protected Files backups while retaining plaintext backup compatibility.
 - Add optional alerts for unconfirmed receipts, projected shortfalls, monthly savings targets and backups.
 - Consolidated daily cash flow by currency with individual account shortfall warnings.
@@ -61,6 +66,7 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Estimate net pay with an optional deduction percentage in dated pay terms. Each shift retains the applied estimate inputs.
 
 ### Changed
+- Dispatch release validation manually and run the test suites before packaging the same revision.
 - Lead with available balances in Home, Money and account detail. Keep total and reserved money as supporting amounts.
 - Replace Home month controls and detailed projections with a short upcoming preview and a shortcut to Budget cash flow. Group Money filters and add actions.
 - Replace the coin mark with an angled N on a dark indigo icon in both system appearances.

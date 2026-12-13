@@ -68,6 +68,10 @@ Five primary tabs: **Home, Work, Money, Budget, Funds**. Settings is accessible 
 | 24 | Quick actions: small grid of common actions, consistent symbols and concise names. |
 | 26 | Income analysis: actual vs expected totals, positive additions and unexpected deductions, explained/unknown differences with text labels and chart accessibility. |
 
+## Integrated history and planning
+
+Work shows a first/second occurrence choice only for repeated local shift times and a nonblocking travel warning when configured. The normal shift form keeps its two native date and time controls. Payroll history opens from Work history using the selected interval and employer. Money reports keep reserve and wealth summaries alongside actual activity. Budget places monthly assumptions in a disclosure and groups recurring schedule actions in one menu.
+
 ## Reusable SwiftUI components
 
 Start small and extract only when reuse becomes concrete. Suggested naming: `NummusTheme`, `MetricCard`, `MoneyText`, `SectionHeader`, `AccountRow`, `TransactionRow`, `PaymentRow`, `ShiftRow`, `FundProgressCard`, `FormField`, `PrimaryButton`, `StatusLabel`, `EmptyStateView`, `QuickActionSheet`, `CashFlowChart`.
