@@ -118,29 +118,35 @@ struct BillCashFlowView: View {
         self.pending = pending
         self.today = today
         self.end = end
-        _selectedID = State(initialValue: balances.accounts.first { $0.id == accountID }?.id)
+        let first = balances.accounts.count == 1 ? balances.accounts.first?.id : nil
+        _selectedID = State(
+            initialValue: balances.accounts.first { $0.id == accountID }?.id ?? first)
     }
 
     var body: some View {
         List {
-            if !balances.accounts.isEmpty {
+            if balances.accounts.count > 1 {
                 Picker("Account", selection: $selectedID) {
                     Text("All accounts").tag(UUID?.none)
                     ForEach(balances.accounts) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
             if let account = balances.accounts.first(where: { $0.id == selectedID }) {
-                if expectations.contains(where: { $0.isOpen && $0.accountID == account.id })
-                    || payroll.contains(where: {
-                        $0.accountID == account.id && $0.cancelledAt == nil
-                    })
-                {
-                    Toggle("Include dated expected income", isOn: $includesExpected)
-                }
-                if budgets.contains(where: {
-                    $0.currencyCode == account.currencyCode && $0.month < end
-                }) {
-                    Toggle("Model remaining spending", isOn: $includesSpending)
+                let canIncludeReceipts =
+                    expectations.contains {
+                        $0.isOpen && $0.accountID == account.id && $0.dueDay != nil
+                    }
+                    || payroll.contains { $0.accountID == account.id && $0.cancelledAt == nil }
+                let canModelSpending = spendingAccounts.contains { $0.id == account.id }
+                if canIncludeReceipts || canModelSpending {
+                    DisclosureGroup("Forecast options") {
+                        if canIncludeReceipts {
+                            Toggle("Include dated expected income", isOn: $includesExpected)
+                        }
+                        if canModelSpending {
+                            Toggle("Model remaining spending", isOn: $includesSpending)
+                        }
+                    }
                 }
                 if let opening = try? balances.snapshot(for: account).unreserved,
                     let flow = try? forecast(
@@ -152,11 +158,13 @@ struct BillCashFlowView: View {
                     Text("Projection unavailable")
                 }
             } else if !balances.accounts.isEmpty {
-                Toggle("Include dated expected income", isOn: $includesExpected)
-                if !spendingAccounts.isEmpty {
-                    Picker("Model spending in", selection: $spendingAccountID) {
-                        Text("No modeled spending").tag(UUID?.none)
-                        ForEach(spendingAccounts) { Text($0.name).tag(Optional($0.id)) }
+                DisclosureGroup("Forecast options") {
+                    Toggle("Include dated expected income", isOn: $includesExpected)
+                    if !spendingAccounts.isEmpty {
+                        Picker("Model spending in", selection: $spendingAccountID) {
+                            Text("No modeled spending").tag(UUID?.none)
+                            ForEach(spendingAccounts) { Text($0.name).tag(Optional($0.id)) }
+                        }
                     }
                 }
                 ForEach(currencies, id: \.self) { currency in
@@ -268,21 +276,19 @@ struct BillCashFlowView: View {
                     }
                 }
             }
-            if includesSpending {
-                Section {
+            Section {
+                LabeledContent(
+                    "Current safe-to-spend estimate",
+                    value: flow.conservativeHeadroom.displayText(locale: locale))
+                if !flow.receipts.isEmpty {
                     LabeledContent(
-                        "Current safe-to-spend estimate",
-                        value: flow.conservativeHeadroom.displayText(locale: locale))
-                    if includesExpected {
-                        LabeledContent(
-                            "Projected headroom",
-                            value: flow.projectedHeadroom.displayText(locale: locale))
-                    }
-                } footer: {
-                    Text(
-                        "Current safe-to-spend excludes expected receipts. The estimate applies to this account and the selected horizon, using the bills and spending you entered."
-                    )
+                        "Projected headroom",
+                        value: flow.projectedHeadroom.displayText(locale: locale))
                 }
+            } footer: {
+                Text(
+                    "Current safe-to-spend excludes expected receipts. The estimate applies to this account and the selected horizon, using the bills and spending you entered."
+                )
             }
             Section("Daily projection") {
                 Chart {

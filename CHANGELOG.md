@@ -5,7 +5,6 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 ### Added
-- Select a planning month in Home and see account-level headroom after bills, with a separate expected-receipts scenario.
 - Export and restore optional password-protected Files backups while retaining plaintext backup compatibility.
 - Add optional alerts for unconfirmed receipts, projected shortfalls, monthly savings targets and backups.
 - Consolidated daily cash flow by currency with individual account shortfall warnings.
@@ -62,6 +61,9 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Estimate net pay with an optional deduction percentage in dated pay terms. Each shift retains the applied estimate inputs.
 
 ### Changed
+- Lead with available balances in Home, Money and account detail. Keep total and reserved money as supporting amounts.
+- Replace Home month controls and detailed projections with a short upcoming preview and a shortcut to Budget cash flow. Group Money filters and add actions.
+- Replace the coin mark with an angled N on a dark indigo icon in both system appearances.
 - Account icons follow the account type automatically.
 - Use the owner's default unpaid break thresholds when an employer has no custom rules.
 - Select a complete start and end date and time when creating or editing a shift, including shifts spanning several days.

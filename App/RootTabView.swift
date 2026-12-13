@@ -11,8 +11,11 @@ struct RootTabView: View {
             NavigationStack {
                 HomeView(
                     appearance: $appearance, openMoney: { selectedTab = .money },
-                    openWork: { selectedTab = .work }, openBudget: { selectedTab = .budget },
-                    openFunds: { selectedTab = .funds })
+                    openCashFlow: {
+                        selectedTab = .budget
+                        billRoute.forecastAccountID = nil
+                        billRoute.planning = .projectedShortfall
+                    })
             }
             .tabItem {
                 Label("Home", systemImage: "house")

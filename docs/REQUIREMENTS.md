@@ -64,7 +64,7 @@ Nummus connects work, pay, balances, expenses and future plans. Native iPhone ap
 - NOTIF-02: schedule bounded rolling horizon, stable occurrence IDs, reschedule after edits/launch/foreground and cancel on completion. Deep links to relevant item, handle deleted items. iOS delivery and background execution not guaranteed; budget warnings recalculated when app runs, not a live bank monitor. Confirm on physical device.
 
 ### REPORT — Dashboard and analytics
-- REPORT-01: Home actual balances, reserved/free, expected next payments, upcoming bills, current/projected safe-to-spend, month selector and shifts. Details under Work/Money/Budget/Funds.
+- REPORT-01: Home emphasizes the current posted balance available after fund reservations, with reserved and total balances secondary. Show a short preview of upcoming shifts and dated payments, and a shortcut to cash flow. Budget owns the month selector and current/projected safe-to-spend. Money owns accounts and transaction filters, Work owns the calendar and payroll, and Funds owns savings movements.
 - REPORT-02: per-month/year/employer/category/source/currency/account reports for paid hours, gross/net (estimate vs actual), actual income, tips, commissions, recorded taxes, discrepancy categories, effective income/hour (matched periods), spending, savings, wealth. No treating normal taxes as unexplained loss. Exclude transfers and balance corrections from income totals. Export CSV.
 
 ### SYS — Data, privacy and release

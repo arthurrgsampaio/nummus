@@ -123,7 +123,9 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Move savings into a separate tracked account with a linked transfer and reservation, including foreign amounts and a fee.
 - [x] Show an account-level safe-to-spend estimate in the selected budget scenario without including expected receipts.
 - [x] Consolidate daily projections by currency while showing every account shortfall. Variable spending is assigned to one explicitly selected account.
-- [x] Add Home month navigation and current and projected safe-to-spend estimates per active account using posted balances and outstanding bills.
+- [x] Prioritize available balances in Home and Money, group transaction filters, and keep month navigation and safe-to-spend estimates in Budget.
+- [x] Replace the coin icon with the dark Nummus N monogram.
+- [ ] Verify the simplified layout and icon on iPhone in both languages and appearances.
 - [ ] Validate cash-flow assumptions and the overview on iPhone.
 
 ## v1.0 release checks

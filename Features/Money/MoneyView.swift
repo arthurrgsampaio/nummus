@@ -56,9 +56,11 @@ struct MoneyView: View {
                         Section("Accounts") { ForEach(activeAccounts) { accountLink($0) } }
                     }
                     if !archivedIDs.isEmpty {
-                        Section("Archived accounts") {
-                            ForEach(accounts.filter { archivedIDs.contains($0.id) }) {
-                                accountLink($0)
+                        Section {
+                            DisclosureGroup("Archived accounts") {
+                                ForEach(accounts.filter { archivedIDs.contains($0.id) }) {
+                                    accountLink($0)
+                                }
                             }
                         }
                     }
@@ -70,17 +72,8 @@ struct MoneyView: View {
                     }
                 }
                 .nummusCanvas()
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            editor = Editor(mode: .account(nil))
-                        } label: {
-                            Label("Add account", systemImage: "plus")
-                        }
-                    }
-                }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    if !activeAccounts.isEmpty { transactionMenu() }
+                    transactionMenu(allowsAccountCreation: true)
                 }
             }
         }
@@ -152,18 +145,7 @@ struct MoneyView: View {
         return Section("Balances") {
             ForEach(currencies, id: \.self) { currency in
                 if let total = try? balances.totals(for: currency) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(currency.rawValue).font(.subheadline).foregroundStyle(.secondary)
-                        Text(total.actual.displayText(locale: locale))
-                            .font(.largeTitle.bold().monospacedDigit())
-                        if total.reserved.minorUnits > 0 {
-                            LabeledContent(
-                                "Reserved", value: total.reserved.displayText(locale: locale))
-                            LabeledContent(
-                                "Unreserved", value: total.unreserved.displayText(locale: locale))
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
+                    AvailableBalanceView(balance: total)
                 } else {
                     Text("\(currency.rawValue) balance unavailable")
                 }
@@ -187,8 +169,28 @@ struct MoneyView: View {
                 && (employerFilter == nil
                     || (matchedEmployers[entry.id] ?? entry.employerID) == employerFilter)
         }
-        let visible = showsHistory ? filtered : Array(filtered.prefix(15))
+        let visible = showsHistory ? filtered : Array(filtered.prefix(5))
         return Section {
+            if !entries.isEmpty { transactionFilters }
+            if visible.isEmpty {
+                Text("No transactions").foregroundStyle(.secondary)
+            }
+            ForEach(visible) { entry in transactionLink(entry) }
+            if !showsHistory, filtered.count > visible.count {
+                Button("View all transactions") { showsHistory = true }
+            }
+        } header: {
+            Text(showsHistory ? "Transactions" : "Recent transactions")
+        }
+    }
+
+    private var hasActiveFilters: Bool {
+        accountFilter != nil || kindFilter != nil || currencyFilter != nil || categoryFilter != nil
+            || sourceFilter != nil || employerFilter != nil || dateFilter != .all
+    }
+
+    private var transactionFilters: some View {
+        DisclosureGroup {
             if accounts.count > 1 {
                 Picker("Account", selection: $accountFilter) {
                     Text("All accounts").tag(UUID?.none)
@@ -230,24 +232,31 @@ struct MoneyView: View {
                     }
                 }
             }
-            if !entries.isEmpty { additionalFilters }
-            if visible.isEmpty {
-                Text("No transactions").foregroundStyle(.secondary)
+            additionalFilters
+            if hasActiveFilters {
+                Button("Reset filters") {
+                    accountFilter = nil
+                    kindFilter = nil
+                    dateFilter = .all
+                    currencyFilter = nil
+                    categoryFilter = nil
+                    sourceFilter = nil
+                    employerFilter = nil
+                }
             }
-            ForEach(visible) { entry in transactionLink(entry) }
-            if !showsHistory, filtered.count > visible.count {
-                Button("View all transactions") { showsHistory = true }
-            }
-        } header: {
-            Text(showsHistory ? "Transactions" : "Recent transactions")
+        } label: {
+            Label(
+                hasActiveFilters ? "Filters applied" : "Filters",
+                systemImage: "line.3.horizontal.decrease")
         }
+        .accessibilityIdentifier("money-filters")
     }
 
     private var additionalFilters: some View {
         let categories = Set(entries.compactMap(\.category)).sorted()
         let incomeSources = Set(entries.filter { $0.kind == .income }.compactMap(\.name)).sorted()
         let currencies = Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
-        return DisclosureGroup("More filters") {
+        return Group {
             if currencies.count > 1 {
                 Picker("Currency", selection: $currencyFilter) {
                     Text("All currencies").tag(Currency?.none)
@@ -272,20 +281,16 @@ struct MoneyView: View {
                     ForEach(employers) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
-            Button("Reset additional filters") {
-                currencyFilter = nil
-                categoryFilter = nil
-                sourceFilter = nil
-                employerFilter = nil
-            }
         }
     }
 
-    private func transactionMenu(account: CashAccount? = nil) -> some View {
+    private func transactionMenu(
+        account: CashAccount? = nil, allowsAccountCreation: Bool = false
+    ) -> some View {
         let theme = NummusTheme(colorScheme: colorScheme)
         return Menu {
             ForEach(LedgerKind.allCases, id: \.self) { kind in
-                if kind != .transfer || activeAccounts.count > 1 {
+                if !activeAccounts.isEmpty, kind != .transfer || activeAccounts.count > 1 {
                     Button {
                         addTransaction(kind, account: account)
                     } label: {
@@ -293,8 +298,16 @@ struct MoneyView: View {
                     }
                 }
             }
+            if allowsAccountCreation {
+                if !activeAccounts.isEmpty { Divider() }
+                Button {
+                    editor = Editor(mode: .account(nil))
+                } label: {
+                    Label("Add account", systemImage: "building.columns")
+                }
+            }
         } label: {
-            Label("Add transaction", systemImage: "plus")
+            Label(allowsAccountCreation ? "Add" : "Add transaction", systemImage: "plus")
                 .font(.headline)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -320,7 +333,7 @@ struct MoneyView: View {
     }
 
     private func accountRow(_ account: CashAccount) -> some View {
-        let balance = try? account.balance(entries: entries)
+        let balance = try? balances.snapshot(for: account).unreserved
         let theme = NummusTheme(colorScheme: colorScheme)
         let color = AccentColor(rawValue: account.colorKey) ?? .indigo
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -355,20 +368,13 @@ struct MoneyView: View {
                     Label("Archived account", systemImage: "archivebox").foregroundStyle(.secondary)
                 }
                 if let balance {
-                    Text(balance.actual.displayText(locale: locale))
-                        .font(.largeTitle.bold().monospacedDigit())
-                    if balance.reserved.minorUnits > 0 {
-                        LabeledContent(
-                            "Reserved", value: balance.reserved.displayText(locale: locale))
-                        LabeledContent(
-                            "Unreserved", value: balance.unreserved.displayText(locale: locale))
-                        if balance.unreserved.minorUnits < 0 {
-                            Label(
-                                "Reserved amount exceeds this account balance",
-                                systemImage: "exclamationmark.triangle"
-                            )
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        }
+                    AvailableBalanceView(balance: balance)
+                    if balance.reserved.minorUnits > 0, balance.unreserved.minorUnits < 0 {
+                        Label(
+                            "Reserved amount exceeds this account balance",
+                            systemImage: "exclamationmark.triangle"
+                        )
+                        .font(.subheadline).foregroundStyle(.secondary)
                     }
                 } else {
                     Text("Balance unavailable")

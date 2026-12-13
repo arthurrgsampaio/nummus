@@ -601,6 +601,22 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar"
+          }
+        }
+      }
+    },
     "Add a bank account or cash balance to start tracking your money.": {
       "localizations": {
         "en": {
@@ -1477,6 +1493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disponível após as contas"
+          }
+        }
+      }
+    },
+    "Available balance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Available balance"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saldo disponível"
           }
         }
       }
@@ -2489,6 +2521,22 @@
         }
       }
     },
+    "Coming up": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coming up"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que vem a seguir"
+          }
+        }
+      }
+    },
     "Compared with estimate": {
       "localizations": {
         "en": {
@@ -3013,6 +3061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cruza o limite de um período"
+          }
+        }
+      }
+    },
+    "Currencies and exchange rates": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Currencies and exchange rates"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moedas e taxas de câmbio"
           }
         }
       }
@@ -4985,6 +5049,38 @@
         }
       }
     },
+    "Filters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtros"
+          }
+        }
+      }
+    },
+    "Filters applied": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filters applied"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtros aplicados"
+          }
+        }
+      }
+    },
     "Final payment": {
       "localizations": {
         "en": {
@@ -5045,6 +5141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conta de destino da previsão"
+          }
+        }
+      }
+    },
+    "Forecast options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forecast options"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opções de projeção"
           }
         }
       }
@@ -6617,6 +6729,22 @@
         }
       }
     },
+    "Next bill": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next bill"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próxima conta"
+          }
+        }
+      }
+    },
     "Next month": {
       "localizations": {
         "en": {
@@ -6645,6 +6773,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Próximo período"
+          }
+        }
+      }
+    },
+    "Next shift": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next shift"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Próximo turno"
           }
         }
       }
@@ -7621,6 +7765,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vencido"
+          }
+        }
+      }
+    },
+    "Overdue bill": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overdue bill"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conta vencida"
           }
         }
       }
@@ -9401,6 +9561,22 @@
         }
       }
     },
+    "Reserved in funds": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reserved in funds"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado nos cofrinhos"
+          }
+        }
+      }
+    },
     "Reset additional filters": {
       "localizations": {
         "en": {
@@ -9413,6 +9589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Limpar filtros adicionais"
+          }
+        }
+      }
+    },
+    "Reset filters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset filters"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limpar filtros"
           }
         }
       }
@@ -11893,6 +12085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conta de destino"
+          }
+        }
+      }
+    },
+    "Total balance": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total balance"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saldo total"
           }
         }
       }

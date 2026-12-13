@@ -1,6 +1,35 @@
 import NummusCore
 import SwiftUI
 
+struct AvailableBalanceView: View {
+    @Environment(\.locale) private var locale
+
+    let balance: FundBalances.Snapshot
+    var prominent = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Available balance")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            Text(balance.unreserved.displayText(locale: locale))
+                .font((prominent ? Font.largeTitle : .title2).weight(.bold).monospacedDigit())
+                .accessibilityIdentifier("available-balance")
+            LabeledContent("Reserved in funds", value: balance.reserved.displayText(locale: locale))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            LabeledContent("Total balance") {
+                Text(balance.actual.displayText(locale: locale))
+                    .accessibilityIdentifier("total-balance")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
 extension AccountKind {
     var title: LocalizedStringKey {
         switch self {
