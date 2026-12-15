@@ -62,7 +62,9 @@ final class ShiftRecord {
             try ShiftPaidBreak.apply(minutes: 0, to: id, in: context)
             try EstimatedDeduction.apply(nil, to: .shift(id), in: context)
             try ShiftPaySource.apply(nil, to: id, in: context)
+            let changedShiftID = id
             context.delete(self)
+            try PayrollPeriods.refreshOpenForecasts(affectedShifts: [changedShiftID], in: context)
             try context.save()
             WorkReminders.updateAfterSave(in: context)
         } catch {

@@ -2,7 +2,7 @@
 
 Your time. Your money. Your future.
 
-Nummus is a private, native iOS app for tracking work, payroll, personal finances, budgets and savings funds. It is offline-first, with optional online exchange-rate updates. No bank credentials, backend or user account are required.
+Nummus is a native iOS app for tracking work, payroll, personal finances, budgets and savings funds. It is offline-first, with optional online exchange-rate updates. No bank credentials, backend or user account are required.
 
 **Status:** v0.0.1 infrastructure was verified on iPhone. Foundation and the Work milestone are in progress. Employer registration, currency, colors and editing have been exercised on iPhone. Work includes a local shift calendar, multi-day scheduling, employer break rules, weekly, monthly and yearly summaries, week copying, and actual hours with an original schedule snapshot. Money includes local accounts, account archiving and deletion for unused accounts, actual income and expenses, adjustments, transfers, and balances by currency. Money also tracks expected income, provides monthly and yearly reports, and exports actual activity as CSV. Budget includes recurring bills, upcoming payment forecasts, linked payment confirmation and installments, monthly spending and savings targets, opt-in bill reminders, recurring schedule revisions, and daily bill cash flow. Payroll records payslip drafts, actual deductions and confirmed or matched deposits. Payroll also supports configured schedules, reviewed pay periods and partial or final reconciliation. Funds reserves existing money for goals. Home leads with available money, summarizes recorded income and spending for the current month, and previews upcoming bills, receipts and shifts. Budget owns monthly planning and cash flow.
 
@@ -43,4 +43,4 @@ Settings includes an English and Brazilian Portuguese language picker, local bac
 
 Create a short-lived branch, implement a small vertical slice, add tests, update the relevant docs, run checks, then merge into `main`. Tag tested releases using SemVer (`v0.0.1`, etc.). Keep financial data, credentials, signing files and personal backups out of Git.
 
-Private personal project. No public distribution or license grant is intended. Reference images and gallery are documentation, not application resources.
+Personal project. The source repository is public. Device records and signing material are local. No App Store distribution or license grant is intended. Reference images and gallery are documentation, not application resources.

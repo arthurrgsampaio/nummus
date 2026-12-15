@@ -15,11 +15,12 @@ public struct ForecastPayment: Identifiable, Sendable {
     public let net: Money?
     public let received: Money
     public let closed: Bool
+    public let includesScheduledShifts: Bool
 
     public init(
         id: String, source: String, accountID: UUID?, payday: Date?,
         workedFrom: Date? = nil, workedThrough: Date? = nil, gross: Money? = nil,
-        net: Money?, received: Money, closed: Bool = false
+        net: Money?, received: Money, closed: Bool = false, includesScheduledShifts: Bool = false
     ) {
         self.id = id
         self.source = source
@@ -31,6 +32,7 @@ public struct ForecastPayment: Identifiable, Sendable {
         self.net = net
         self.received = received
         self.closed = closed
+        self.includesScheduledShifts = includesScheduledShifts
     }
 
     public func outstanding() throws -> Money? {
@@ -47,7 +49,13 @@ public struct ForecastPayment: Identifiable, Sendable {
     }
 
     public static func dailyTotals(_ payments: [Self]) throws -> [Money] {
-        let outstanding = try payments.compactMap { try $0.outstanding() }
+        try outstandingTotals(payments)
+    }
+
+    public static func outstandingTotals(_ payments: [Self]) throws -> [Money] {
+        let outstanding = try payments.compactMap { try $0.outstanding() }.filter {
+            $0.minorUnits > 0
+        }
         return try Dictionary(grouping: outstanding, by: \.currency)
             .map { currency, amounts in
                 try Money.total(minorUnits: amounts.map(\.minorUnits), currency: currency)

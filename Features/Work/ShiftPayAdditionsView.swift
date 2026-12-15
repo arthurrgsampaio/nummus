@@ -33,7 +33,7 @@ struct ShiftPayAdditionsView: View {
                 }
             } footer: {
                 Text(
-                    "Record extra gross pay for this shift using the employer’s actual rule. Saved payroll estimates change only when you explicitly revise the period."
+                    "Record extra gross pay for this shift using the employer’s actual rule. Open payroll forecasts update. Periods with receipt history keep their saved estimates."
                 )
             }
         }
@@ -49,7 +49,12 @@ struct ShiftPayAdditionsView: View {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
                 context.delete(item)
-                do { try LedgerDraft.commit(in: context) } catch {
+                do {
+                    try PayrollPeriods.refreshOpenForecasts(affectedShifts: [shift.id], in: context)
+                    try LedgerDraft.commit(in: context)
+                    WorkReminders.updateAfterSave(in: context)
+                } catch {
+                    context.rollback()
                     self.error = LedgerIssue.message(for: error)
                 }
             }
@@ -125,8 +130,13 @@ private struct ShiftPayAdditionForm: View {
             }
             guard value.minorUnits > 0 else { throw LedgerIssue.invalidAmount }
             context.insert(ShiftPayAddition(shiftID: shift.id, amount: value, title: name))
+            try PayrollPeriods.refreshOpenForecasts(affectedShifts: [shift.id], in: context)
             try LedgerDraft.commit(in: context)
+            WorkReminders.updateAfterSave(in: context)
             dismiss()
-        } catch { self.error = LedgerIssue.message(for: error) }
+        } catch {
+            context.rollback()
+            self.error = LedgerIssue.message(for: error)
+        }
     }
 }

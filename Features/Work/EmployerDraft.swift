@@ -1,7 +1,5 @@
 import Foundation
-
 import NummusCore
-
 import SwiftData
 
 struct EmployerDraft {
@@ -86,6 +84,7 @@ struct EmployerDraft {
                 try EstimatedDeduction.apply(deduction, to: .terms(terms.id), in: context)
             }
             if refreshScheduledShifts {
+                var refreshed = Set<UUID>()
                 for shift in shifts where shift.status == .scheduled {
                     let applicable = employer.termsEffective(at: shift.start)
                     guard originallyMatching.contains(shift.id) || applicable?.id == terms.id else {
@@ -97,7 +96,9 @@ struct EmployerDraft {
                         try EstimatedDeduction.find(.terms($0.id), in: context)?.percentage
                     }
                     try EstimatedDeduction.apply(percentage, to: .shift(shift.id), in: context)
+                    refreshed.insert(shift.id)
                 }
+                try PayrollPeriods.refreshOpenForecasts(affectedShifts: refreshed, in: context)
             }
             try context.save()
         } catch {

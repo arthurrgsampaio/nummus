@@ -1,19 +1,16 @@
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
 
 struct EmployerForm: View {
     enum Mode {
-        case create(Currency)
+        case create(Currency, AccentColor)
         case editProfile(Employer)
         case addTerms(Employer, percentage: Decimal?)
         case correctTerms(Employer, EmploymentTerms, percentage: Decimal?)
     }
 
     @Environment(\.calendar) private var calendar
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
@@ -27,8 +24,9 @@ struct EmployerForm: View {
         self.mode = mode
         var draft = EmployerDraft()
         switch mode {
-        case .create(let currency):
+        case .create(let currency, let color):
             draft.currency = currency
+            draft.color = color
         case .editProfile(let employer):
             draft.name = employer.name
             draft.color = AccentColor(rawValue: employer.colorKey) ?? .indigo
@@ -104,14 +102,7 @@ struct EmployerForm: View {
             TextField("Employer name", text: $draft.name)
                 .textContentType(.organizationName)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Calendar color")
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 56))], alignment: .leading) {
-                    ForEach(AccentColor.allCases, id: \.self) { option in
-                        colorSwatch(for: option)
-                    }
-                }
-            }
+            CategoryColorPicker(selection: $draft.color)
 
             Picker("Icon", selection: $draft.icon) {
                 ForEach(EmployerIcon.allCases, id: \.self) { option in
@@ -119,31 +110,6 @@ struct EmployerForm: View {
                 }
             }
         }
-    }
-
-    private func colorSwatch(for option: AccentColor) -> some View {
-        let theme = NummusTheme(colorScheme: colorScheme)
-        let selected = draft.color == option
-
-        return Button {
-            draft.color = option
-        } label: {
-            Circle()
-                .fill(option.color(using: theme))
-                .frame(width: 32, height: 32)
-                .overlay {
-                    if selected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .symbolRenderingMode(.palette)
-                            .foregroundStyle(theme.text, theme.surface)
-                    }
-                }
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(option.title))
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var termsFields: some View {

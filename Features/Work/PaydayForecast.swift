@@ -32,6 +32,11 @@ struct PaymentAgenda {
         let overrideByID = Dictionary(
             uniqueKeysWithValues: overrides.map { ($0.paymentID, $0.day) })
         let assignedIDs = Set(assignments.map(\.shiftID))
+        let scheduledIDs = Set(shifts.filter { $0.status == .scheduled }.map(\.id))
+        let periodsWithScheduledShifts = Set(
+            assignments.filter {
+                scheduledIDs.contains($0.shiftID)
+            }.map(\.periodID))
         var result: [Entry] = []
         for period in saved {
             let id = "payroll.\(period.id)"
@@ -51,12 +56,21 @@ struct PaymentAgenda {
                         workedFrom: period.start, workedThrough: period.cutoff,
                         gross: Money(minorUnits: period.gross, currency: currency),
                         net: period.expectedNet.map { Money(minorUnits: $0, currency: currency) },
-                        received: paid, closed: actual.contains { $0.link.isFinal }),
+                        received: paid, closed: actual.contains { $0.link.isFinal },
+                        includesScheduledShifts: periodsWithScheduledShifts.contains(period.id)),
                     employerID: period.employerID, periodID: period.id, expectationID: nil))
         }
 
         let employerIDs = Set(schedules.map(\.employerID) + revisions.map(\.employerID))
         let calendar = LedgerDates.calendar
+        let movedCutoffs = overrides.reduce(into: [UUID: Set<Date>]()) { dates, move in
+            guard includes(move.day) else { return }
+            let parts = move.paymentID.split(separator: ".")
+            guard parts.count == 4, parts[0] == "generated",
+                let employer = UUID(uuidString: String(parts[1])), let seconds = Int64(parts[2])
+            else { return }
+            dates[employer, default: []].insert(Date(timeIntervalSince1970: Double(seconds)))
+        }
         for employerID in employerIDs {
             let history = revisions.filter { $0.employerID == employerID }.sorted {
                 $0.effectiveDay < $1.effectiveDay
@@ -70,7 +84,13 @@ struct PaymentAgenda {
                     && !assignedIDs.contains($0.id)
             }
             for (rules, revision) in choices {
-                for period in rules.periods(paidIn: window, calendar: calendar) {
+                let moved = movedCutoffs[employerID, default: []].flatMap { day in
+                    rules.periods(
+                        cutoffsIn: DateInterval(start: day, duration: 86_400), calendar: calendar)
+                }
+                var seen = Set<Date>()
+                for period in rules.periods(paidIn: window, calendar: calendar) + moved
+                where seen.insert(period.cutoff).inserted {
                     let applicable = history.last { $0.effectiveDay <= period.cutoff }
                     let hasEarlierRule = legacy != nil || revision?.id != history.first?.id
                     guard applicable?.id == revision?.id,
@@ -104,18 +124,23 @@ struct PaymentAgenda {
                         }?.id
                         let identifier =
                             "generated.\(employerID).\(Int64(period.cutoff.timeIntervalSince1970)).\(code)"
+                        let payday = overrideByID[identifier] ?? period.payday
+                        guard includes(payday) else { continue }
                         result.append(
                             Entry(
                                 payment: ForecastPayment(
                                     id: identifier, source: employerName(employerID),
                                     accountID: accountID,
-                                    payday: period.payday, workedFrom: period.start,
+                                    payday: payday, workedFrom: period.start,
                                     workedThrough: period.cutoff,
                                     gross: Money(minorUnits: estimate.gross, currency: currency),
                                     net: estimate.net.map {
                                         Money(minorUnits: $0, currency: currency)
                                     },
-                                    received: Money(minorUnits: 0, currency: currency)),
+                                    received: Money(minorUnits: 0, currency: currency),
+                                    includesScheduledShifts: group.contains {
+                                        $0.status == .scheduled
+                                    }),
                                 employerID: employerID, periodID: nil, expectationID: nil))
                     }
                 }

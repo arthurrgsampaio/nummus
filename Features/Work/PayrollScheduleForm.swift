@@ -13,6 +13,9 @@ struct PayrollScheduleForm: View {
     @State private var effective = Date.now
     @State private var second = 31
     @State private var offset = 0
+    @State private var intervalDays = 21
+    @State private var usesFixedPayday = false
+    @State private var paydayDay = 28
     @State private var weekend: PayrollCalendar.WeekendRule = .unchanged
     @State private var accountID: UUID?
     @State private var error: LocalizedStringKey?
@@ -36,6 +39,7 @@ struct PayrollScheduleForm: View {
                     Text("Every two weeks").tag(PayrollCalendar.Cycle.fortnightly)
                     Text("Twice a month").tag(PayrollCalendar.Cycle.twiceMonthly)
                     Text("Monthly").tag(PayrollCalendar.Cycle.monthly)
+                    Text("Custom interval").tag(PayrollCalendar.Cycle.customDays)
                 }
                 DatePicker(
                     "Applies to cutoffs from", selection: $effective, displayedComponents: .date)
@@ -44,7 +48,21 @@ struct PayrollScheduleForm: View {
                     if cycle == .twiceMonthly {
                         Stepper("Second cutoff day: \(second)", value: $second, in: 2...31)
                     }
-                    Stepper("Payday offset: \(offset) days", value: $offset, in: -31...60)
+                    if cycle == .customDays {
+                        Stepper(
+                            "Cutoff every \(intervalDays) days", value: $intervalDays, in: 1...120)
+                    }
+                    if cycle == .monthly {
+                        Toggle("Use a fixed day of the month", isOn: $usesFixedPayday)
+                            .nummusControlTint()
+                    }
+                    if cycle == .monthly, usesFixedPayday {
+                        Stepper("Payday on day \(paydayDay)", value: $paydayDay, in: 1...31)
+                        Text("Uses the first matching payday on or after the cutoff.")
+                            .foregroundStyle(.secondary)
+                    } else {
+                        Stepper("Payday offset: \(offset) days", value: $offset, in: -31...60)
+                    }
                     Picker("Weekend payday", selection: $weekend) {
                         Text("Keep date").tag(PayrollCalendar.WeekendRule.unchanged)
                         Text("Previous weekday").tag(PayrollCalendar.WeekendRule.before)
@@ -75,6 +93,9 @@ struct PayrollScheduleForm: View {
             anchor = rules?.anchor ?? today
             offset = rules?.offset ?? 0
             second = rules?.secondCutoff ?? 31
+            intervalDays = rules?.intervalDays ?? 21
+            usesFixedPayday = rules?.fixedPayday != nil
+            paydayDay = rules?.fixedPayday ?? 28
             weekend = rules?.weekend ?? .unchanged
             accountID = recent?.accountID
             effective = today
@@ -97,7 +118,8 @@ struct PayrollScheduleForm: View {
 
         let rules = PayrollCalendar(
             cycle: cycle, anchor: anchor, secondCutoff: second,
-            offset: offset, weekend: weekend)
+            offset: offset, weekend: weekend, intervalDays: intervalDays,
+            fixedPayday: cycle == .monthly && usesFixedPayday ? paydayDay : nil)
         for old in history where old.effectiveDay == date { context.delete(old) }
         context.insert(
             PayrollScheduleRevision(

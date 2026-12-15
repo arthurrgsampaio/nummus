@@ -1,7 +1,5 @@
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
 
 struct EmployersView: View {
@@ -68,7 +66,10 @@ struct EmployersView: View {
         }
         .sheet(isPresented: $showsNewEmployer) {
             NavigationStack {
-                EmployerForm(mode: .create(reportingCurrency))
+                EmployerForm(
+                    mode: .create(
+                        reportingCurrency,
+                        AccentColor.suggested(excluding: employers.map(\.colorKey))))
             }
         }
     }

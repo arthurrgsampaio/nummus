@@ -60,7 +60,9 @@ struct MoneyReportView: View {
                     breakdown("Income by source", for: report, kind: .income) {
                         $0.source ?? $0.employer ?? NummusLanguage.text("Unassigned")
                     }
-                    breakdown("Income by employer", for: report, kind: .income) {
+                    breakdown(
+                        "Income by employer", for: report, kind: .income, color: employerColor
+                    ) {
                         $0.employer ?? NummusLanguage.text("Unassigned")
                     }
                     breakdown("Income by category", for: report, kind: .income) {
@@ -319,7 +321,7 @@ struct MoneyReportView: View {
     @ViewBuilder
     private func breakdown(
         _ title: LocalizedStringKey, for report: MoneyReport, kind: MoneyReport.Kind,
-        label: (MoneyReport.Item) -> String
+        color: (String) -> Color? = { _ in nil }, label: (MoneyReport.Item) -> String
     ) -> some View {
         if let groups = try? report.breakdown(kind, by: label),
             let maximum = groups.first?.amount.minorUnits.magnitude
@@ -331,12 +333,19 @@ struct MoneyReportView: View {
                         ProgressView(
                             value: Double(group.amount.minorUnits.magnitude), total: Double(maximum)
                         )
-                        .tint(NummusTheme(colorScheme: colorScheme).accent)
+                        .tint(color(group.label) ?? NummusTheme(colorScheme: colorScheme).accent)
                         .accessibilityHidden(true)
                     }
                 }
             }
         }
+    }
+
+    private func employerColor(_ name: String) -> Color? {
+        let matches = employers.filter { $0.name == name }
+        guard matches.count == 1, let employer = matches.first else { return nil }
+        return AccentColor(rawValue: employer.colorKey)?
+            .color(using: NummusTheme(colorScheme: colorScheme))
     }
 
     private func display(_ amount: Money?) -> String {

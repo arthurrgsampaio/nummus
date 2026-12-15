@@ -15,3 +15,18 @@ enum EmployerIcon: String, CaseIterable {
         }
     }
 }
+
+struct EmployerIdentityLabel: View {
+    @Environment(\.colorScheme) private var colorScheme
+    let employer: Employer
+
+    var body: some View {
+        let theme = NummusTheme(colorScheme: colorScheme)
+        let color = AccentColor(rawValue: employer.colorKey) ?? .indigo
+        Label {
+            Text(employer.name)
+        } icon: {
+            Image(systemName: employer.iconName).foregroundStyle(color.color(using: theme))
+        }
+    }
+}

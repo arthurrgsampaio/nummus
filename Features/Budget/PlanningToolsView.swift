@@ -13,6 +13,12 @@ struct PlanningData: DynamicProperty {
     @Query private var revisions: [BillScheduleRevision]
     @Query private var installments: [BillInstallment]
 
+    func pendingBills(before end: Date) -> [BillOccurrence] {
+        BillOccurrence.pending(
+            plans: bills, events: events, revisions: revisions, installments: installments,
+            before: end)
+    }
+
     @MainActor
     func projection(
         account: CashAccount, today: Date, end: Date, receipts: [BillCashFlow.Receipt],
@@ -21,11 +27,8 @@ struct PlanningData: DynamicProperty {
         let balances = FundBalances(
             accounts: payments.accounts, entries: entries, funds: funds, movements: movements)
         let opening = try balances.snapshot(for: account, through: today).unreserved
-        let pending = BillOccurrence.pending(
-            plans: bills, events: events, revisions: revisions, installments: installments,
-            before: end)
         return try BillCashFlow(
-            account: account, opening: opening, pending: pending,
+            account: account, opening: opening, pending: pendingBills(before: end),
             today: today, end: end, payroll: receipts, variableSpending: spending)
     }
 }

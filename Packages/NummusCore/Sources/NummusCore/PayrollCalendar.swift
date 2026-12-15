@@ -2,7 +2,7 @@ import Foundation
 
 public struct PayrollCalendar: Sendable {
     public enum Cycle: String, CaseIterable, Sendable {
-        case manual, weekly, fortnightly, twiceMonthly, monthly
+        case manual, weekly, fortnightly, twiceMonthly, monthly, customDays
     }
 
     public enum WeekendRule: String, CaseIterable, Sendable {
@@ -19,23 +19,31 @@ public struct PayrollCalendar: Sendable {
     public let cycle: Cycle
     public let anchor: Date
     public let secondCutoff: Int
+    public let intervalDays: Int
+    public let fixedPayday: Int?
     public let offset: Int
     public let weekend: WeekendRule
 
     public init(
-        cycle: Cycle, anchor: Date, secondCutoff: Int = 31, offset: Int, weekend: WeekendRule
+        cycle: Cycle, anchor: Date, secondCutoff: Int = 31, offset: Int, weekend: WeekendRule,
+        intervalDays: Int = 21, fixedPayday: Int? = nil
     ) {
         self.cycle = cycle
         self.anchor = anchor
         self.secondCutoff = secondCutoff
+        self.intervalDays = intervalDays
+        self.fixedPayday = fixedPayday
         self.offset = offset
         self.weekend = weekend
     }
 
     public func periods(paidIn window: DateInterval, calendar: Calendar) -> [Period] {
+        let maxOffset = fixedPayday == nil ? offset : 31
+        let minOffset = fixedPayday == nil ? offset : 0
         guard (-31...60).contains(offset),
-            let lower = calendar.date(byAdding: .day, value: -offset - 40, to: window.start),
-            let upper = calendar.date(byAdding: .day, value: -offset + 3, to: window.end),
+            let lower = calendar.date(
+                byAdding: .day, value: -maxOffset - lookback, to: window.start),
+            let upper = calendar.date(byAdding: .day, value: -minOffset + 3, to: window.end),
             lower < upper
         else { return [] }
         return periods(
@@ -45,7 +53,7 @@ public struct PayrollCalendar: Sendable {
     }
 
     public func periods(cutoffsIn window: DateInterval, calendar: Calendar) -> [Period] {
-        guard let lower = calendar.date(byAdding: .day, value: -40, to: window.start) else {
+        guard let lower = calendar.date(byAdding: .day, value: -lookback, to: window.start) else {
             return []
         }
         return periods(
@@ -54,10 +62,29 @@ public struct PayrollCalendar: Sendable {
         ).filter { window.start <= $0.cutoff && $0.cutoff < window.end }
     }
 
+    private var lookback: Int {
+        cycle == .customDays && (1...120).contains(intervalDays) ? max(40, intervalDays + 3) : 40
+    }
+
+    private func paymentDate(for cutoff: Date, calendar: Calendar) -> Date? {
+        guard cycle == .monthly, let day = fixedPayday, (1...31).contains(day) else {
+            return calendar.date(byAdding: .day, value: offset, to: cutoff)
+        }
+        guard let month = calendar.dateInterval(of: .month, for: cutoff),
+            let candidate = date(on: day, in: month.start, calendar: calendar)
+        else { return nil }
+        return candidate >= cutoff ? candidate : date(on: day, in: month.end, calendar: calendar)
+    }
+
+    private func date(on day: Int, in monthStart: Date, calendar: Calendar) -> Date? {
+        guard let days = calendar.range(of: .day, in: .month, for: monthStart) else { return nil }
+        return calendar.date(byAdding: .day, value: min(day, days.count) - 1, to: monthStart)
+    }
+
     private func periods(using cutoffs: [Date], calendar: Calendar) -> [Period] {
         zip(cutoffs, cutoffs.dropFirst()).compactMap { previous, cutoff in
             guard let start = calendar.date(byAdding: .day, value: 1, to: previous),
-                var payday = calendar.date(byAdding: .day, value: offset, to: cutoff)
+                var payday = paymentDate(for: cutoff, calendar: calendar)
             else { return nil }
             while weekend != .unchanged, calendar.isDateInWeekend(payday) {
                 guard
@@ -80,7 +107,22 @@ public struct PayrollCalendar: Sendable {
         case .monthly:
             BillRecurrence.monthly.dates(anchoredAt: anchor, in: window, calendar: calendar)
         case .twiceMonthly: twiceMonthly(in: window, calendar: calendar)
+        case .customDays: customCutoffs(in: window, calendar: calendar)
         }
+    }
+
+    private func customCutoffs(in window: DateInterval, calendar: Calendar) -> [Date] {
+        guard (1...120).contains(intervalDays) else { return [] }
+        let elapsed = calendar.dateComponents([.day], from: anchor, to: window.start).day ?? 0
+        var distance = max(0, elapsed / intervalDays) * intervalDays
+        var dates: [Date] = []
+        while let date = calendar.date(byAdding: .day, value: distance, to: anchor),
+            date < window.end
+        {
+            if window.start <= date { dates.append(date) }
+            distance += intervalDays
+        }
+        return dates
     }
 
     private func twiceMonthly(in window: DateInterval, calendar: Calendar) -> [Date] {

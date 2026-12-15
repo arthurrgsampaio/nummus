@@ -25,6 +25,7 @@ struct PayPeriodDetail: View {
     var body: some View {
         List {
             Section("Work period") {
+                EmployerIdentityLabel(employer: employer)
                 LabeledContent("Starts", value: period.start.formatted(dateStyle))
                 LabeledContent("Cutoff", value: period.cutoff.formatted(dateStyle))
                 LabeledContent("Payday", value: period.payday.formatted(dateStyle))

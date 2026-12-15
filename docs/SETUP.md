@@ -37,7 +37,9 @@ If the compiler cannot find `stdlib.h`, check the MSVC C++ build tools and Windo
 
 ## 2. GitHub
 
-Use the existing private repository. Check Actions usage and quota before the first macOS job. Review the local changes and establish `main` on the remote when authorized. CI is manual or called by the IPA workflow. Feature pushes and pull request updates do not start a hosted runner after this workflow change is active. The manual IPA workflow becomes available once it exists on the default branch. Keep credentials and device pairing files local.
+The source repository is public. Standard GitHub-hosted runners are available under the [public repository policy](https://docs.github.com/en/actions/concepts/billing-and-usage). The project uses manual workflows. For a quick hosted package check, run **CI** with **Run the portable package and formatting checks only** enabled. Run `python scripts/check-localization.py` locally to check UTF-8 string catalogs.
+
+Treat Git history, pull requests, workflow logs and uploaded artifacts as public. Keep databases, exports, credentials, signing files and personal device captures local. Review new public content and use synthetic fixtures. The IPA workflow remains available from the default branch and uploads only the unsigned IPA.
 
 ## 3. Build and download the unsigned IPA
 

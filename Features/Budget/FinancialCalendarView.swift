@@ -6,31 +6,45 @@ struct FinancialCalendarView: View {
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.modelContext) private var context
-    private var sources = PaymentAgendaSources()
+    private var planning = PlanningData()
+    private var sources: PaymentAgendaSources { planning.payments }
+    @State private var date: Date
     @State private var moveDate = Date.now
     @State private var moving: PaymentAgenda.Entry?
     @State private var error: LocalizedStringKey?
 
-    let window: DateInterval
     let today: Date
-    let bills: [BillOccurrence]
 
-    init(window: DateInterval, today: Date, bills: [BillOccurrence] = []) {
-        self.window = window
+    init(date: Date, today: Date) {
+        _date = State(initialValue: date)
         self.today = today
-        self.bills = bills
     }
 
     var body: some View {
+        let calendar = LedgerDates.calendar
+        let month = calendar.dateInterval(of: .month, for: date)
         List {
-            if let agenda = sources.agenda(from: window.start, until: window.end, today: today) {
+            Section {
+                HStack {
+                    monthButton(-1)
+                    Text(date.formatted(monthStyle)).font(.headline)
+                        .frame(maxWidth: .infinity)
+                    monthButton(1)
+                }
+            }
+            if let month,
+                let agenda = sources.agenda(from: month.start, until: month.end, today: today)
+            {
                 let dated = Dictionary(
                     grouping: agenda.entries.compactMap { entry in
                         entry.payment.payday.map { DayEntry(day: $0, entry: entry) }
                     }, by: \.day)
                 let due = Dictionary(
-                    grouping: bills.filter { $0.isOpen && contains($0.day) }, by: \.day)
+                    grouping: planning.pendingBills(before: month.end).filter {
+                        month.start <= $0.day && $0.day < month.end
+                    }, by: \.day)
                 let days = Set(dated.keys).union(due.keys).sorted()
+                monthlyTotals(dated.values.flatMap { $0.map(\.entry.payment) })
                 if days.isEmpty && agenda.entries.isEmpty {
                     ContentUnavailableView("No payments in this period", systemImage: "calendar")
                 }
@@ -93,7 +107,47 @@ struct FinancialCalendarView: View {
         .nummusCanvas()
     }
 
-    private func contains(_ day: Date) -> Bool { window.start <= day && day < window.end }
+    private func monthButton(_ offset: Int) -> some View {
+        Button {
+            if let month = LedgerDates.calendar.dateInterval(of: .month, for: date),
+                let next = LedgerDates.calendar.date(
+                    byAdding: .month, value: offset, to: month.start)
+            {
+                date = next
+            }
+        } label: {
+            Image(systemName: offset < 0 ? "chevron.left" : "chevron.right")
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(offset < 0 ? Text("Previous month") : Text("Next month"))
+    }
+
+    @ViewBuilder
+    private func monthlyTotals(_ payments: [ForecastPayment]) -> some View {
+        let totals = try? ForecastPayment.outstandingTotals(payments)
+        let hasUnknown = payments.contains { !$0.closed && $0.net == nil }
+        if totals?.isEmpty == false || hasUnknown {
+            Section("Expected this month") {
+                ForEach(totals ?? [], id: \.currency) { total in
+                    LabeledContent(total.currency.rawValue) {
+                        Text(total.displayText(locale: locale)).font(
+                            .title3.bold().monospacedDigit())
+                    }
+                }
+                if hasUnknown {
+                    Text("Payments with unknown net amounts are excluded from totals.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private var monthStyle: Date.FormatStyle {
+        Date.FormatStyle(locale: locale, calendar: LedgerDates.calendar, timeZone: .gmt)
+            .month(.wide).year()
+    }
 
     private var dateStyle: Date.FormatStyle {
         Date.FormatStyle(locale: locale, calendar: LedgerDates.calendar, timeZone: .gmt)
@@ -108,7 +162,7 @@ struct FinancialCalendarView: View {
             NavigationLink {
                 PayPeriodDetail(period: period, employer: employer, today: today)
             } label: {
-                paymentRow(entry.payment)
+                paymentRow(entry)
             }
             .swipeActions(allowsFullSwipe: false) {
                 if !entry.payment.closed {
@@ -127,7 +181,7 @@ struct FinancialCalendarView: View {
                     account: sources.accounts.first { $0.id == expected.accountID },
                     accounts: sources.activeAccounts, today: today)
             } label: {
-                paymentRow(entry.payment)
+                paymentRow(entry)
             }
             .swipeActions(allowsFullSwipe: false) {
                 Button("Reschedule", systemImage: "calendar.badge.clock") {
@@ -150,34 +204,49 @@ struct FinancialCalendarView: View {
                 .environment(\.calendar, LedgerDates.calendar)
                 .environment(\.timeZone, .gmt)
             } label: {
-                paymentRow(entry.payment)
+                paymentRow(entry)
+            }
+            .swipeActions(allowsFullSwipe: false) {
+                Button("Reschedule", systemImage: "calendar.badge.clock") {
+                    moveDate = max(today, payday)
+                    moving = entry
+                }
             }
         } else {
-            paymentRow(entry.payment)
+            paymentRow(entry)
         }
     }
 
-    private func paymentRow(_ item: ForecastPayment) -> some View {
+    private func paymentRow(_ entry: PaymentAgenda.Entry) -> some View {
+        let item = entry.payment
         let status = item.status(asOf: today)
         let theme = NummusTheme(colorScheme: colorScheme)
+        let employer = sources.employers.first { $0.id == entry.employerID }
         return VStack(alignment: .leading, spacing: 5) {
-            LabeledContent(item.source) {
+            LabeledContent {
                 if let remaining = try? item.outstanding() {
-                    Text(remaining.displayText(locale: locale)).monospacedDigit()
+                    Text(remaining.displayText(locale: locale)).font(.headline.monospacedDigit())
                 } else if item.closed {
-                    Text(item.received.displayText(locale: locale)).monospacedDigit()
+                    Text(item.received.displayText(locale: locale)).font(
+                        .headline.monospacedDigit())
+                } else {
+                    Text("Net estimate unavailable").foregroundStyle(theme.secondaryText)
+                }
+            } label: {
+                Label {
+                    Text(item.source).font(.headline)
+                } icon: {
+                    Image(systemName: employer?.iconName ?? "arrow.down.left")
+                        .foregroundStyle(
+                            employer.flatMap { AccentColor(rawValue: $0.colorKey) }?
+                                .color(using: theme) ?? theme.positive)
                 }
             }
             if let gross = item.gross {
                 LabeledContent("Estimated gross", value: gross.displayText(locale: locale))
             }
-            if let net = item.net {
-                LabeledContent("Estimated net", value: net.displayText(locale: locale))
-            } else if item.gross != nil {
-                Text("Net estimate unavailable").foregroundStyle(.secondary)
-            }
             if let start = item.workedFrom, let end = item.workedThrough {
-                Text("\(start.formatted(dateStyle)) – \(end.formatted(dateStyle))")
+                Text("\(start.formatted(dateStyle)) ? \(end.formatted(dateStyle))")
             }
             switch status {
             case .received:
@@ -189,8 +258,11 @@ struct FinancialCalendarView: View {
             case .expected, .partial:
                 Label(title(status), systemImage: "clock").foregroundStyle(theme.secondaryText)
             }
+            if item.includesScheduledShifts, !item.closed {
+                Text("Includes scheduled shifts").foregroundStyle(theme.secondaryText)
+            }
             if item.accountID == nil, !item.closed {
-                Text("No destination").foregroundStyle(.secondary)
+                Text("No destination").foregroundStyle(theme.secondaryText)
             }
         }
         .font(.subheadline)
