@@ -321,7 +321,7 @@ struct MoneyReportView: View {
     @ViewBuilder
     private func breakdown(
         _ title: LocalizedStringKey, for report: MoneyReport, kind: MoneyReport.Kind,
-        color: (String) -> Color? = { _ in nil }, label: (MoneyReport.Item) -> String
+        color: @escaping (String) -> Color? = { _ in nil }, label: (MoneyReport.Item) -> String
     ) -> some View {
         if let groups = try? report.breakdown(kind, by: label),
             let maximum = groups.first?.amount.minorUnits.magnitude
