@@ -150,6 +150,7 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add an expanded palette and custom HEX input using existing color keys. Show employer markers, a legend, and today-on-entry in Work.
 - [x] Add custom payroll intervals and fixed monthly paydays, generated date overrides, monthly receipt totals and scheduled-shift labels.
 - [x] Correct literal character corruption in the string catalog and add an automated UTF-8 and localization check.
+- [x] Validate [build 29](https://github.com/arthurrgsampaio/nummus/actions/runs/49641916488) with 21 portable tests, 58 app tests and 5 UI tests. Verify the downloadable iPhone IPA, its bundle identifier and its Brazilian Portuguese strings.
 - [ ] Verify on the iPhone with a backup and an in-place update. Check a multi-employer day, an overnight shift, date reset after a tab switch, a sheet edit, and custom colors in both appearances.
 - [ ] Verify one weekly payment a week after cutoff and one monthly fixed payday, a moved prediction, a partial receipt, and month-end totals with the phone offline. Review both languages at an accessibility text size.
 
