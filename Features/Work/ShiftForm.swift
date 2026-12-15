@@ -4,13 +4,17 @@ import SwiftUI
 
 struct ShiftForm: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
+    @AppStorage("work.travelGapMinutes") private var travelGap = 0
     @Query private var employerBreakRules: [EmployerBreakRule]
     @Query private var deductions: [EstimatedDeduction]
     @Query private var plans: [ShiftPlanSnapshot]
     @State private var draft: ShiftDraft
     @State private var error: LocalizedStringKey?
     @State private var overlapNames: String?
+    @State private var confirmedStart: Date?
+    @State private var confirmedEnd: Date?
     @State private var confirmsDeletion = false
 
     let calendar: Calendar
@@ -24,6 +28,8 @@ struct ShiftForm: View {
         editing: ShiftRecord?, onSave: @escaping (Date) -> Void
     ) {
         _draft = State(initialValue: draft)
+        _confirmedStart = State(initialValue: editing?.start)
+        _confirmedEnd = State(initialValue: editing?.end)
         self.calendar = calendar
         self.employers = employers
         self.otherShifts = otherShifts
@@ -41,8 +47,12 @@ struct ShiftForm: View {
                 }
                 DatePicker(
                     "Starts", selection: $draft.start, displayedComponents: [.date, .hourAndMinute])
+                repeatedTimePicker(
+                    "Start time occurrence", date: $draft.start, confirmed: $confirmedStart)
                 DatePicker(
                     "Ends", selection: $draft.end, displayedComponents: [.date, .hourAndMinute])
+                repeatedTimePicker(
+                    "End time occurrence", date: $draft.end, confirmed: $confirmedEnd)
             }
 
             if let plan = plans.first(where: { $0.shiftID == editing?.id }) {
@@ -101,9 +111,9 @@ struct ShiftForm: View {
                     LabeledContent("Duration", value: minutesText(timing.durationMinutes))
                     LabeledContent("Break") {
                         if summary.paidBreakMinutes > 0 {
-                            Text("\(minutesText(summary.paidBreakMinutes)) paid")
+                            Text("Paid break · \(minutesText(summary.paidBreakMinutes))")
                         } else if timing.unpaidBreakMinutes > 0 {
-                            Text("\(minutesText(timing.unpaidBreakMinutes)) unpaid")
+                            Text("Unpaid break · \(minutesText(timing.unpaidBreakMinutes))")
                         } else {
                             Text("None")
                         }
@@ -113,24 +123,38 @@ struct ShiftForm: View {
                         if let estimate = estimate(for: timing) {
                             LabeledContent(
                                 "Estimated gross",
-                                value: estimate.pay.gross.formatted(.currency(code: estimate.code)))
+                                value: estimate.pay.gross.formatted(
+                                    .currency(code: estimate.code).locale(locale)))
                             if let net = estimate.pay.net {
                                 LabeledContent(
                                     "Estimated net",
-                                    value: net.formatted(.currency(code: estimate.code)))
+                                    value: net.formatted(
+                                        .currency(code: estimate.code).locale(locale)))
                             }
                         }
                     }
                 }
-                if draft.status != .cancelled, hasAnotherEmployer(for: timing) {
-                    Section {
-                        Label(
-                            "Two employers on the same day", systemImage: "exclamationmark.triangle"
-                        )
+                if draft.status != .cancelled {
+                    let gap = shortTravelGap(for: timing)
+                    if gap != nil || hasAnotherEmployer(for: timing) {
+                        Section {
+                            if let gap {
+                                Label(
+                                    "Time between employers: \(minutesText(gap))",
+                                    systemImage: "exclamationmark.triangle")
+                            } else {
+                                Label(
+                                    "Two employers on the same day",
+                                    systemImage: "exclamationmark.triangle")
+                            }
+                        }
                     }
                 }
             }
-            if editing != nil {
+            if let editing {
+                Section {
+                    NavigationLink("Shift pay additions") { ShiftPayAdditionsView(shift: editing) }
+                }
                 Section {
                     Button("Delete shift", role: .destructive) {
                         confirmsDeletion = true
@@ -224,6 +248,47 @@ struct ShiftForm: View {
         }
     }
 
+    @ViewBuilder
+    private func repeatedTimePicker(
+        _ title: LocalizedStringKey, date: Binding<Date>, confirmed: Binding<Date?>
+    ) -> some View {
+        let options = occurrences(of: date.wrappedValue)
+        if options.count == 2 {
+            Picker(
+                title,
+                selection: Binding(
+                    get: {
+                        confirmed.wrappedValue == date.wrappedValue ? confirmed.wrappedValue : nil
+                    },
+                    set: { choice in
+                        confirmed.wrappedValue = choice
+                        if let choice { date.wrappedValue = choice }
+                    }
+                )
+            ) {
+                Text("Choose occurrence").tag(Date?.none)
+                Text("First occurrence").tag(Optional(options[0]))
+                Text("Second occurrence").tag(Optional(options[1]))
+            }
+            Text("The clock shows this time twice because of the time change.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
+    }
+
+    private func occurrences(of date: Date) -> [Date] {
+        ShiftCivilTime.occurrences(of: date, on: date, in: calendar)
+    }
+
+    private func shortTravelGap(for timing: ShiftTiming) -> Int? {
+        guard travelGap > 0 else { return nil }
+        return otherShifts.compactMap { shift -> Int? in
+            guard shift.status != .cancelled, shift.employerID != draft.employerID,
+                let other = shift.timing, let gap = timing.gapMinutes(to: other), gap < travelGap
+            else { return nil }
+            return gap
+        }.min()
+    }
+
     private func hasAnotherEmployer(for timing: ShiftTiming) -> Bool {
         guard let lastDay = calendar.dateInterval(of: .day, for: timing.end.addingTimeInterval(-1))
         else { return false }
@@ -235,6 +300,12 @@ struct ShiftForm: View {
     }
 
     private func save(allowOverlap: Bool = false) {
+        guard occurrences(of: draft.start).count != 2 || confirmedStart == draft.start,
+            occurrences(of: draft.end).count != 2 || confirmedEnd == draft.end
+        else {
+            error = "Choose which occurrence to use for the repeated shift time."
+            return
+        }
         do {
             guard let employer = employers.first(where: { $0.id == draft.employerID }) else {
                 throw ShiftDraftError.archivedEmployer
@@ -249,7 +320,7 @@ struct ShiftForm: View {
             let names = Set(
                 otherShifts.filter { ids.contains($0.employerID) }.map { shift in
                     employers.first(where: { $0.id == shift.employerID })?.name
-                        ?? String(localized: "another employer")
+                        ?? NummusLanguage.text("another employer")
                 })
             overlapNames = names.sorted().formatted(.list(type: .and))
         } catch ShiftDraftError.duplicate {
@@ -258,6 +329,9 @@ struct ShiftForm: View {
             error = "Choose an end date and time after the start."
         } catch ShiftTimingError.invalidBreak {
             error = "Enter a break in whole minutes between zero and the shift duration."
+        } catch ShiftDraftError.additionsRequireOriginalTerms {
+            error =
+                "Remove the pay additions before changing the employer or currency of this shift."
         } catch ShiftDraftError.archivedEmployer {
             error = "Choose an active employer to save this shift."
         } catch {
@@ -278,5 +352,6 @@ extension ShiftStatus {
 
 func minutesText(_ minutes: Int) -> String {
     Duration.seconds(Double(minutes) * 60).formatted(
-        .units(allowed: [.hours, .minutes], width: .abbreviated))
+        .units(allowed: [.hours, .minutes], width: .abbreviated)
+            .locale(NummusLanguage.current.locale))
 }

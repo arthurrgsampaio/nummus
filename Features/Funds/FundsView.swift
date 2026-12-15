@@ -38,18 +38,22 @@ struct FundsView: View {
                 }
             } else {
                 List {
-                    Section("Total reserved") {
-                        ForEach(currencies, id: \.self) { currency in
-                            let ids = Set(
-                                funds.filter { account(for: $0)?.currency == currency }.map(\.id))
-                            let amounts = movements.filter { ids.contains($0.fundID) }.map(
-                                \.minorUnits)
-                            if let total = try? Money.total(minorUnits: amounts, currency: currency)
-                            {
-                                LabeledContent(
-                                    currency.rawValue, value: total.displayText(locale: locale)
-                                )
-                                .font(.title2.bold().monospacedDigit())
+                    Section {
+                        DisclosureGroup("Total reserved") {
+                            ForEach(currencies, id: \.self) { currency in
+                                let ids = Set(
+                                    funds.filter { account(for: $0)?.currency == currency }.map(
+                                        \.id))
+                                let amounts = movements.filter { ids.contains($0.fundID) }.map(
+                                    \.minorUnits)
+                                if let total = try? Money.total(
+                                    minorUnits: amounts, currency: currency)
+                                {
+                                    LabeledContent(
+                                        currency.rawValue, value: total.displayText(locale: locale)
+                                    )
+                                    .font(.title2.bold().monospacedDigit())
+                                }
                             }
                         }
                     }
@@ -67,6 +71,7 @@ struct FundsView: View {
                         }
                     }
                 }
+                .nummusCanvas()
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         if !activeAccounts.isEmpty {
@@ -152,7 +157,7 @@ struct FundsView: View {
 
     private func fundCard(_ fund: SavingsFund) -> some View {
         let theme = NummusTheme(colorScheme: colorScheme)
-        let tint = (AccentColor(rawValue: fund.colorKey) ?? .forest).color(using: theme)
+        let tint = (AccentColor(rawValue: fund.colorKey) ?? .indigo).color(using: theme)
         return VStack(alignment: .leading, spacing: 8) {
             Label(fund.name, systemImage: fund.iconName).font(.headline).foregroundStyle(tint)
             if let account = account(for: fund), let currency = account.currency,
@@ -204,6 +209,11 @@ struct FundsView: View {
                         Label("Withdraw", systemImage: "arrow.up.right")
                     }
                     .disabled(saved.minorUnits == 0)
+                }
+                Section {
+                    NavigationLink("Contributions by payday") {
+                        FundPaydayPlanView(fund: fund, account: account, saved: saved)
+                    }
                 }
                 Section("Movements") {
                     if history.isEmpty {

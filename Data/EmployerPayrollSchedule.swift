@@ -5,14 +5,6 @@ import SwiftData
 enum PayrollCadence: String, CaseIterable {
     case manual, weekly, fortnightly, monthly
 
-    var recurrence: BillRecurrence? {
-        switch self {
-        case .manual: nil
-        case .weekly: .weekly
-        case .fortnightly: .fortnightly
-        case .monthly: .monthly
-        }
-    }
 }
 
 enum PayrollWeekendRule: String, CaseIterable {
@@ -50,34 +42,25 @@ final class EmployerPayrollSchedule {
         weekendCode = weekend.rawValue
     }
 
+    var calendarRules: PayrollCalendar {
+        PayrollCalendar(
+            cycle: PayrollCalendar.Cycle(rawValue: cadenceCode) ?? .manual,
+            anchor: cutoffAnchor, offset: daysToPay,
+            weekend: PayrollCalendar.WeekendRule(rawValue: weekendCode) ?? .unchanged)
+    }
+
     func suggestions(around today: Date, after lastCutoff: Date?) -> [PayrollPeriodDates] {
         let calendar = LedgerDates.calendar
-        guard let recurrence = cadence.recurrence,
-            let end = calendar.date(byAdding: .month, value: 4, to: today),
-            let lower = calendar.date(byAdding: .month, value: -3, to: lastCutoff ?? today),
-            max(lower, cutoffAnchor) < end
+        guard let end = calendar.date(byAdding: .month, value: 4, to: today),
+            (lastCutoff ?? today) < end
         else { return [] }
-        let cutoffs = recurrence.dates(
-            anchoredAt: cutoffAnchor, in: DateInterval(start: max(lower, cutoffAnchor), end: end),
-            calendar: calendar)
-        return zip(cutoffs, cutoffs.dropFirst()).compactMap { previous, cutoff in
-            guard lastCutoff.map({ cutoff > $0 }) ?? (cutoff >= today),
-                let start = calendar.date(byAdding: .day, value: 1, to: previous),
-                let rawPayday = calendar.date(byAdding: .day, value: daysToPay, to: cutoff)
-            else { return nil }
-
-            var day = rawPayday
-            if weekend != .unchanged {
-                while calendar.isDateInWeekend(day),
-                    let next = calendar.date(
-                        byAdding: .day, value: weekend == .before ? -1 : 1, to: day)
-                {
-                    day = next
-                }
-            }
-            return PayrollPeriodDates(start: start, cutoff: cutoff, payday: day)
-        }
+        return calendarRules.periods(
+            cutoffsIn: DateInterval(start: lastCutoff ?? today, end: end), calendar: calendar
+        )
+        .filter { dates in lastCutoff.map { dates.cutoff > $0 } ?? true }
+        .map { PayrollPeriodDates(start: $0.start, cutoff: $0.cutoff, payday: $0.payday) }
     }
+
 }
 
 struct PayrollPeriodDates: Identifiable {

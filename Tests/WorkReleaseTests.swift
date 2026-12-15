@@ -55,7 +55,7 @@ func completingAShiftPreservesItsOriginalScheduleAndReportsWorkedHours() throws 
 @MainActor
 @Test
 func generatedPayrollPeriodsReconcileInstallmentsWithoutPostingIncomeAgain() throws {
-    let schema = Schema(versionedSchema: NummusSchemaV12.self)
+    let schema = Schema(versionedSchema: NummusSchemaV14.self)
     let config = ModelConfiguration(
         schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try ModelContainer(for: schema, configurations: [config])

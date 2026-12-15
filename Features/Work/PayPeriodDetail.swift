@@ -8,6 +8,7 @@ struct PayPeriodDetail: View {
     @Query(sort: \PayrollReceipt.receivedDay, order: .reverse) private var receipts:
         [PayrollReceipt]
     @Query private var allLinks: [PayrollPeriodReceipt]
+    @Query private var recordedHours: [PayrollReceiptHours]
     @Query private var assignments: [PayrollPeriodShift]
     @Query private var adjustments: [PayrollAdjustment]
     @State private var addsPayslip = false
@@ -164,11 +165,14 @@ struct PayPeriodDetail: View {
             LabeledContent(
                 "Expected net",
                 value: period.expectedNet.map { display($0, currency: currency) }
-                    ?? String(localized: "Unavailable"))
+                    ?? NummusLanguage.text("Unavailable"))
             if let paid = try? Money.total(
                 minorUnits: active.map { $0.receipt.net }, currency: currency)
             {
                 LabeledContent("Received", value: paid.displayText(locale: locale))
+                if isClosed {
+                    actualBreakdown(paid, currency: currency)
+                }
                 if let expected = period.expectedNet {
                     let estimate = Money(minorUnits: expected, currency: currency)
                     if isClosed, let difference = try? paid.subtracting(estimate),
@@ -189,6 +193,36 @@ struct PayPeriodDetail: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func actualBreakdown(_ paid: Money, currency: Currency) -> some View {
+        let receipts = active.map(\.receipt)
+        let grossAmounts = receipts.compactMap(\.gross)
+        if grossAmounts.count == receipts.count,
+            let actual = try? Money.total(minorUnits: grossAmounts, currency: currency),
+            let difference = try? actual.subtracting(
+                Money(minorUnits: period.gross, currency: currency))
+        {
+            LabeledContent("Gross received", value: actual.displayText(locale: locale))
+            LabeledContent("Gross pay difference", value: difference.displayText(locale: locale))
+        }
+        if let minutes = PayrollReceiptHours.total(for: receipts, recorded: recordedHours) {
+            LabeledContent("Paid time on payslip", value: minutesText(minutes))
+            LabeledContent(
+                "Paid time difference", value: signedMinutes(minutes - period.paidMinutes))
+            if minutes > 0 {
+                let hourlyRate = paid.majorUnits * 60 / Decimal(minutes)
+                LabeledContent(
+                    "Received per paid hour",
+                    value: hourlyRate.formatted(.currency(code: currency.rawValue).locale(locale)))
+            }
+        }
+    }
+
+    private func signedMinutes(_ value: Int) -> String {
+        if value == 0 { return minutesText(0) }
+        return (value < 0 ? "−" : "+") + minutesText(abs(value))
     }
 
     private func draft(_ currency: Currency) -> PayrollDraft {
@@ -217,7 +251,6 @@ struct PayPeriodDetail: View {
         } catch { self.error = payPeriodMessage(error) }
     }
 }
-
 private struct PayrollAdjustmentForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale

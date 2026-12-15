@@ -37,16 +37,16 @@ If the compiler cannot find `stdlib.h`, check the MSVC C++ build tools and Windo
 
 ## 2. GitHub
 
-Use the existing private repository. Check Actions usage and quota before the first macOS job. Review the local changes and establish `main` on the remote when authorized. CI runs on pull requests and pushes to `main` or the Sprint 0 branch. The manual IPA workflow becomes available once it exists on the default branch. Keep credentials and device pairing files local.
+Use the existing private repository. Check Actions usage and quota before the first macOS job. Review the local changes and establish `main` on the remote when authorized. CI is manual or called by the IPA workflow. Feature pushes and pull request updates do not start a hosted runner after this workflow change is active. The manual IPA workflow becomes available once it exists on the default branch. Keep credentials and device pairing files local.
 
 ## 3. Build and download the unsigned IPA
 
 The workflows use Swift 6.4.3 on Linux for portable tests and formatting, and Xcode 26.6 on `macos-26` for the iOS simulator and device builds. The macOS jobs install and verify XcodeGen 2.49.0 and generate `Nummus.xcodeproj` from `project.yml`. The app targets iOS 17 and later. Its source bundle identifier is `com.arthurrodrigues.nummus`.
 
-Once CI passes, run **Build SideStore IPA** in the Actions tab. The equivalent CLI commands are below. Replace `<run-id>` with the ID of the completed run.
+After local checks, run **Build SideStore IPA** once from the integrated branch in the Actions tab. This runs the portable and simulator tests for that revision before packaging. The equivalent CLI commands are below. Replace `<run-id>` with the ID of the completed run.
 
 ```powershell
-gh workflow run ipa.yml --ref main
+gh workflow run ipa.yml --ref <integrated-branch>
 gh run list --workflow ipa.yml --limit 5
 gh run watch <run-id> --exit-status
 gh run download <run-id> --pattern 'Nummus-unsigned-ipa-*' --dir build
@@ -67,6 +67,12 @@ For Sideloadly on Windows, install the Apple components linked by the [official 
 ### SideStore alternative
 
 Follow the current [SideStore prerequisites](https://docs.sidestore.io/docs/installation/prerequisites.html) and [installation guide](https://docs.sidestore.io/docs/installation/install.html) for the installed iOS version. On Windows, use the device support and iloader downloads linked by the guide. Follow the prompts for trust and Developer Mode, connect LocalDevVPN and confirm that SideStore can refresh itself from My Apps. Free signatures typically require refresh within seven days. The device checklist verifies offline use while the signature is valid.
+
+## Weekly backup and reinstall
+
+In Settings, open Backup and restore, then Weekly backup. Choose a private folder in Files outside Nummus, such as a personal iCloud Drive folder. Confirm the last successful backup before relying on it. The app replaces `Nummus weekly backup.json` in that folder. The weekly file is unencrypted and contains app records. The manual encrypted export remains available. iOS controls when background execution runs. Reopening Nummus retries an overdue backup with no additional export step.
+
+After reinstalling, open Backup and restore, select the weekly file from Files, review its contents and queue the restore. Completely close and reopen Nummus to apply it, then choose a backup folder again for future runs.
 
 ## 5. Verify the Sprint 0 release
 

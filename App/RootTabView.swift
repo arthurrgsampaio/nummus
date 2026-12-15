@@ -11,8 +11,11 @@ struct RootTabView: View {
             NavigationStack {
                 HomeView(
                     appearance: $appearance, openMoney: { selectedTab = .money },
-                    openWork: { selectedTab = .work }, openBudget: { selectedTab = .budget },
-                    openFunds: { selectedTab = .funds })
+                    openCashFlow: {
+                        selectedTab = .budget
+                        billRoute.forecastAccountID = nil
+                        billRoute.planning = .projectedShortfall
+                    })
             }
             .tabItem {
                 Label("Home", systemImage: "house")
@@ -77,7 +80,18 @@ struct RootTabView: View {
         .onChange(of: billRoute.expectationID, initial: true) { _, id in
             if id != nil { selectedTab = .money }
         }
+        .onChange(of: billRoute.calendarRequest, initial: true) { _, value in
+            if value != nil { selectedTab = .budget }
+        }
+        .onChange(of: billRoute.planning, initial: true) { _, topic in
+            switch topic {
+            case .backup: selectedTab = .home
+            case .projectedShortfall, .monthlySavings: selectedTab = .budget
+            default: break
+            }
+        }
         .tint(NummusTheme(colorScheme: colorScheme).accent)
+        .background(NummusTheme(colorScheme: colorScheme).background.ignoresSafeArea())
     }
 
     private enum Tab: Hashable {

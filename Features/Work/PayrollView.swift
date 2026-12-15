@@ -29,8 +29,8 @@ struct PayrollView: View {
             }
             Section {
                 NavigationLink("Pay periods") { PayPeriodsView(employerID: employerFilter) }
+                PaydaySummaryView(date: .now, employerID: employerFilter)
             }
-            if !receivedThisMonth.isEmpty { monthlySummary }
             Section("Receipts") {
                 if visible.isEmpty {
                     ContentUnavailableView(
@@ -44,7 +44,7 @@ struct PayrollView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(
                                 employers.first { $0.id == receipt.employerID }?.name
-                                    ?? String(localized: "Employer")
+                                    ?? NummusLanguage.text("Employer")
                             )
                             .font(.headline)
                             Text(receipt.receivedDay, format: dayFormat).foregroundStyle(.secondary)
@@ -125,31 +125,9 @@ struct PayrollView: View {
         receipts.filter { employerFilter == nil || $0.employerID == employerFilter }
     }
 
-    private var receivedThisMonth: [PayrollReceipt] {
-        guard let month = LedgerDates.calendar.dateInterval(of: .month, for: today) else {
-            return []
-        }
-        return visible.filter {
-            $0.wasReceived && $0.receivedDay >= month.start && $0.receivedDay < month.end
-        }
-    }
-
-    private var monthlySummary: some View {
-        let groups = Dictionary(grouping: receivedThisMonth, by: \.currencyCode)
-        return Section("Received this month") {
-            ForEach(groups.keys.sorted(), id: \.self) { code in
-                if let currency = Currency(rawValue: code), let amounts = groups[code]?.map(\.net),
-                    let total = try? Money.total(minorUnits: amounts, currency: currency)
-                {
-                    LabeledContent(code, value: total.displayText(locale: locale))
-                        .font(.title3.bold().monospacedDigit())
-                }
-            }
-        }
-    }
 }
-
 struct PayrollReceiptDetail: View {
+    @Query private var recordedHours: [PayrollReceiptHours]
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
@@ -179,6 +157,11 @@ struct PayrollReceiptDetail: View {
                         Text(
                             "Work period \(start.formatted(dayFormat)) – \(end.formatted(dayFormat))"
                         )
+                    }
+                    if let minutes = recordedHours.first(where: { $0.receiptID == receipt.id })?
+                        .minutes
+                    {
+                        LabeledContent("Paid time on payslip", value: minutesText(minutes))
                     }
                     if let reference = receipt.reference {
                         LabeledContent("Reference", value: reference)
@@ -219,11 +202,13 @@ struct PayrollReceiptDetail: View {
                 }
             }
         }
-        .navigationTitle(employer?.name ?? String(localized: "Payslip"))
+        .navigationTitle(employer?.name ?? NummusLanguage.text("Payslip"))
         .sheet(isPresented: $showsEditor) {
             NavigationStack {
                 PayrollEditor(
-                    draft: PayrollDraft(receipt: receipt, locale: locale),
+                    draft: PayrollDraft(
+                        receipt: receipt, locale: locale,
+                        paid: recordedHours.first { $0.receiptID == receipt.id }?.minutes),
                     employerID: receipt.employerID,
                     employers: employer.map { [$0] } ?? [], today: today, receipt: receipt)
             }

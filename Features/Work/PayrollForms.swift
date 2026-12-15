@@ -7,6 +7,7 @@ extension PayrollIssue {
         switch error {
         case PayrollIssue.finalized: "Only draft payslips can be changed."
         case PayrollIssue.futureReceipt: "Choose a payment date no later than today."
+        case PayrollIssue.invalidPaidTime: "Enter whole hours and minutes from 0 to 59."
         case PayrollIssue.invalidPeriod: "The work period must end on or after it starts."
         case PayrollIssue.currencyMismatch: "The payslip and account must use the same currency."
         case PayrollIssue.duplicateReceipt:
@@ -19,7 +20,6 @@ extension PayrollIssue {
         }
     }
 }
-
 struct PayrollEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -68,6 +68,10 @@ struct PayrollEditor: View {
             }
             Section {
                 DisclosureGroup("Payslip breakdown (optional)") {
+                    TextField("Paid hours (optional)", text: $draft.paidHours).keyboardType(
+                        .numberPad)
+                    TextField("Additional paid minutes", text: $draft.paidMinutes).keyboardType(
+                        .numberPad)
                     TextField("Gross pay", text: $draft.gross).keyboardType(.decimalPad)
                     TextField("PAYE", text: $draft.paye).keyboardType(.numbersAndPunctuation)
                     TextField("USC", text: $draft.usc).keyboardType(.numbersAndPunctuation)
@@ -119,7 +123,6 @@ struct PayrollEditor: View {
         }
     }
 }
-
 struct PayrollConfirmForm: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -127,6 +130,7 @@ struct PayrollConfirmForm: View {
     @Query private var entries: [LedgerEntry]
     @Query private var receipts: [PayrollReceipt]
     @Query private var expectations: [ExpectedIncome]
+    @Query private var expectedIncomeParts: [ExpectedIncomePart]
     @State private var accountID: UUID?
     @State private var matchID: UUID?
     @State private var recordSeparately = false
@@ -161,7 +165,7 @@ struct PayrollConfirmForm: View {
                     Picker("Existing income", selection: $matchID) {
                         Text("Choose transaction").tag(UUID?.none)
                         ForEach(matches) { entry in
-                            Text(entry.name ?? entry.note ?? String(localized: "Income")).tag(
+                            Text(entry.name ?? entry.note ?? NummusLanguage.text("Income")).tag(
                                 Optional(entry.id))
                         }
                     }
@@ -194,7 +198,8 @@ struct PayrollConfirmForm: View {
     private var matches: [LedgerEntry] {
         guard let account else { return [] }
         let linked = PayrollPosting.linkedIDs(receipts).union(
-            ExpectedIncome.linkedIDs(expectations))
+            ExpectedIncome.linkedIDs(expectations)
+        ).union(ExpectedIncomePart.linkedIDs(expectedIncomeParts))
         return entries.filter {
             PayrollPosting.matches($0, receipt: receipt, account: account, linkedIDs: linked)
         }

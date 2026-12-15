@@ -58,6 +58,7 @@ enum WeekCopy {
                 planned.append(timing)
             }
             try context.save()
+            WorkReminders.updateAfterSave(in: context)
         } catch {
             context.rollback()
             throw error
@@ -66,11 +67,12 @@ enum WeekCopy {
     }
 
     private static func followingWeek(_ date: Date, calendar: Calendar) throws -> Date {
-        let wallTime: Set<Calendar.Component> = [.hour, .minute]
-        guard let result = calendar.date(byAdding: .day, value: 7, to: date),
-            calendar.dateComponents(wallTime, from: date)
-                == calendar.dateComponents(wallTime, from: result)
+        guard let day = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: date))
         else { throw WeekCopyError.invalidLocalTime }
+        let choices = ShiftCivilTime.occurrences(of: date, on: day, in: calendar)
+        guard choices.count == 1, let result = choices.first else {
+            throw WeekCopyError.invalidLocalTime
+        }
         return result
     }
 }

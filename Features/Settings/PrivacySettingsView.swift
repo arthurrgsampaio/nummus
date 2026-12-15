@@ -9,7 +9,8 @@ struct PrivacySettingsView: View {
         Form {
             Section {
                 LabeledContent(
-                    "App lock", value: enabled ? String(localized: "On") : String(localized: "Off"))
+                    "App lock",
+                    value: enabled ? NummusLanguage.text("On") : NummusLanguage.text("Off"))
                 Button(enabled ? "Disable app lock" : "Enable app lock") {
                     Task {
                         if await protection.authenticate() {
@@ -34,7 +35,6 @@ struct PrivacySettingsView: View {
         }
     }
 }
-
 struct AppCover: View {
     @Environment(AppProtection.self) private var protection
     @Environment(\.colorScheme) private var colorScheme

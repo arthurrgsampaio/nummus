@@ -5,9 +5,9 @@ struct InfrastructureView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.modelContext) private var modelContext
     @State private var count: Int?
-    @State private var counterError: String?
+    @State private var counterError: LocalizedStringKey?
     @State private var isSchedulingNotification = false
-    @State private var notificationMessage = ""
+    @State private var notificationMessage: LocalizedStringKey = ""
     @State private var showsNotificationResult = false
 
     private var theme: NummusTheme { NummusTheme(colorScheme: colorScheme) }

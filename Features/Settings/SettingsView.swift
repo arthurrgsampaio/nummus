@@ -29,11 +29,22 @@ enum AppAppearance: String, CaseIterable {
 struct SettingsView: View {
     static let reportingCurrencyKey = "reportingCurrency"
 
+    @Environment(\.locale) private var locale
+    @AppStorage(NummusLanguage.storageKey) private var language: NummusLanguage = .system
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
+    @AppStorage("work.travelGapMinutes") private var travelGap = 0
     @Binding var appearance: AppAppearance
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink {
+                    LanguageSettingsView(language: $language)
+                } label: {
+                    LabeledContent("Language") { LanguageName(language) }
+                }
+                .accessibilityIdentifier("app-language")
+            }
             Section("Appearance & Currency") {
                 Picker("Theme", selection: $appearance) {
                     ForEach(AppAppearance.allCases, id: \.self) { option in
@@ -58,6 +69,17 @@ struct SettingsView: View {
             Section("Data and Privacy") {
                 NavigationLink("Backup and restore") { BackupSettingsView() }
                 NavigationLink("Privacy") { PrivacySettingsView() }
+                NavigationLink("Erase local data") { ResetDataView() }
+            }
+
+            Section("Work") {
+                Picker("Travel time between employers", selection: $travelGap) {
+                    Text("Off").tag(0)
+                    ForEach([15, 30, 45, 60, 90], id: \.self) { minutes in
+                        Text(minutesText(minutes)).tag(minutes)
+                    }
+                }
+                .pickerStyle(.navigationLink)
             }
 
             Section("Notifications") {
@@ -72,12 +94,13 @@ struct SettingsView: View {
                 }
             }
         }
+        .nummusCanvas()
         .navigationTitle("Settings")
     }
 
     private func currencyLabel(_ currency: Currency) -> String {
         let code = currency.rawValue
-        let name = Locale(identifier: "en").localizedString(forCurrencyCode: code)
+        let name = locale.localizedString(forCurrencyCode: code)
         return name.map { "\(code) - \($0)" } ?? code
     }
 }

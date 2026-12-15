@@ -4,12 +4,16 @@ import SwiftUI
 
 struct MonthlyPlanView: View {
     @Environment(\.locale) private var locale
+    @Environment(\.timeZone) private var timeZone
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
     @Query private var accounts: [CashAccount]
     @Query private var budgets: [MonthlyBudget]
     @Query private var entries: [LedgerEntry]
     @Query private var assignments: [SpendingAssignment]
     @Query private var billEvents: [BillEvent]
+    @Query private var billPlans: [BillPlan]
+    @Query private var billRevisions: [BillScheduleRevision]
+    private var paymentSources = PaymentAgendaSources()
     @Query private var billInstallments: [BillInstallment]
     @Query private var funds: [SavingsFund]
     @Query private var movements: [FundMovement]
@@ -17,6 +21,8 @@ struct MonthlyPlanView: View {
     @State private var showsEditor = false
 
     let window: DateInterval
+
+    init(window: DateInterval) { self.window = window }
 
     var body: some View {
         List {
@@ -86,6 +92,9 @@ struct MonthlyPlanView: View {
                     .foregroundStyle(.secondary)
                 }
             }
+            if let plan, window.end > LedgerDates.today(in: timeZone) {
+                outlook(activity, plan: plan)
+            }
             Section("Essential spending") {
                 progress(
                     target: plan?.essential, actual: try? activity.spending(.essential),
@@ -118,13 +127,52 @@ struct MonthlyPlanView: View {
     }
 
     @ViewBuilder
+    private func outlook(_ activity: MonthlyPlanActivity, plan: MonthlyBudget) -> some View {
+        let bills = BillOccurrence.make(
+            plans: billPlans, events: billEvents, revisions: billRevisions,
+            installments: billInstallments, in: window)
+        let today = LedgerDates.today(in: timeZone)
+        let result = paymentSources.agenda(from: window.start, until: window.end, today: today)
+            .flatMap { agenda in
+                try? MonthlyBudgetOutlook(
+                    activity: activity, pendingBills: bills, expectations: [],
+                    payroll: [], links: [], receipts: [], plan: plan, today: today,
+                    forecastReceipts: agenda.cashReceipts(from: today))
+            }
+        Section {
+            if let result {
+                LabeledContent(
+                    "After planned spending and savings", value: display(result.afterSavings))
+                DisclosureGroup("Plan breakdown") {
+                    LabeledContent("Actual income", value: display(result.postedIncome))
+                    LabeledContent("Dated expected receipts", value: display(result.datedReceipts))
+                    LabeledContent("Recorded outflows", value: display(result.postedOutflows))
+                    LabeledContent("Unpaid bills this month", value: display(result.unpaidBills))
+                    LabeledContent(
+                        "Remaining spending targets", value: display(result.remainingSpending))
+                    LabeledContent(
+                        "Remaining savings target", value: display(result.remainingSavings))
+                }
+            } else {
+                Text("Projection unavailable")
+            }
+        } header: {
+            Text("Monthly outlook")
+        } footer: {
+            Text(
+                "This outlook uses current posted activity and dated receipts that are still due. Check cash flow for account balances and earlier overdue bills."
+            )
+        }
+    }
+
+    @ViewBuilder
     private func progress(
         target: Int64?, actual: Money?, currency: Currency,
         actualTitle: LocalizedStringKey = "Spent"
     ) -> some View {
         let limit = target.map { Money(minorUnits: $0, currency: currency) }
         LabeledContent(
-            "Target", value: limit?.displayText(locale: locale) ?? String(localized: "Not set"))
+            "Target", value: limit?.displayText(locale: locale) ?? NummusLanguage.text("Not set"))
         LabeledContent(actualTitle) { Text(display(actual)) }
         if let limit, let actual {
             LabeledContent("Remaining", value: display(try? limit.subtracting(actual)))
@@ -132,10 +180,9 @@ struct MonthlyPlanView: View {
     }
 
     private func display(_ amount: Money?) -> String {
-        amount?.displayText(locale: locale) ?? String(localized: "Unavailable")
+        amount?.displayText(locale: locale) ?? NummusLanguage.text("Unavailable")
     }
 }
-
 private struct MonthlyPlanEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext

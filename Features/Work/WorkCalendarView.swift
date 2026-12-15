@@ -10,7 +10,6 @@ struct WorkCalendarView: View {
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
     @Query private var paidBreaks: [ShiftPaidBreak]
-    @Query private var deductions: [EstimatedDeduction]
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
     @Query private var payPeriods: [PayrollPeriod]
     @Environment(BillNotificationRoute.self) private var reminderRoute
@@ -33,9 +32,6 @@ struct WorkCalendarView: View {
                         Text(employer.name).tag(Optional(employer.id))
                     }
                 }
-            }
-            if let week = calendar.dateInterval(of: .weekOfYear, for: selectedDay) {
-                weeklySummary(week)
             }
             Section {
                 if dayShifts.isEmpty {
@@ -66,6 +62,13 @@ struct WorkCalendarView: View {
             } header: {
                 Text(selectedDay, format: .dateTime.weekday(.wide).day().month(.wide))
             }
+            if let week = calendar.dateInterval(of: .weekOfYear, for: selectedDay), !shifts.isEmpty
+            {
+                weeklySummary(week)
+            }
+            if !employers.isEmpty {
+                Section { PaydaySummaryView(date: selectedDay, employerID: employerFilter) }
+            }
             if !shifts.isEmpty {
                 Section {
                     NavigationLink("Work history") {
@@ -79,6 +82,7 @@ struct WorkCalendarView: View {
                 }
             }
         }
+        .nummusCanvas()
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !activeEmployers.isEmpty {
                 addShiftButton
@@ -201,18 +205,22 @@ struct WorkCalendarView: View {
                 && WeekCopy.canCopy($0, activeEmployerIDs: activeIDs)
         }
         return Section {
-            weeklyHours(
-                .scheduled, in: week, duration: "Scheduled duration",
-                paidTime: "Scheduled paid time")
-            weeklyHours(
-                .completed, in: week, duration: "Completed duration",
-                paidTime: "Completed paid time")
-            if canCopy {
-                Button("Copy to next week") { confirmsWeekCopy = true }
+            DisclosureGroup("Hours worked and scheduled") {
+                weeklyHours(
+                    .scheduled, in: week, duration: "Scheduled duration",
+                    paidTime: "Scheduled paid time")
+                weeklyHours(
+                    .completed, in: week, duration: "Completed duration",
+                    paidTime: "Completed paid time")
+                if canCopy {
+                    Button("Copy to next week") { confirmsWeekCopy = true }
+                }
             }
         } header: {
             HStack {
-                Text("Week of \(week.start.formatted(.dateTime.day().month(.abbreviated)))")
+                Text(
+                    "Week of \(week.start.formatted(.dateTime.day().month(.abbreviated).locale(locale)))"
+                )
                 Spacer()
                 periodButton(.weekOfYear, -1, title: "Previous week", icon: "chevron.left")
                 periodButton(.weekOfYear, 1, title: "Next week", icon: "chevron.right")
@@ -329,33 +337,39 @@ struct WorkCalendarView: View {
     private func dayButton(_ date: Date, shifts: [ShiftRecord]) -> some View {
         let selected = calendar.isDate(date, inSameDayAs: selectedDay)
         let theme = NummusTheme(colorScheme: colorScheme)
-        let ids = Set(shifts.map(\.employerID))
-        let dots = employers.filter { ids.contains($0.id) }
+        let count = shifts.filter { $0.status != .cancelled }.count
+        let fill = count == 0 ? Color.clear : theme.accent
+        let ink = count == 0 ? theme.text : theme.onAccent
 
         return Button {
             selectedDay = date
         } label: {
             VStack(spacing: 2) {
                 Text(calendar.component(.day, from: date), format: .number)
-                    .font(.subheadline)
-                HStack(spacing: 2) {
-                    ForEach(dots.prefix(3)) { employer in
-                        Circle().fill(employerColor(employer)).frame(width: 4, height: 4)
-                    }
+                    .font(.subheadline.weight(count > 0 ? .bold : .regular))
+                if count > 0 {
+                    Image(systemName: count > 1 ? "square.stack.fill" : "briefcase.fill")
+                        .font(.caption2)
+                        .accessibilityHidden(true)
                 }
-                .frame(height: 4)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
-            .background {
+            .foregroundStyle(ink)
+            .background(fill, in: RoundedRectangle(cornerRadius: 9))
+            .overlay {
                 if selected {
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(theme.accent, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: 7)
+                        .strokeBorder(count == 0 ? theme.accent : theme.onAccent, lineWidth: 2)
+                        .padding(3)
                 }
             }
+            .padding(.horizontal, 1)
+            .padding(.vertical, 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(date, format: .dateTime.weekday(.wide).day().month(.wide)))
-        .accessibilityValue(Text("\(shifts.count) shifts"))
+        .accessibilityValue(Text("\(count) shifts"))
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -390,7 +404,7 @@ struct WorkCalendarView: View {
             timeZone: shiftCalendar.timeZone)
 
         return VStack(alignment: .leading, spacing: 4) {
-            Text(employer?.name ?? String(localized: "Employer"))
+            Text(employer?.name ?? NummusLanguage.text("Employer"))
                 .font(.headline)
                 .foregroundStyle(employerColor(employer))
             Text("\(shift.start.formatted(style)) – \(shift.end.formatted(style))")
@@ -402,23 +416,13 @@ struct WorkCalendarView: View {
                 }
             }
             .foregroundStyle(.secondary)
-            if let gross = shift.estimatedGross, let code = shift.currencyCode {
-                let key = EstimatedDeduction.Owner.shift(shift.id).key
-                let deduction = deductions.first { $0.key == key }?.percentage
-                Text("Estimated gross \(gross.formatted(.currency(code: code)))")
-                    .foregroundStyle(.secondary)
-                if let net = PayEstimate(gross: gross, deductionPercentage: deduction).net {
-                    Text("Estimated net \(net.formatted(.currency(code: code)))")
-                        .foregroundStyle(.secondary)
-                }
-            }
         }
         .font(.subheadline)
         .accessibilityElement(children: .combine)
     }
 
     private func employerColor(_ employer: Employer?) -> Color {
-        let option = employer.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .forest
+        let option = employer.flatMap { AccentColor(rawValue: $0.colorKey) } ?? .indigo
         return option.color(using: NummusTheme(colorScheme: colorScheme))
     }
 

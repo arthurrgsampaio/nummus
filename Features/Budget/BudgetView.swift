@@ -19,6 +19,9 @@ struct BudgetView: View {
     @Query private var funds: [SavingsFund]
     @Query private var movements: [FundMovement]
     @State private var selectedMonth: Date?
+    @State private var showsAgenda = false
+    @State private var planningDestination: ReminderTopic?
+    @State private var forecastAccountID: UUID?
     @State private var editor: Editor?
     @State private var planToStop: BillPlan?
     @State private var error: LocalizedStringKey?
@@ -34,9 +37,16 @@ struct BudgetView: View {
                     Text("Add an account to plan bills and confirm payments.")
                 } actions: {
                     Button("Open Money", action: openMoney).buttonStyle(.borderedProminent)
+                    if let month = calendar.dateInterval(of: .month, for: today) {
+                        NavigationLink("Financial calendar") {
+                            FinancialCalendarView(window: month, today: today)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
             } else if let window = calendar.dateInterval(of: .month, for: selectedMonth ?? today) {
                 budgetList(window)
+                    .nummusCanvas()
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             if !activeAccounts.isEmpty {
@@ -51,6 +61,41 @@ struct BudgetView: View {
             }
         }
         .navigationTitle("Budget")
+        .onChange(of: billRoute.planning, initial: true) { _, topic in
+            guard topic == .monthlySavings || topic == .projectedShortfall else { return }
+            forecastAccountID = billRoute.forecastAccountID
+            planningDestination = topic
+            billRoute.planning = nil
+            billRoute.forecastAccountID = nil
+        }
+        .navigationDestination(item: $planningDestination) { topic in
+            if let month = calendar.dateInterval(of: .month, for: today) {
+                if topic == .monthlySavings {
+                    MonthlyPlanView(window: month)
+                } else {
+                    BillCashFlowView(
+                        balances: balances,
+                        pending: BillOccurrence.pending(
+                            plans: plans, events: events, revisions: revisions,
+                            installments: installments, before: month.end),
+                        today: today, end: month.end, accountID: forecastAccountID)
+                }
+            }
+        }
+        .onChange(of: billRoute.calendarRequest, initial: true) { _, request in
+            guard request != nil else { return }
+            showsAgenda = true
+            billRoute.calendarRequest = nil
+        }
+        .navigationDestination(isPresented: $showsAgenda) {
+            let start = calendar.date(byAdding: .day, value: -45, to: today) ?? today
+            let end = calendar.date(byAdding: .day, value: 45, to: today) ?? today
+            FinancialCalendarView(
+                window: DateInterval(start: start, end: end), today: today,
+                bills: BillOccurrence.pending(
+                    plans: plans, events: events, revisions: revisions, installments: installments,
+                    before: end))
+        }
         .onChange(of: billRoute.occurrenceID, initial: true) { openReminder() }
         .sheet(item: $editor, onDismiss: refreshReminders) { sheet in
             NavigationStack {
@@ -63,6 +108,8 @@ struct BudgetView: View {
                     BillReminderForm(plan: plan, reminder: reminder(for: plan))
                 case .cadence(let plan):
                     BillCadenceForm(plan: plan, today: today)
+                case .pause(let plan):
+                    BillPauseForm(plan: plan, today: today)
                 case .revision(let plan):
                     if let currency = accounts.first(where: { $0.id == plan.accountID })?.currency {
                         BillScheduleRevisionForm(
@@ -169,6 +216,10 @@ struct BudgetView: View {
             }
             Section {
                 NavigationLink("Monthly plan") { MonthlyPlanView(window: window) }
+                NavigationLink("Financial calendar") {
+                    FinancialCalendarView(window: window, today: today, bills: pendingThroughMonth)
+                }
+                NavigationLink("Planning tools") { PlanningToolsView() }
                 if today < window.end {
                     NavigationLink("Bill cash flow") {
                         BillCashFlowView(
@@ -207,7 +258,9 @@ struct BudgetView: View {
                 Section("Paid") { ForEach(paid) { item in billRow(item) } }
             }
             if !skipped.isEmpty {
-                Section("Skipped") { ForEach(skipped) { item in billRow(item) } }
+                Section {
+                    DisclosureGroup("Skipped") { ForEach(skipped) { item in billRow(item) } }
+                }
             }
             if !plans.isEmpty {
                 Section {
@@ -224,28 +277,33 @@ struct BudgetView: View {
                                 } else {
                                     Text(plan.recurrence.title).foregroundStyle(.secondary)
                                 }
-                                Button {
-                                    editor = Editor(mode: .reminder(plan))
+                                Menu {
+                                    Button {
+                                        editor = Editor(mode: .reminder(plan))
+                                    } label: {
+                                        Label(
+                                            reminder(for: plan) == nil
+                                                ? "Set reminder" : "Edit reminder",
+                                            systemImage: "bell")
+                                    }
+                                    if plan.stoppedOn == nil && plan.recurrence != .once {
+                                        Button("Revise schedule") {
+                                            editor = Editor(mode: .revision(plan))
+                                        }
+                                        Button("Change frequency") {
+                                            editor = Editor(mode: .cadence(plan))
+                                        }
+                                        Button("Pause dates") {
+                                            editor = Editor(mode: .pause(plan))
+                                        }
+                                        Button("Stop future bills", role: .destructive) {
+                                            planToStop = plan
+                                        }
+                                    }
                                 } label: {
-                                    Label(
-                                        reminder(for: plan) == nil
-                                            ? "Set reminder" : "Edit reminder", systemImage: "bell")
+                                    Label("Schedule options", systemImage: "ellipsis.circle")
                                 }
                                 .buttonStyle(.borderless)
-                                if plan.stoppedOn == nil && plan.recurrence != .once {
-                                    Button("Revise schedule") {
-                                        editor = Editor(mode: .revision(plan))
-                                    }
-                                    .buttonStyle(.borderless)
-                                    Button("Change frequency") {
-                                        editor = Editor(mode: .cadence(plan))
-                                    }
-                                    .buttonStyle(.borderless)
-                                    Button("Stop future bills", role: .destructive) {
-                                        planToStop = plan
-                                    }
-                                    .buttonStyle(.borderless)
-                                }
                             }
                         }
                     }
@@ -294,7 +352,7 @@ struct BudgetView: View {
         }
         return (try? Money.total(minorUnits: amounts, currency: currency))?.displayText(
             locale: locale)
-            ?? String(localized: "Unavailable")
+            ?? NummusLanguage.text("Unavailable")
     }
 
     private func receivedAmounts(for item: BillOccurrence) -> [Int64] {
@@ -305,7 +363,7 @@ struct BudgetView: View {
     private func rowAmount(_ item: BillOccurrence, currency: Currency) -> String {
         if item.isPaid {
             return (try? Money.total(minorUnits: receivedAmounts(for: item), currency: currency))?
-                .displayText(locale: locale) ?? String(localized: "Unavailable")
+                .displayText(locale: locale) ?? NummusLanguage.text("Unavailable")
         }
         let amount = item.isOpen ? item.remaining : item.amount
         return Money(minorUnits: amount, currency: currency).displayText(locale: locale)
@@ -409,6 +467,7 @@ struct BudgetView: View {
             case reminder(BillPlan)
             case revision(BillPlan)
             case cadence(BillPlan)
+            case pause(BillPlan)
         }
         let id = UUID()
         let mode: Mode

@@ -224,7 +224,7 @@ private func sampleAccount() -> CashAccount {
 
 @MainActor
 private func financeContainer() throws -> ModelContainer {
-    let schema = Schema(versionedSchema: NummusSchemaV11.self)
+    let schema = Schema(versionedSchema: NummusSchemaV14.self)
     let configuration = ModelConfiguration(
         schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     return try ModelContainer(for: schema, configurations: [configuration])

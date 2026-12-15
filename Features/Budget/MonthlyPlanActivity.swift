@@ -28,11 +28,8 @@ struct MonthlyPlanActivity {
     }
 
     func netContributions() throws -> Money {
-        let eligibleAccounts = accountIDs
-        let fundIDs = Set(funds.filter { eligibleAccounts.contains($0.accountID) }.map(\.id))
-        let amounts = movements.filter { fundIDs.contains($0.fundID) && contains($0.day) }
-            .map(\.minorUnits)
-        return try Money.total(minorUnits: amounts, currency: currency)
+        try FundBalances(accounts: accounts, entries: [], funds: funds, movements: movements)
+            .netContributions(for: currency, during: window)
     }
 
     private var accountIDs: Set<UUID> {

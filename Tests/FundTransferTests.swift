@@ -8,7 +8,7 @@ import Testing
 @MainActor
 @Test
 func crossCurrencyFundTransferPostsOnceAndCanBeReversedFromFunds() throws {
-    let schema = Schema(versionedSchema: NummusSchemaV12.self)
+    let schema = Schema(versionedSchema: NummusSchemaV14.self)
     let configuration = ModelConfiguration(
         schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try ModelContainer(for: schema, configurations: [configuration])

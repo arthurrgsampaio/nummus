@@ -24,7 +24,7 @@ final class MoneyFlowTests: XCTestCase {
         opening.typeText("100")
         app.navigationBars.buttons["Save"].tap()
 
-        let add = app.buttons["Add transaction"]
+        let add = app.buttons["Add"]
         guard add.waitForExistence(timeout: 5) else {
             XCTFail("Expected the saved account. \(app.debugDescription)")
             return
@@ -131,10 +131,19 @@ final class MoneyFlowTests: XCTestCase {
 
         app.tabBars.buttons["Home"].tap()
         XCTAssertTrue(app.navigationBars["Overview"].waitForExistence(timeout: 5))
-        let actual = app.staticTexts["home-actual-balance"].firstMatch
-        let unreserved = app.staticTexts["home-unreserved-balance"].firstMatch
-        XCTAssertTrue(actual.waitForExistence(timeout: 5))
-        XCTAssertTrue(actual.label.contains("95.00"), actual.label)
-        XCTAssertTrue(unreserved.label.contains("75.00"), unreserved.label)
+        let available = app.staticTexts["available-balance"].firstMatch
+        guard available.waitForExistence(timeout: 5) else {
+            XCTFail("Expected the available balance. \(app.debugDescription)")
+            return
+        }
+        XCTAssertTrue(available.label.contains("75.00"), available.label)
+        let total = app.staticTexts["total-balance"].firstMatch
+        XCTAssertTrue(total.label.contains("95.00"), total.label)
+        XCTAssertLessThan(available.frame.minY, total.frame.minY)
+        XCTAssertFalse(app.buttons["Next month"].exists)
+        let cashFlow = app.buttons["home-cash-flow"]
+        if !cashFlow.isHittable { app.swipeUp() }
+        cashFlow.tap()
+        XCTAssertTrue(app.navigationBars["Bill cash flow"].waitForExistence(timeout: 5))
     }
 }

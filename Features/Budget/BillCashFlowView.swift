@@ -12,7 +12,7 @@ struct BillCashFlow {
     }
 
     struct Receipt: Identifiable {
-        let id: UUID
+        let id: String
         let name: String
         let accountID: UUID
         let dueDay: Date
@@ -41,7 +41,8 @@ struct BillCashFlow {
         let manual = expected.filter(\.isOpen).compactMap { entry in
             entry.dueDay.map {
                 Receipt(
-                    id: entry.id, name: entry.name, accountID: entry.accountID, dueDay: $0,
+                    id: entry.id.uuidString, name: entry.name, accountID: entry.accountID,
+                    dueDay: $0,
                     amount: entry.amount)
             }
         }
@@ -88,68 +89,114 @@ struct BillCashFlow {
         projectedHeadroom = Money(minorUnits: max(0, projectedMinimum), currency: opening.currency)
     }
 }
-
 struct BillCashFlowView: View {
     @Environment(\.locale) private var locale
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedID: UUID?
+    @State private var spendingAccountID: UUID?
     @State private var includesExpected = false
     @State private var includesSpending = false
-    @Query private var expectations: [ExpectedIncome]
+    private var sources = PaymentAgendaSources()
     @Query private var budgets: [MonthlyBudget]
     @Query private var assignments: [SpendingAssignment]
     @Query private var billEvents: [BillEvent]
     @Query private var installments: [BillInstallment]
-    @Query private var payroll: [PayrollPeriod]
-    @Query private var payrollLinks: [PayrollPeriodReceipt]
-    @Query private var payrollReceipts: [PayrollReceipt]
-    @Query private var employers: [Employer]
 
     let balances: FundBalances
     let pending: [BillOccurrence]
     let today: Date
     let end: Date
 
+    init(
+        balances: FundBalances, pending: [BillOccurrence], today: Date, end: Date,
+        accountID: UUID? = nil
+    ) {
+        self.balances = balances
+        self.pending = pending
+        self.today = today
+        self.end = end
+        let first = balances.accounts.count == 1 ? balances.accounts.first?.id : nil
+        _selectedID = State(
+            initialValue: balances.accounts.first { $0.id == accountID }?.id ?? first)
+    }
+
     var body: some View {
         List {
-            if let account = balances.accounts.first(where: { $0.id == selectedID })
-                ?? balances.accounts.first
-            {
-                Picker(
-                    "Account",
-                    selection: Binding(
-                        get: { selectedID ?? account.id }, set: { selectedID = $0 })
-                ) {
-                    ForEach(balances.accounts) { Text($0.name).tag($0.id) }
+            if balances.accounts.count > 1 {
+                Picker("Account", selection: $selectedID) {
+                    Text("All accounts").tag(UUID?.none)
+                    ForEach(balances.accounts) { Text($0.name).tag(Optional($0.id)) }
                 }
-                if expectations.contains(where: { $0.isOpen && $0.accountID == account.id })
-                    || payroll.contains(where: {
-                        $0.accountID == account.id && $0.cancelledAt == nil
-                    })
-                {
-                    Toggle("Include dated expected income", isOn: $includesExpected)
-                }
-                if budgets.contains(where: {
-                    $0.currencyCode == account.currencyCode && $0.month < end
-                }) {
-                    Toggle("Model remaining spending", isOn: $includesSpending)
+            }
+            if let account = balances.accounts.first(where: { $0.id == selectedID }) {
+                let canIncludeReceipts = expectedReceipts.contains { $0.accountID == account.id }
+                let canModelSpending = spendingAccounts.contains { $0.id == account.id }
+                if canIncludeReceipts || canModelSpending {
+                    DisclosureGroup("Forecast options") {
+                        if canIncludeReceipts {
+                            Toggle("Include dated expected income", isOn: $includesExpected)
+                        }
+                        if canModelSpending {
+                            Toggle("Model remaining spending", isOn: $includesSpending)
+                        }
+                    }
                 }
                 if let opening = try? balances.snapshot(for: account).unreserved,
-                    let flow = try? forecast(for: account, opening: opening),
+                    let flow = try? forecast(
+                        for: account, opening: opening, modelSpending: includesSpending),
                     let closing = flow.points.last
                 {
                     forecast(flow, opening: opening, closing: closing)
                 } else {
                     Text("Projection unavailable")
                 }
+            } else if !balances.accounts.isEmpty {
+                DisclosureGroup("Forecast options") {
+                    Toggle("Include dated expected income", isOn: $includesExpected)
+                    if !spendingAccounts.isEmpty {
+                        Picker("Model spending in", selection: $spendingAccountID) {
+                            Text("No modeled spending").tag(UUID?.none)
+                            ForEach(spendingAccounts) { Text($0.name).tag(Optional($0.id)) }
+                        }
+                    }
+                }
+                ForEach(currencies, id: \.self) { currency in
+                    if let summary = try? combined(for: currency) {
+                        CombinedCashFlowSection(summary: summary)
+                    } else {
+                        Text("\(currency.rawValue) forecast unavailable")
+                    }
+                }
             }
         }
         .navigationTitle("Bill cash flow")
     }
 
-    private func forecast(for account: CashAccount, opening: Money) throws -> BillCashFlow {
+    private var currencies: [Currency] {
+        Set(balances.accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    private var spendingAccounts: [CashAccount] {
+        balances.accounts.filter { account in
+            budgets.contains { $0.currencyCode == account.currencyCode && $0.month < end }
+        }
+    }
+
+    private func combined(for currency: Currency) throws -> CombinedCashFlow {
+        let accounts = try balances.accounts.filter { $0.currency == currency }.map { account in
+            let opening = try balances.snapshot(for: account).unreserved
+            let flow = try forecast(
+                for: account, opening: opening, modelSpending: account.id == spendingAccountID)
+            return CombinedCashFlow.AccountFlow(account: account, opening: opening, flow: flow)
+        }
+        return try CombinedCashFlow(currency: currency, accounts: accounts)
+    }
+
+    private func forecast(for account: CashAccount, opening: Money, modelSpending: Bool) throws
+        -> BillCashFlow
+    {
         let spending: [Date: Money]
-        if includesSpending {
+        if modelSpending {
             spending = try BudgetSpendingScenario.make(
                 for: opening.currency, plans: budgets, today: today, end: end
             ) { window, bucket in
@@ -165,31 +212,12 @@ struct BillCashFlowView: View {
         }
         return try BillCashFlow(
             account: account, opening: opening, pending: pending, today: today, end: end,
-            expected: includesExpected ? expectations : [],
-            payroll: includesExpected ? payrollForecast(account: account) : [],
+            payroll: includesExpected ? expectedReceipts : [],
             variableSpending: spending)
     }
 
-    private func payrollForecast(account: CashAccount) -> [BillCashFlow.Receipt] {
-        payroll.compactMap { period in
-            guard period.accountID == account.id, period.cancelledAt == nil,
-                period.currency == account.currency,
-                let estimate = period.expectedNet, let currency = account.currency
-            else { return nil }
-            let received = PayrollPeriods.received(
-                for: period, links: payrollLinks, receipts: payrollReceipts)
-            guard !received.contains(where: { $0.link.isFinal }),
-                let paid = try? Money.total(
-                    minorUnits: received.map { $0.receipt.net }, currency: currency),
-                estimate > paid.minorUnits
-            else { return nil }
-            let name =
-                employers.first(where: { $0.id == period.employerID })?.name
-                ?? String(localized: "Payroll")
-            return BillCashFlow.Receipt(
-                id: period.id, name: name, accountID: account.id, dueDay: period.payday,
-                amount: estimate - paid.minorUnits)
-        }
+    private var expectedReceipts: [BillCashFlow.Receipt] {
+        sources.agenda(from: today, until: end, today: today)?.cashReceipts(from: today) ?? []
     }
 
     private func forecast(_ flow: BillCashFlow, opening: Money, closing: BillCashFlow.Point)
@@ -229,21 +257,19 @@ struct BillCashFlowView: View {
                     }
                 }
             }
-            if includesSpending {
-                Section {
+            Section {
+                LabeledContent(
+                    "Current safe-to-spend estimate",
+                    value: flow.conservativeHeadroom.displayText(locale: locale))
+                if !flow.receipts.isEmpty {
                     LabeledContent(
-                        "Current safe-to-spend estimate",
-                        value: flow.conservativeHeadroom.displayText(locale: locale))
-                    if includesExpected {
-                        LabeledContent(
-                            "Projected headroom",
-                            value: flow.projectedHeadroom.displayText(locale: locale))
-                    }
-                } footer: {
-                    Text(
-                        "Current safe-to-spend excludes expected receipts. The estimate applies to this account and the selected horizon, using the bills and spending you entered."
-                    )
+                        "Projected headroom",
+                        value: flow.projectedHeadroom.displayText(locale: locale))
                 }
+            } footer: {
+                Text(
+                    "Current safe-to-spend excludes expected receipts. The estimate applies to this account and the selected horizon, using the bills and spending you entered."
+                )
             }
             Section("Daily projection") {
                 Chart {

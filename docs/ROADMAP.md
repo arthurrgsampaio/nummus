@@ -81,6 +81,7 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [ ] Verify payslip entry, linked income and corrections on iPhone using [build 13](https://github.com/arthurrgsampaio/nummus/actions/runs/48911089321), packaged from merged PR #15.
 - [x] Generate date suggestions from employer payroll rules, review shift allocations, snapshot the estimate, and reconcile confirmed payslips as partial or final payments.
 - [x] Record signed adjustment categories with explicit net effect.
+- [x] Record actual paid time, compare gross and paid time at final reconciliation, and include explicitly entered shift premiums in saved forecasts.
 - [ ] Verify configured payroll schedules, cutoff selection and reconciliation on iPhone.
 
 [PR #3](https://github.com/arthurrgsampaio/nummus/pull/3) passed both CI jobs. The [build 3 workflow](https://github.com/arthurrgsampaio/nummus/actions/runs/48875991331) packaged the merged source revision `7e354b4` with the same bundle identifier as build 2. The owner confirmed build 3 worked on iPhone and noticed a brief delay when opening the app. Launch time and the first-launch versus repeat-launch behavior were not measured.
@@ -108,7 +109,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Add reporting-currency conversion with manual overrides, optional Frankfurter refresh and offline fallback (FX-01/02).
 - [x] Include saved payroll estimates in cash flow when a matching destination account is selected and expected receipts are enabled.
 - [x] Add opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
-- [ ] Validate non-bill reminders and check remaining v1 notification types on iPhone.
+- [x] Add opt-in reminders for unconfirmed receipts, projected shortfalls, monthly savings targets and backups.
+- [ ] Validate non-bill reminder timing, cancellation, snooze and navigation on iPhone.
 - [x] Add category lifecycle management without rewriting historical transactions.
 
 ### Funds and Home overview (FUND-01/02, REPORT-01)
@@ -120,13 +122,38 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Show outstanding expected payroll on Home separately from actual balances.
 - [x] Move savings into a separate tracked account with a linked transfer and reservation, including foreign amounts and a fee.
 - [x] Show an account-level safe-to-spend estimate in the selected budget scenario without including expected receipts.
-- [ ] Validate cash-flow assumptions and the overview on iPhone. A consolidated projection still requires explicit account-level spending allocation.
+- [x] Consolidate daily projections by currency while showing every account shortfall. Variable spending is assigned to one explicitly selected account.
+- [x] Prioritize available balances in Home and Money, group transaction filters, and keep month navigation and safe-to-spend estimates in Budget.
+- [x] Replace the coin icon with the dark Nummus N monogram.
+- [ ] Verify the simplified layout and icon on iPhone in both languages and appearances.
+- [ ] Validate cash-flow assumptions and the overview on iPhone.
+
+## Integrated validation batch
+
+- [x] Add DST occurrence selection, safe week copying across clock changes, and optional short travel-gap warnings (SHIFT-04).
+- [x] Add received and reconciled payroll history with CSV, and period-end balances and net fund contributions to Money reports (REPORT-02).
+- [x] Add a monthly outlook after bills, variable spending and savings targets (BUD-02).
+- [x] Add date-range pauses for recurring bills without changing the recurrence anchor or payment history (BILL-01).
+- [x] Consolidate cloud validation and packaging behind the manual IPA workflow (SYS-03).
+- [ ] Run one integrated macOS validation after local review and verify the resulting revision on iPhone.
+
+- [x] Add an explicit local data reset, monochrome app chrome, filled calendar days and payday-based week and month totals.
+- [ ] Verify data reset on an installation populated with synthetic records, along with payday totals and both appearances.
+
+- [x] Add a shared payment agenda, new payroll cycles, cash-flow and payday planning, manual partial receipts and a single rolling weekly backup.
+- [ ] Verify V13 to V14 migration, agenda consistency, reconciliation, and weekly Files backup recovery after reinstall on iPhone.
+- [ ] Check the revised Home and planning destinations on iPhone in both languages and appearances.
 
 ## v1.0 release checks
 
+- [x] Add English and Brazilian Portuguese to the app and introduce the updated indigo palette.
+- [x] The owner confirmed build 18 worked on iPhone and accepted the palette for v1. The iOS simulator verified switching in both directions.
+- [ ] Review Dynamic Type and decimal entry in both languages and appearances on iPhone.
+
 - [ ] Verify the integrated build on iPhone, including upgrading existing data, offline launch, signing renewal, Files backup and recovery, device authentication, notification delivery, and accessibility.
 - [ ] Confirm real employer cutoff conventions, holiday overrides, and optional overtime and premium rules before relying on estimates.
-- [ ] Complete the remaining reporting, consolidated account projection and reminder requirements. Keep original currencies, dates and historical records authoritative.
+- [x] Add optional password protection for Files backups and support restoring older plaintext archives.
+- [ ] Verify remaining v1 acceptance criteria, including encrypted backup and recovery on device, reporting and Work calendar behavior. Keep original currencies, dates and historical records authoritative.
 
 ## Backlog after v1.0
 

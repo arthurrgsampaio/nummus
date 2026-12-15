@@ -101,6 +101,13 @@ struct WorkHistoryView: View {
                 let visible = shifts.filter { employerID == nil || $0.employerID == employerID }
                 report("Completed shifts", shifts: visible, window: window, status: .completed)
                 report("Scheduled shifts", shifts: visible, window: window, status: .scheduled)
+                NavigationLink("Payroll history") {
+                    PayrollHistoryView(
+                        window: DateInterval(
+                            start: LedgerDates.today(in: calendar.timeZone, now: window.start),
+                            end: LedgerDates.today(in: calendar.timeZone, now: window.end)),
+                        employerID: employerID)
+                }
                 if visible.contains(where: {
                     $0.timing?.touches(window) == true && $0.status != .cancelled
                 }) {

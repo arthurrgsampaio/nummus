@@ -10,7 +10,7 @@ enum LocalTestNotification {
 
         let content = UNMutableNotificationContent()
         content.title = "Nummus"
-        content.body = "Your local test notification arrived."
+        content.body = NummusLanguage.text("Your local test notification arrived.")
         content.sound = .default
 
         let request = UNNotificationRequest(

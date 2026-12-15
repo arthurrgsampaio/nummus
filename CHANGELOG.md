@@ -4,7 +4,27 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 
 ## [Unreleased]
 
+- Add the financial calendar, effective-dated payroll cycles, payday headroom, cash scenarios and goal contribution planning.
+- Reconcile partial manual income and reschedule expected deposits while preserving posted money.
+- Add an optional weekly Files backup that replaces one external archive.
+- Give Home shortcuts a visible button treatment and add a month-to-month review in Money.
+
+- Add a confirmed local data reset for starting over after testing.
+- Show payday-based week and month totals alongside hours worked.
+- Adopt a monochrome interface and fill calendar cells for days with shifts. Group secondary tools and totals under disclosures.
+
 ### Added
+- Choose the first or second occurrence of a repeated local shift time and enable an optional travel-gap warning between employers.
+- Report confirmed payroll, payslip taxes and closed-period differences by month or year, with CSV export.
+- Include historical balances, reservations and net fund contributions in Money reports and CSV.
+- Compare monthly posted activity, dated receipts, open bills, remaining spending and savings targets.
+- Pause recurring bills for a date range while retaining their schedule and existing payments.
+- Export and restore optional password-protected Files backups while retaining plaintext backup compatibility.
+- Add optional alerts for unconfirmed receipts, projected shortfalls, monthly savings targets and backups.
+- Consolidated daily cash flow by currency with individual account shortfall warnings.
+- Itemized paid time on payslips, actual gross and paid time comparisons, and manually applied shift premiums.
+- English and Brazilian Portuguese interface and notifications, with a language picker in Settings.
+- Indigo, cyan and violet palette for light and dark appearances, with matching app icons.
 - Create, rename, archive and restore income and expense category preferences while retaining names on historical transactions.
 - Configure opt-in reminders for shifts, payroll cutoff, expected payroll and manual expected income.
 - Include payroll forecasts in the selected destination account's cash flow when configured.
@@ -55,6 +75,10 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 - Estimate net pay with an optional deduction percentage in dated pay terms. Each shift retains the applied estimate inputs.
 
 ### Changed
+- Dispatch release validation manually and run the test suites before packaging the same revision.
+- Lead with available balances in Home, Money and account detail. Keep total and reserved money as supporting amounts.
+- Replace Home month controls and detailed projections with a short upcoming preview and a shortcut to Budget cash flow. Group Money filters and add actions.
+- Replace the coin mark with an angled N on a dark indigo icon in both system appearances.
 - Account icons follow the account type automatically.
 - Use the owner's default unpaid break thresholds when an employer has no custom rules.
 - Select a complete start and end date and time when creating or editing a shift, including shifts spanning several days.

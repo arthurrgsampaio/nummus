@@ -3,6 +3,11 @@ import UniformTypeIdentifiers
 
 struct BackupSettingsView: View {
     @Environment(NummusStore.self) private var store
+    @State private var protectsExport = false
+    @State private var exportPassword = ""
+    @State private var confirmation = ""
+    @State private var encryptedImport: EncryptedBackup?
+    @State private var importPassword = ""
     @State private var document: NummusBackupDocument?
     @State private var exporting = false
     @State private var importing = false
@@ -14,9 +19,15 @@ struct BackupSettingsView: View {
 
     var body: some View {
         Form {
+            Section { NavigationLink("Weekly backup") { WeeklyBackupView() } }
             Section {
+                Toggle("Protect export with a password", isOn: $protectsExport)
+                if protectsExport {
+                    SecureField("Backup password", text: $exportPassword)
+                    SecureField("Confirm backup password", text: $confirmation)
+                }
                 Button("Export backup", action: export)
-                    .disabled(store.archiveURL == nil)
+                    .disabled(store.archiveURL == nil || !canExport)
                 Button("Choose backup to restore") { importing = true }
                     .disabled(store.recovery == nil)
                 if let url = store.recovery?.previous,
@@ -25,9 +36,26 @@ struct BackupSettingsView: View {
                     Button("Preview previous data") { load(url, needsAccess: false) }
                 }
             } footer: {
-                Text(
-                    "Backup files are unencrypted and contain your personal and financial records. Keep them somewhere private."
-                )
+                if protectsExport {
+                    Text("Use at least 12 characters. You need this password to restore the file.")
+                } else {
+                    Text(
+                        "Backup files are unencrypted and contain your personal and financial records. Keep them somewhere private."
+                    )
+                }
+            }
+            .disabled(busy)
+            if let encryptedImport {
+                Section("Unlock backup") {
+                    SecureField("Backup password", text: $importPassword)
+                    Button("Preview backup") { unlock(encryptedImport) }
+                        .disabled(importPassword.isEmpty || busy)
+                    Button("Cancel", role: .cancel) {
+                        self.encryptedImport = nil
+                        importPassword = ""
+                    }
+                    .disabled(busy)
+                }
             }
             if let preview { previewSection(preview) }
             if pending {
@@ -45,6 +73,10 @@ struct BackupSettingsView: View {
         }
         .navigationTitle("Backup and restore")
         .onAppear { updatePending() }
+        .onChange(of: protectsExport) {
+            exportPassword = ""
+            confirmation = ""
+        }
         .fileExporter(
             isPresented: $exporting, document: document, contentType: .json,
             defaultFilename: "Nummus backup"
@@ -81,14 +113,25 @@ struct BackupSettingsView: View {
         }
     }
 
+    private var canExport: Bool {
+        !protectsExport || (exportPassword.count >= 12 && exportPassword == confirmation)
+    }
+
     private func export() {
-        guard let url = store.archiveURL, !busy else { return }
+        guard let url = store.archiveURL, !busy, canExport else { return }
+        let password = protectsExport ? exportPassword : nil
+        exportPassword = ""
+        confirmation = ""
         busy = true
         Task {
             defer { busy = false }
             do {
                 let data = try await Task.detached {
-                    try StoreRecovery.export(url).encoded()
+                    let archive = try StoreRecovery.export(url).encoded()
+                    if let password {
+                        return try EncryptedBackup.protect(archive, password: password)
+                    }
+                    return archive
                 }.value
                 document = NummusBackupDocument(data: data)
                 exporting = true
@@ -100,6 +143,8 @@ struct BackupSettingsView: View {
         guard !busy else { return }
         busy = true
         preview = nil
+        encryptedImport = nil
+        importPassword = ""
         Task {
             defer { busy = false }
             do {
@@ -110,9 +155,34 @@ struct BackupSettingsView: View {
                     guard size <= StoreArchive.maximumFileBytes else { throw ArchiveIssue.tooLarge }
                     return try Data(contentsOf: url)
                 }.value
-                preview = try StoreRecovery.preview(data)
+                if let encrypted = try EncryptedBackup.read(from: data) {
+                    encryptedImport = encrypted
+                } else {
+                    preview = try StoreRecovery.preview(data)
+                }
             } catch ArchiveIssue.tooLarge {
                 self.error = "This backup is too large to import."
+            } catch ArchiveIssue.unsupported {
+                self.error = "This backup uses an unsupported format or a newer schema."
+            } catch {
+                self.error = "This backup could not be validated. Your local data is unchanged."
+            }
+        }
+    }
+
+    private func unlock(_ backup: EncryptedBackup) {
+        guard !busy, !importPassword.isEmpty else { return }
+        let password = importPassword
+        importPassword = ""
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                let data = try await Task.detached { try backup.unlock(password: password) }.value
+                preview = try StoreRecovery.preview(data)
+                encryptedImport = nil
+            } catch BackupProtectionIssue.unlockFailed {
+                self.error = "Unable to unlock the backup. Check the password and file."
             } catch ArchiveIssue.unsupported {
                 self.error = "This backup uses an unsupported format or a newer schema."
             } catch {

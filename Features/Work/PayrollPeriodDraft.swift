@@ -10,38 +10,35 @@ struct PayrollPeriodEstimate {
     let addition: Int64
 
     init(
-        shifts: [ShiftRecord], deductions: [EstimatedDeduction], currency: Currency, addition: Int64
+        shifts: [ShiftRecord], deductions: [EstimatedDeduction], currency: Currency,
+        addition: Int64,
+        premiums: [ShiftPayAddition] = []
     ) throws {
         let rates = Dictionary(uniqueKeysWithValues: deductions.map { ($0.key, $0.percentage) })
-        var gross: Decimal = 0
-        var net: Decimal? = 0
+        let byShift = Dictionary(
+            grouping: premiums.filter { $0.currencyCode == currency.rawValue }, by: \.shiftID)
+        var lines: [PayrollEstimateMath.Line] = []
         var minutes = 0
         for shift in shifts {
             guard shift.status != .cancelled, shift.currencyCode == currency.rawValue,
                 let timing = shift.timing, let rate = shift.hourlyRate,
                 let grossAmount = timing.grossEstimate(hourlyRate: rate)
             else { throw PayPeriodIssue.ineligibleShift }
-            let estimate = PayEstimate(
-                gross: grossAmount,
-                deductionPercentage: rates[EstimatedDeduction.Owner.shift(shift.id).key])
-            gross += estimate.gross
-            net = net.flatMap { accumulated in estimate.net.map { $0 + accumulated } }
+            let premium = try Money.total(
+                minorUnits: (byShift[shift.id] ?? []).map(\.gross), currency: currency)
+            lines.append(
+                PayrollEstimateMath.Line(
+                    gross: grossAmount + premium.majorUnits,
+                    deductionPercentage: rates[EstimatedDeduction.Owner.shift(shift.id).key]))
             minutes += timing.paidMinutes
         }
-        let additionAmount = Money(minorUnits: addition, currency: currency).majorUnits
+        let totals = try PayrollEstimateMath.totals(
+            lines, currency: currency, netAddition: addition)
         self.currency = currency
         self.minutes = minutes
-        self.gross = try Self.units(gross, currency: currency)
-        self.net = try net.map { try Self.units(max(0, $0 + additionAmount), currency: currency) }
+        self.gross = totals.gross
+        self.net = totals.net
         self.addition = addition
-    }
-
-    private static func units(_ amount: Decimal, currency: Currency) throws -> Int64 {
-        var input = amount
-        var rounded = Decimal()
-        // Sum the shift estimates before rounding the period to the currency precision.
-        NSDecimalRound(&rounded, &input, currency.minorUnitDigits, .plain)
-        return try Money(exactly: rounded, currency: currency).minorUnits
     }
 }
 
@@ -94,8 +91,10 @@ enum PayrollPeriods {
             })
         else { throw PayPeriodIssue.ineligibleShift }
         let deductions = try context.fetch(FetchDescriptor<EstimatedDeduction>())
+        let premiums = try context.fetch(FetchDescriptor<ShiftPayAddition>())
         let forecast = try PayrollPeriodEstimate(
-            shifts: shifts, deductions: deductions, currency: currency, addition: addition)
+            shifts: shifts, deductions: deductions, currency: currency, addition: addition,
+            premiums: premiums)
         let saved: PayrollPeriod
         if let period {
             period.update(dates: normalized, forecast: forecast, accountID: accountID)
@@ -153,6 +152,21 @@ enum PayrollPeriods {
             byID[link.receiptID].map { (link, $0) }
         }
         .sorted { $0.receipt.receivedDay < $1.receipt.receivedDay }
+    }
+
+    static func outstanding(
+        for period: PayrollPeriod, links: [PayrollPeriodReceipt], receipts: [PayrollReceipt]
+    ) -> Money? {
+        guard period.cancelledAt == nil, let currency = period.currency,
+            let expected = period.expectedNet
+        else { return nil }
+        let received = received(for: period, links: links, receipts: receipts)
+        guard !received.contains(where: { $0.link.isFinal }),
+            let paid = try? Money.total(
+                minorUnits: received.map { $0.receipt.net }, currency: currency),
+            expected > paid.minorUnits
+        else { return nil }
+        return try? Money(minorUnits: expected, currency: currency).subtracting(paid)
     }
 
     static func cancel(_ period: PayrollPeriod, in context: ModelContext) throws {
