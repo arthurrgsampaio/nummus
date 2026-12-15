@@ -15,7 +15,7 @@ struct MonthlyBudgetOutlook {
         activity: MonthlyPlanActivity, pendingBills: [BillOccurrence],
         expectations: [ExpectedIncome],
         payroll: [PayrollPeriod], links: [PayrollPeriodReceipt], receipts: [PayrollReceipt],
-        plan: MonthlyBudget, today: Date
+        plan: MonthlyBudget, today: Date, forecastReceipts: [BillCashFlow.Receipt]? = nil
     ) throws {
         let currency = activity.currency
         let window = activity.window
@@ -43,7 +43,9 @@ struct MonthlyBudgetOutlook {
         let signedOutflows = try report.total(.expense).adding(report.total(.transferFee))
         postedOutflows = try Money(minorUnits: 0, currency: currency).subtracting(signedOutflows)
         datedReceipts = try Money.total(
-            minorUnits: manual.map(\.amount) + pay.map(\.minorUnits), currency: currency)
+            minorUnits: forecastReceipts.map { rows in
+                rows.filter { accountIDs.contains($0.accountID) }.map(\.amount)
+            } ?? (manual.map(\.amount) + pay.map(\.minorUnits)), currency: currency)
         unpaidBills = try Money.total(minorUnits: openBills.map(\.remaining), currency: currency)
         func remaining(_ target: Int64, after actual: Money) throws -> Money {
             let difference = try Money(minorUnits: target, currency: currency).subtracting(actual)

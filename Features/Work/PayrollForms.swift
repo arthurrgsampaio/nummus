@@ -130,6 +130,7 @@ struct PayrollConfirmForm: View {
     @Query private var entries: [LedgerEntry]
     @Query private var receipts: [PayrollReceipt]
     @Query private var expectations: [ExpectedIncome]
+    @Query private var expectedIncomeParts: [ExpectedIncomePart]
     @State private var accountID: UUID?
     @State private var matchID: UUID?
     @State private var recordSeparately = false
@@ -197,7 +198,8 @@ struct PayrollConfirmForm: View {
     private var matches: [LedgerEntry] {
         guard let account else { return [] }
         let linked = PayrollPosting.linkedIDs(receipts).union(
-            ExpectedIncome.linkedIDs(expectations))
+            ExpectedIncome.linkedIDs(expectations)
+        ).union(ExpectedIncomePart.linkedIDs(expectedIncomeParts))
         return entries.filter {
             PayrollPosting.matches($0, receipt: receipt, account: account, linkedIDs: linked)
         }

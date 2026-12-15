@@ -21,6 +21,11 @@ struct MoneyReportView: View {
     @Query private var movements: [FundMovement]
     @Query private var employers: [Employer]
     @Query private var payroll: [PayrollReceipt]
+    private var forecast = PaymentAgendaSources()
+    @Query private var billPlans: [BillPlan]
+    @Query private var billRevisions: [BillScheduleRevision]
+    @Query private var billEvents: [BillEvent]
+    @Query private var billInstallments: [BillInstallment]
     @State private var period: Period = .month
     @State private var date: Date?
     @State private var currencySelection: Currency?
@@ -39,6 +44,19 @@ struct MoneyReportView: View {
                     let portfolio = portfolio(currency, in: window)
                     summary(report)
                     if let portfolio { portfolioSection(portfolio) }
+                    if period == .month {
+                        monthReview(
+                            report, currency: currency, window: window, portfolio: portfolio)
+                    }
+                    if let expected = forecastTotal(currency, window: window),
+                        expected.minorUnits > 0
+                    {
+                        Section("Forecast") {
+                            LabeledContent(
+                                "Expected net still due",
+                                value: expected.displayText(locale: locale))
+                        }
+                    }
                     breakdown("Income by source", for: report, kind: .income) {
                         $0.source ?? $0.employer ?? NummusLanguage.text("Unassigned")
                     }
@@ -177,6 +195,95 @@ struct MoneyReportView: View {
             Text(
                 "Fund movements change the reserved balance and are separate from income and expenses."
             )
+        }
+    }
+
+    @ViewBuilder
+    private func monthReview(
+        _ current: MoneyReport, currency: Currency, window: DateInterval,
+        portfolio: MoneyReport.Portfolio?
+    ) -> some View {
+        if let priorDay = calendar.date(byAdding: .day, value: -1, to: window.start),
+            let priorWindow = calendar.dateInterval(of: .month, for: priorDay)
+        {
+            let previous = report(currency, in: priorWindow)
+            let previousPortfolio = self.portfolio(currency, in: priorWindow)
+            Section {
+                DisclosureGroup("Compare with previous month") {
+                    difference(
+                        "Change in actual income", current: try? current.total(.income),
+                        previous: try? previous.total(.income))
+                    difference(
+                        "Change in actual expenses", current: try? current.total(.expense),
+                        previous: try? previous.total(.expense), reverseSign: true)
+                    difference(
+                        "Change in net contributions", current: portfolio?.saved,
+                        previous: previousPortfolio?.saved)
+                    recurringChanges(currency, window: window, previous: priorWindow)
+                }
+            }
+        }
+    }
+
+    private func forecastTotal(_ currency: Currency, window: DateInterval) -> Money? {
+        let start = max(today, window.start)
+        let ids = Set(
+            accounts.filter { $0.currency == currency && (accountID == nil || accountID == $0.id) }
+                .map(\.id))
+        guard let agenda = forecast.agenda(from: start, until: window.end, today: today) else {
+            return nil
+        }
+        return try? Money.total(
+            minorUnits: agenda.cashReceipts(from: today).filter { ids.contains($0.accountID) }.map(
+                \.amount),
+            currency: currency)
+    }
+
+    @ViewBuilder
+    private func difference(
+        _ title: LocalizedStringKey, current: Money?, previous: Money?, reverseSign: Bool = false
+    ) -> some View {
+        if let current, let previous,
+            let result = try?
+                (reverseSign ? previous.subtracting(current) : current.subtracting(previous))
+        {
+            LabeledContent(title, value: result.displayText(locale: locale))
+        }
+    }
+
+    @ViewBuilder
+    private func recurringChanges(
+        _ currency: Currency, window: DateInterval, previous: DateInterval
+    )
+        -> some View
+    {
+        let ids = Set(
+            accounts.filter { $0.currency == currency && (accountID == nil || accountID == $0.id) }
+                .map(\.id))
+        let plans = billPlans.filter { ids.contains($0.accountID) && $0.recurrence != .once }
+        let current = Dictionary(
+            grouping: BillOccurrence.make(
+                plans: plans, events: billEvents, revisions: billRevisions,
+                installments: billInstallments,
+                in: window), by: \.plan.id)
+        let prior = Dictionary(
+            grouping: BillOccurrence.make(
+                plans: plans, events: billEvents, revisions: billRevisions,
+                installments: billInstallments,
+                in: previous), by: \.plan.id)
+        ForEach(plans) { plan in
+            if let latest = current[plan.id]?.last, let earlier = prior[plan.id]?.last,
+                latest.amount != earlier.amount
+            {
+                LabeledContent(
+                    latest.name,
+                    value: Money(
+                        minorUnits: latest.amount - earlier.amount,
+                        currency: currency
+                    ).displayText(locale: locale)
+                )
+                .accessibilityHint("Recurring bill amount change")
+            }
         }
     }
 

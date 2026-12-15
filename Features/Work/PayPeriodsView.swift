@@ -11,6 +11,7 @@ struct PayPeriodsView: View {
     @Query private var links: [PayrollPeriodReceipt]
     @Query private var receipts: [PayrollReceipt]
     @State private var employerID: UUID?
+    private var agendaSources = PaymentAgendaSources()
 
     init(employerID: UUID?) { _employerID = State(initialValue: employerID) }
 
@@ -38,16 +39,26 @@ struct PayPeriodsView: View {
                     }
                 }
 
-                if let schedule {
-                    let last = visible.filter { $0.cancelledAt == nil }.map(\.cutoff).max()
-                    let suggestions = schedule.suggestions(around: today, after: last)
-                    if !suggestions.isEmpty {
-                        Section("Suggested periods") {
-                            ForEach(suggestions.prefix(3)) { dates in
+                let end = LedgerDates.calendar.date(byAdding: .month, value: 4, to: today) ?? today
+                let suggestions =
+                    agendaSources.agenda(from: today, until: end, today: today)?.entries.filter {
+                        $0.employerID == employer.id && $0.periodID == nil
+                    } ?? []
+                if !suggestions.isEmpty {
+                    Section("Suggested periods") {
+                        ForEach(suggestions.prefix(3)) { item in
+                            if let start = item.payment.workedFrom,
+                                let cutoff = item.payment.workedThrough,
+                                let payday = item.payment.payday
+                            {
+                                let dates = PayrollPeriodDates(
+                                    start: start, cutoff: cutoff, payday: payday)
                                 NavigationLink {
                                     PayrollPeriodEditor(
                                         employer: employer, existing: nil, dates: dates,
-                                        today: today)
+                                        today: today,
+                                        destination: item.payment.accountID,
+                                        forecastCurrency: item.payment.gross?.currency)
                                 } label: {
                                     dateRow(dates)
                                 }
@@ -109,75 +120,6 @@ struct PayPeriodsView: View {
         return period.payday < today ? "Overdue" : "Expected"
     }
 }
-private struct PayrollScheduleForm: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.modelContext) private var context
-    @State private var cadence: PayrollCadence
-    @State private var anchor: Date
-    @State private var offset: Int
-    @State private var weekend: PayrollWeekendRule
-    @State private var error: LocalizedStringKey?
-
-    let employer: Employer
-    let schedule: EmployerPayrollSchedule?
-
-    init(employer: Employer, schedule: EmployerPayrollSchedule?, today: Date) {
-        self.employer = employer
-        self.schedule = schedule
-        _cadence = State(initialValue: schedule?.cadence ?? .manual)
-        _anchor = State(initialValue: schedule?.cutoffAnchor ?? today)
-        _offset = State(initialValue: schedule?.daysToPay ?? 0)
-        _weekend = State(initialValue: schedule?.weekend ?? .unchanged)
-    }
-
-    var body: some View {
-        Form {
-            Section {
-                Picker("Frequency", selection: $cadence) {
-                    Text("Manual").tag(PayrollCadence.manual)
-                    Text("Weekly").tag(PayrollCadence.weekly)
-                    Text("Every two weeks").tag(PayrollCadence.fortnightly)
-                    Text("Monthly").tag(PayrollCadence.monthly)
-                }
-                if cadence != .manual {
-                    DatePicker("Reference cutoff", selection: $anchor, displayedComponents: .date)
-                    Stepper("Payday offset: \(offset) days", value: $offset, in: -31...60)
-                    Picker("Weekend payday", selection: $weekend) {
-                        Text("Keep date").tag(PayrollWeekendRule.unchanged)
-                        Text("Previous weekday").tag(PayrollWeekendRule.before)
-                        Text("Next weekday").tag(PayrollWeekendRule.after)
-                    }
-                }
-            } footer: {
-                Text(
-                    "Choose a known cutoff before the first period you want to generate. The offset is measured in calendar days. Review bank holidays and change individual period dates as needed."
-                )
-            }
-        }
-        .navigationTitle("Payroll schedule")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).bold() }
-        }
-        .modifier(LedgerSaveAlert(error: $error))
-    }
-
-    private func save() {
-        let anchor = LedgerDates.calendar.startOfDay(for: anchor)
-        if let schedule {
-            schedule.update(
-                cadence: cadence, cutoffAnchor: anchor, daysToPay: offset, weekend: weekend)
-        } else {
-            context.insert(
-                EmployerPayrollSchedule(
-                    employerID: employer.id, cadence: cadence, cutoffAnchor: anchor,
-                    daysToPay: offset, weekend: weekend))
-        }
-        do {
-            try LedgerDraft.commit(in: context)
-            dismiss()
-        } catch { self.error = LedgerIssue.message(for: error) }
-    }
-}
 struct PayrollPeriodEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
@@ -201,16 +143,19 @@ struct PayrollPeriodEditor: View {
     let employer: Employer
     let existing: PayrollPeriod?
 
-    init(employer: Employer, existing: PayrollPeriod?, dates: PayrollPeriodDates, today: Date) {
+    init(
+        employer: Employer, existing: PayrollPeriod?, dates: PayrollPeriodDates, today: Date,
+        destination: UUID? = nil, forecastCurrency: Currency? = nil
+    ) {
         self.employer = employer
         self.existing = existing
-        _accountID = State(initialValue: existing?.accountID)
+        _accountID = State(initialValue: existing?.accountID ?? destination)
         _start = State(initialValue: dates.start)
         _cutoff = State(initialValue: dates.cutoff)
         _payday = State(initialValue: dates.payday)
         let terms = employer.termsEffective(at: today) ?? employer.nextTerms(after: today)
         _currency = State(
-            initialValue: existing?.currency ?? terms.flatMap {
+            initialValue: existing?.currency ?? forecastCurrency ?? terms.flatMap {
                 Currency(rawValue: $0.currencyCode)
             } ?? .eur)
     }

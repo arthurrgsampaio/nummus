@@ -6,7 +6,7 @@ struct NummusMark: View {
             .fill(
                 LinearGradient(
                     colors: [
-                        Color(red: 0.96, green: 0.97, blue: 1),
+                        Color(white: 1),
                         NummusTheme(colorScheme: .dark).accent,
                     ],
                     startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -14,7 +14,7 @@ struct NummusMark: View {
             .frame(width: 84, height: 84)
             .background(
                 LinearGradient(
-                    colors: [Color(red: 0.14, green: 0.15, blue: 0.24), .black],
+                    colors: [Color(white: 0.19), .black],
                     startPoint: .topLeading, endPoint: .bottomTrailing),
                 in: RoundedRectangle(cornerRadius: 20)
             )

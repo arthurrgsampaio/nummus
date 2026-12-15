@@ -14,6 +14,7 @@ final class BillNotificationRoute {
     var expectationID: UUID?
     var planning: ReminderTopic?
     var forecastAccountID: UUID?
+    var calendarRequest: UUID?
 }
 
 final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
@@ -71,6 +72,7 @@ final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
             case "shift": route.shiftID = record
             case "payPeriod": route.periodID = record
             case "expectedIncome": route.expectationID = record
+            case "financialCalendar": route.calendarRequest = UUID()
             case "projectedShortfall":
                 route.forecastAccountID = record
                 route.planning = .projectedShortfall

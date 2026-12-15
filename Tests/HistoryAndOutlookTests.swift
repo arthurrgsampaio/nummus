@@ -146,7 +146,7 @@ func historicalBalancesExcludeLaterAccountsAndKeepContributionsSeparate() throws
 @MainActor
 @Test
 func pausingBillsPreservesInstallmentsAndTheOriginalSchedule() throws {
-    let schema = Schema(versionedSchema: NummusSchemaV13.self)
+    let schema = Schema(versionedSchema: NummusSchemaV14.self)
     let config = ModelConfiguration(
         schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let context = ModelContext(try ModelContainer(for: schema, configurations: [config]))

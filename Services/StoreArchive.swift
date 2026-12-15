@@ -4,7 +4,7 @@ import SQLite3
 import SwiftData
 
 struct StoreArchive: Codable, Sendable {
-    static let storeSchema = 13
+    static let storeSchema = 14
     static let maximumFileBytes = 192 * 1024 * 1024
 
     let format: Int
@@ -66,6 +66,21 @@ struct StoreRecovery {
     func stage(_ archive: StoreArchive) throws {
         try createFolder()
         try archive.encoded().write(to: pending, options: [.atomic, .completeFileProtection])
+    }
+
+    var resetRequest: URL { folder.appendingPathComponent("reset") }
+
+    func queueReset() throws {
+        try createFolder()
+        try Data().write(to: resetRequest, options: [.atomic, .completeFileProtection])
+    }
+
+    func finishReset() throws {
+        for file in [pending, previous, applying, resetRequest] {
+            if FileManager.default.fileExists(atPath: file.path) {
+                try FileManager.default.removeItem(at: file)
+            }
+        }
     }
 
     func clearPending() throws {

@@ -137,6 +137,13 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 - [x] Consolidate cloud validation and packaging behind the manual IPA workflow (SYS-03).
 - [ ] Run one integrated macOS validation after local review and verify the resulting revision on iPhone.
 
+- [x] Add an explicit local data reset, monochrome app chrome, filled calendar days and payday-based week and month totals.
+- [ ] Verify data reset on an installation populated with synthetic records, along with payday totals and both appearances.
+
+- [x] Add a shared payment agenda, new payroll cycles, cash-flow and payday planning, manual partial receipts and a single rolling weekly backup.
+- [ ] Verify V13 to V14 migration, agenda consistency, reconciliation, and weekly Files backup recovery after reinstall on iPhone.
+- [ ] Check the revised Home and planning destinations on iPhone in both languages and appearances.
+
 ## v1.0 release checks
 
 - [x] Add English and Brazilian Portuguese to the app and introduce the updated indigo palette.

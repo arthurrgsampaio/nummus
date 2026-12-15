@@ -17,8 +17,7 @@ struct PayrollPeriodEstimate {
         let rates = Dictionary(uniqueKeysWithValues: deductions.map { ($0.key, $0.percentage) })
         let byShift = Dictionary(
             grouping: premiums.filter { $0.currencyCode == currency.rawValue }, by: \.shiftID)
-        var gross: Decimal = 0
-        var net: Decimal? = 0
+        var lines: [PayrollEstimateMath.Line] = []
         var minutes = 0
         for shift in shifts {
             guard shift.status != .cancelled, shift.currencyCode == currency.rawValue,
@@ -27,27 +26,19 @@ struct PayrollPeriodEstimate {
             else { throw PayPeriodIssue.ineligibleShift }
             let premium = try Money.total(
                 minorUnits: (byShift[shift.id] ?? []).map(\.gross), currency: currency)
-            let estimate = PayEstimate(
-                gross: grossAmount + premium.majorUnits,
-                deductionPercentage: rates[EstimatedDeduction.Owner.shift(shift.id).key])
-            gross += estimate.gross
-            net = net.flatMap { accumulated in estimate.net.map { $0 + accumulated } }
+            lines.append(
+                PayrollEstimateMath.Line(
+                    gross: grossAmount + premium.majorUnits,
+                    deductionPercentage: rates[EstimatedDeduction.Owner.shift(shift.id).key]))
             minutes += timing.paidMinutes
         }
-        let additionAmount = Money(minorUnits: addition, currency: currency).majorUnits
+        let totals = try PayrollEstimateMath.totals(
+            lines, currency: currency, netAddition: addition)
         self.currency = currency
         self.minutes = minutes
-        self.gross = try Self.units(gross, currency: currency)
-        self.net = try net.map { try Self.units(max(0, $0 + additionAmount), currency: currency) }
+        self.gross = totals.gross
+        self.net = totals.net
         self.addition = addition
-    }
-
-    private static func units(_ amount: Decimal, currency: Currency) throws -> Int64 {
-        var input = amount
-        var rounded = Decimal()
-        // Sum the shift estimates before rounding the period to the currency precision.
-        NSDecimalRound(&rounded, &input, currency.minorUnitDigits, .plain)
-        return try Money(exactly: rounded, currency: currency).minorUnits
     }
 }
 

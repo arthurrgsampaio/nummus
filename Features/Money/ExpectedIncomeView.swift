@@ -1,7 +1,5 @@
 import NummusCore
-
 import SwiftData
-
 import SwiftUI
 
 struct ExpectedIncomeView: View {
@@ -146,7 +144,12 @@ private struct ExpectedIncomeEditor: View {
             guard amount > 0 else { throw LedgerIssue.invalidAmount }
             let due = hasDate ? LedgerDates.calendar.startOfDay(for: day) : nil
             if let existing {
+                let key = "income.\(existing.id)"
+                let overrides = try modelContext.fetch(
+                    FetchDescriptor<PaymentDateOverride>(
+                        predicate: #Predicate { $0.paymentID == key }))
                 existing.update(name: name, accountID: account.id, amount: amount, dueDay: due)
+                for change in overrides { modelContext.delete(change) }
             } else {
                 modelContext.insert(
                     ExpectedIncome(name: name, accountID: account.id, amount: amount, dueDay: due))
@@ -158,6 +161,9 @@ private struct ExpectedIncomeEditor: View {
     }
 }
 struct ExpectedIncomeDetail: View {
+    @Query private var parts: [ExpectedIncomePart]
+    @Query private var dateOverrides: [PaymentDateOverride]
+    @State private var partToReverse: ExpectedIncomePart?
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
     @Query private var entries: [LedgerEntry]
@@ -179,20 +185,27 @@ struct ExpectedIncomeDetail: View {
                     LabeledContent("Account", value: account.name)
                     let estimate = Money(minorUnits: entry.amount, currency: currency)
                     LabeledContent("Expected", value: estimate.displayText(locale: locale))
-                    if let receipt = entries.first(where: { $0.id == entry.ledgerID }),
-                        entry.isReceived
-                    {
-                        let amount = Money(minorUnits: receipt.amount, currency: currency)
-                        LabeledContent("Received", value: amount.displayText(locale: locale))
-                        if let difference = try? amount.subtracting(estimate) {
+                    let final = entries.first { $0.id == entry.ledgerID && entry.isReceived }
+                    let received = try? Money.total(
+                        minorUnits: activeParts.map(\.amount) + (final.map { [$0.amount] } ?? []),
+                        currency: currency)
+                    if let received, received.minorUnits > 0 {
+                        LabeledContent("Received", value: received.displayText(locale: locale))
+                        if let difference = try? received.subtracting(estimate) {
                             LabeledContent(
-                                "Difference", value: difference.displayText(locale: locale))
+                                entry.isReceived ? "Difference" : "Outstanding",
+                                value: (entry.isReceived
+                                    ? difference
+                                    : Money(
+                                        minorUnits: max(0, -difference.minorUnits),
+                                        currency: currency))
+                                    .displayText(locale: locale))
                         }
                     }
                 }
                 LabeledContent(
                     "Expected date",
-                    value: entry.dueDay.map { $0.formatted(dateStyle) }
+                    value: expectedDay.map { $0.formatted(dateStyle) }
                         ?? NummusLanguage.text("Undated"))
             }
 
@@ -202,16 +215,48 @@ struct ExpectedIncomeDetail: View {
                         NavigationLink("Confirm receipt") {
                             ExpectedReceiptForm(
                                 entry: entry, currency: currency, today: today, locale: locale,
-                                canPost: accounts.contains { $0.id == account.id })
+                                canPost: accounts.contains { $0.id == account.id },
+                                outstanding: outstanding(currency))
                         }
                     }
-                    if !accounts.isEmpty { Button("Edit expectation") { edits = true } }
+                    if !accounts.isEmpty, activeParts.isEmpty {
+                        Button("Edit expectation") { edits = true }
+                    }
                     Button("Cancel expectation", role: .destructive) { confirmsCancel = true }
                 } else if entry.isReceived {
                     Button("Reverse confirmation", role: .destructive) { confirmsReverse = true }
                 } else if entry.cancelledAt != nil {
                     Button("Restore expectation") { setCancelled(false) }
                 }
+            }
+            if let currency = account?.currency, !activeParts.isEmpty {
+                Section("Partial payments") {
+                    ForEach(activeParts) { part in
+                        LabeledContent(
+                            part.day.formatted(dateStyle),
+                            value: Money(
+                                minorUnits: part.amount, currency: currency
+                            ).displayText(locale: locale))
+                        if !entry.isReceived {
+                            Button("Reverse installment", role: .destructive) {
+                                partToReverse = part
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .confirmationDialog(
+            "Reverse installment?",
+            isPresented: Binding(
+                get: { partToReverse != nil }, set: { if !$0 { partToReverse = nil } }),
+            presenting: partToReverse
+        ) { part in
+            Button("Reverse installment", role: .destructive) {
+                do { try part.reverse(in: modelContext) } catch {
+                    self.error = LedgerIssue.message(for: error)
+                }
+                partToReverse = nil
             }
         }
         .navigationTitle(entry.name)
@@ -252,11 +297,33 @@ struct ExpectedIncomeDetail: View {
             timeZone: .gmt)
     }
 
+    private func outstanding(_ currency: Currency) -> Int64 {
+        guard
+            let received = try? Money.total(
+                minorUnits: activeParts.map(\.amount), currency: currency)
+        else { return 0 }
+        return max(0, entry.amount - received.minorUnits)
+    }
+
+    private var expectedDay: Date? {
+        dateOverrides.first { $0.paymentID == "income.\(entry.id)" }?.day ?? entry.dueDay
+    }
+
+    private var activeParts: [ExpectedIncomePart] {
+        parts.filter { $0.expectationID == entry.id && $0.reversedAt == nil }.sorted {
+            $0.day < $1.day
+        }
+    }
+
     private var status: LocalizedStringKey {
         if entry.isReceived { return "Received" }
         if entry.reversedAt != nil { return "Reversed" }
         if entry.cancelledAt != nil { return "Cancelled" }
-        if let day = entry.dueDay, day < today { return "Overdue" }
+        if !activeParts.isEmpty {
+            return expectedDay.map { $0 < today } == true
+                ? "Partially paid · Overdue" : "Partially paid"
+        }
+        if let day = expectedDay, day < today { return "Overdue" }
         return "Expected"
     }
 
@@ -269,6 +336,9 @@ struct ExpectedIncomeDetail: View {
     }
 }
 private struct ExpectedReceiptForm: View {
+    @Query private var parts: [ExpectedIncomePart]
+    @State private var isPartial = false
+    @State private var installmentID = UUID()
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -286,13 +356,16 @@ private struct ExpectedReceiptForm: View {
     let today: Date
     let canPost: Bool
 
-    init(entry: ExpectedIncome, currency: Currency, today: Date, locale: Locale, canPost: Bool) {
+    init(
+        entry: ExpectedIncome, currency: Currency, today: Date, locale: Locale, canPost: Bool,
+        outstanding: Int64
+    ) {
         self.entry = entry
         self.currency = currency
         self.today = today
         self.canPost = canPost
         _amount = State(
-            initialValue: Money(minorUnits: entry.amount, currency: currency).entryText(
+            initialValue: Money(minorUnits: outstanding, currency: currency).entryText(
                 locale: locale))
         _day = State(initialValue: today)
     }
@@ -307,6 +380,7 @@ private struct ExpectedReceiptForm: View {
                     }
                 }
             }
+            Toggle("Partial payment", isOn: $isPartial)
             if matchID == nil {
                 if canPost {
                     TextField("Received amount", text: $amount).keyboardType(.decimalPad)
@@ -337,6 +411,7 @@ private struct ExpectedReceiptForm: View {
 
     private var candidates: [LedgerEntry] {
         let used = ExpectedIncome.linkedIDs(expectations).union(PayrollPosting.linkedIDs(payroll))
+            .union(ExpectedIncomePart.linkedIDs(parts))
         return entries.filter {
             ExpectedIncome.canMatch($0, accountID: entry.accountID, excluding: used)
         }
@@ -368,8 +443,11 @@ private struct ExpectedReceiptForm: View {
                 ?? Money(entered: amount, currency: currency, locale: locale).minorUnits
             try entry.receive(
                 amount: units, day: day, using: match, separately: separately,
-                today: today, locale: locale, in: modelContext)
+                today: today, locale: locale, in: modelContext,
+                installmentID: isPartial ? installmentID : nil)
             dismiss()
+        } catch ExpectedIncomeIssue.invalidInstallment {
+            error = "A partial payment must be less than the outstanding amount."
         } catch ExpectedIncomeIssue.invalidMatch {
             error = "This deposit is no longer available to match."
         } catch ExpectedIncomeIssue.existingIncome {

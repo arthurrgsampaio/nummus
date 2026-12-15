@@ -19,6 +19,7 @@ struct BudgetView: View {
     @Query private var funds: [SavingsFund]
     @Query private var movements: [FundMovement]
     @State private var selectedMonth: Date?
+    @State private var showsAgenda = false
     @State private var planningDestination: ReminderTopic?
     @State private var forecastAccountID: UUID?
     @State private var editor: Editor?
@@ -36,6 +37,12 @@ struct BudgetView: View {
                     Text("Add an account to plan bills and confirm payments.")
                 } actions: {
                     Button("Open Money", action: openMoney).buttonStyle(.borderedProminent)
+                    if let month = calendar.dateInterval(of: .month, for: today) {
+                        NavigationLink("Financial calendar") {
+                            FinancialCalendarView(window: month, today: today)
+                        }
+                        .buttonStyle(.bordered)
+                    }
                 }
             } else if let window = calendar.dateInterval(of: .month, for: selectedMonth ?? today) {
                 budgetList(window)
@@ -74,6 +81,20 @@ struct BudgetView: View {
                         today: today, end: month.end, accountID: forecastAccountID)
                 }
             }
+        }
+        .onChange(of: billRoute.calendarRequest, initial: true) { _, request in
+            guard request != nil else { return }
+            showsAgenda = true
+            billRoute.calendarRequest = nil
+        }
+        .navigationDestination(isPresented: $showsAgenda) {
+            let start = calendar.date(byAdding: .day, value: -45, to: today) ?? today
+            let end = calendar.date(byAdding: .day, value: 45, to: today) ?? today
+            FinancialCalendarView(
+                window: DateInterval(start: start, end: end), today: today,
+                bills: BillOccurrence.pending(
+                    plans: plans, events: events, revisions: revisions, installments: installments,
+                    before: end))
         }
         .onChange(of: billRoute.occurrenceID, initial: true) { openReminder() }
         .sheet(item: $editor, onDismiss: refreshReminders) { sheet in
@@ -195,6 +216,10 @@ struct BudgetView: View {
             }
             Section {
                 NavigationLink("Monthly plan") { MonthlyPlanView(window: window) }
+                NavigationLink("Financial calendar") {
+                    FinancialCalendarView(window: window, today: today, bills: pendingThroughMonth)
+                }
+                NavigationLink("Planning tools") { PlanningToolsView() }
                 if today < window.end {
                     NavigationLink("Bill cash flow") {
                         BillCashFlowView(
@@ -233,7 +258,9 @@ struct BudgetView: View {
                 Section("Paid") { ForEach(paid) { item in billRow(item) } }
             }
             if !skipped.isEmpty {
-                Section("Skipped") { ForEach(skipped) { item in billRow(item) } }
+                Section {
+                    DisclosureGroup("Skipped") { ForEach(skipped) { item in billRow(item) } }
+                }
             }
             if !plans.isEmpty {
                 Section {

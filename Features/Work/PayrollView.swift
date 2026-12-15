@@ -29,8 +29,8 @@ struct PayrollView: View {
             }
             Section {
                 NavigationLink("Pay periods") { PayPeriodsView(employerID: employerFilter) }
+                PaydaySummaryView(date: .now, employerID: employerFilter)
             }
-            if !receivedThisMonth.isEmpty { monthlySummary }
             Section("Receipts") {
                 if visible.isEmpty {
                     ContentUnavailableView(
@@ -125,28 +125,6 @@ struct PayrollView: View {
         receipts.filter { employerFilter == nil || $0.employerID == employerFilter }
     }
 
-    private var receivedThisMonth: [PayrollReceipt] {
-        guard let month = LedgerDates.calendar.dateInterval(of: .month, for: today) else {
-            return []
-        }
-        return visible.filter {
-            $0.wasReceived && $0.receivedDay >= month.start && $0.receivedDay < month.end
-        }
-    }
-
-    private var monthlySummary: some View {
-        let groups = Dictionary(grouping: receivedThisMonth, by: \.currencyCode)
-        return Section("Received this month") {
-            ForEach(groups.keys.sorted(), id: \.self) { code in
-                if let currency = Currency(rawValue: code), let amounts = groups[code]?.map(\.net),
-                    let total = try? Money.total(minorUnits: amounts, currency: currency)
-                {
-                    LabeledContent(code, value: total.displayText(locale: locale))
-                        .font(.title3.bold().monospacedDigit())
-                }
-            }
-        }
-    }
 }
 struct PayrollReceiptDetail: View {
     @Query private var recordedHours: [PayrollReceiptHours]

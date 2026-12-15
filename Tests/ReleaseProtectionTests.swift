@@ -38,7 +38,7 @@ func activePlanningRemindersUseBalancesAndSavingsTargets() throws {
     let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 10)))
     let month = try #require(calendar.dateInterval(of: .month, for: day))
     let lastDay = try #require(calendar.date(byAdding: .day, value: -1, to: month.end))
-    let schema = Schema(versionedSchema: NummusSchemaV13.self)
+    let schema = Schema(versionedSchema: NummusSchemaV14.self)
     let config = ModelConfiguration(
         schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)
     let container = try ModelContainer(for: schema, configurations: [config])

@@ -66,9 +66,11 @@ struct MoneyView: View {
                     }
                     transactionsSection
                     Section {
-                        NavigationLink("Expected income") { ExpectedIncomeView() }
-                        NavigationLink("Money reports") { MoneyReportView() }
-                        NavigationLink("Categories") { MoneyCategoriesView() }
+                        DisclosureGroup("Money tools") {
+                            NavigationLink("Expected income") { ExpectedIncomeView() }
+                            NavigationLink("Money reports") { MoneyReportView() }
+                            NavigationLink("Categories") { MoneyCategoriesView() }
+                        }
                     }
                 }
                 .nummusCanvas()

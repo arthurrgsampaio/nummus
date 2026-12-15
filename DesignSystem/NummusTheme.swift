@@ -3,17 +3,18 @@ import SwiftUI
 struct NummusTheme {
     let colorScheme: ColorScheme
 
-    var background: Color { adaptive(light: 0xF5F6FC, dark: 0x10111A) }
-    var surface: Color { adaptive(light: 0xFFFFFF, dark: 0x202232) }
-    var accent: Color { adaptive(light: 0x424ACD, dark: 0xA7AEFF) }
-    var accentSurface: Color { adaptive(light: 0xE9EBFF, dark: 0x272B50) }
-    var onAccent: Color { adaptive(light: 0xFFFFFF, dark: 0x161935) }
-    var text: Color { adaptive(light: 0x191B2A, dark: 0xF4F4FC) }
-    var secondaryText: Color { adaptive(light: 0x535A72, dark: 0xB2B7D0) }
-    var information: Color { adaptive(light: 0x086787, dark: 0x71D8F4) }
-    var warning: Color { adaptive(light: 0x875114, dark: 0xFFC17A) }
-    var purple: Color { adaptive(light: 0x7939A9, dark: 0xDBADFF) }
-    var error: Color { adaptive(light: 0xAA3159, dark: 0xFF9AB8) }
+    var background: Color { adaptive(light: 0xF5F5F5, dark: 0x101010) }
+    var surface: Color { adaptive(light: 0xFFFFFF, dark: 0x1C1C1C) }
+    var accent: Color { adaptive(light: 0x141414, dark: 0xFAFAFA) }
+    var accentSurface: Color { adaptive(light: 0xE7E7E7, dark: 0x303030) }
+    var onAccent: Color { adaptive(light: 0xFFFFFF, dark: 0x131313) }
+    var text: Color { adaptive(light: 0x171717, dark: 0xF7F7F7) }
+    var secondaryText: Color { adaptive(light: 0x535353, dark: 0xB8B8B8) }
+    var mutedAccent: Color { adaptive(light: 0x383838, dark: 0xDEDEDE) }
+    var information: Color { adaptive(light: 0x505050, dark: 0xC4C4C4) }
+    var warning: Color { adaptive(light: 0x624116, dark: 0xFFBD70) }
+    var purple: Color { adaptive(light: 0x626262, dark: 0xB0B0B0) }
+    var error: Color { adaptive(light: 0xA5282F, dark: 0xFF9D9D) }
 
     private func adaptive(light: UInt32, dark: UInt32) -> Color {
         let rgb = colorScheme == .dark ? dark : light

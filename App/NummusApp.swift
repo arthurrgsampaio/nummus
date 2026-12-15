@@ -11,6 +11,7 @@ struct NummusApp: App {
 
     @UIApplicationDelegateAdaptor(BillNotificationDelegate.self) private var notificationDelegate
     @State private var store = NummusStore()
+    @State private var weeklyBackup = WeeklyBackup()
     @State private var protection = AppProtection()
     @AppStorage(AppProtection.preferenceKey) private var requiresUnlock = false
     @State private var billRoute = BillNotificationRoute.shared
@@ -32,11 +33,13 @@ struct NummusApp: App {
             .tint(NummusTheme(colorScheme: appearance.colorScheme ?? colorScheme).accent)
             .environment(protection)
             .environment(store)
+            .environment(weeklyBackup)
             .environment(billRoute)
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }
                 store.open()
                 if case .success(let container) = store.result {
+                    await weeklyBackup.runIfDue(storeURL: store.backupSource)
                     await BillNotifications.refresh(in: container.mainContext)
                     await WorkReminders.refresh(in: container.mainContext)
                     if updatesRates {
@@ -58,6 +61,9 @@ struct NummusApp: App {
                 if scenePhase == .background { protection.lock() }
             }
             .preferredColorScheme(appearance.colorScheme)
+        }
+        .backgroundTask(.appRefresh(WeeklyBackup.taskID)) {
+            await weeklyBackup.runIfDue(storeURL: store.backupSource)
         }
     }
 }

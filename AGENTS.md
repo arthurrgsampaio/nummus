@@ -10,7 +10,7 @@ Nummus is a private native iPhone app: Swift, SwiftUI, SwiftData, Windows develo
 
 ## Design
 
-Preserve the approved indigo and cool-neutral native iOS visual direction, semantic tokens, five-tab navigation, prominent monetary values and minimal forms. PNGs and HTML gallery are reference material only; never embed them as the app UI or use a WebView. Requirements win if a mockup conflicts with behavior; document any adaptation. Do not copy illustrative numbers into production. Verify both themes, Dynamic Type, VoiceOver and keyboard/safe-area behavior; compare real-device or simulator screenshots when available.
+Preserve the approved monochrome native iOS visual direction, semantic tokens, five-tab navigation, prominent monetary values and minimal forms. PNGs and HTML gallery are reference material only; never embed them as the app UI or use a WebView. Requirements win if a mockup conflicts with behavior; document any adaptation. Do not copy illustrative numbers into production. Verify both themes, Dynamic Type, VoiceOver and keyboard/safe-area behavior; compare real-device or simulator screenshots when available.
 
 ## Engineering and collaboration
 

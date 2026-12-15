@@ -12,7 +12,7 @@ struct BillCashFlow {
     }
 
     struct Receipt: Identifiable {
-        let id: UUID
+        let id: String
         let name: String
         let accountID: UUID
         let dueDay: Date
@@ -41,7 +41,8 @@ struct BillCashFlow {
         let manual = expected.filter(\.isOpen).compactMap { entry in
             entry.dueDay.map {
                 Receipt(
-                    id: entry.id, name: entry.name, accountID: entry.accountID, dueDay: $0,
+                    id: entry.id.uuidString, name: entry.name, accountID: entry.accountID,
+                    dueDay: $0,
                     amount: entry.amount)
             }
         }
@@ -95,15 +96,11 @@ struct BillCashFlowView: View {
     @State private var spendingAccountID: UUID?
     @State private var includesExpected = false
     @State private var includesSpending = false
-    @Query private var expectations: [ExpectedIncome]
+    private var sources = PaymentAgendaSources()
     @Query private var budgets: [MonthlyBudget]
     @Query private var assignments: [SpendingAssignment]
     @Query private var billEvents: [BillEvent]
     @Query private var installments: [BillInstallment]
-    @Query private var payroll: [PayrollPeriod]
-    @Query private var payrollLinks: [PayrollPeriodReceipt]
-    @Query private var payrollReceipts: [PayrollReceipt]
-    @Query private var employers: [Employer]
 
     let balances: FundBalances
     let pending: [BillOccurrence]
@@ -132,11 +129,7 @@ struct BillCashFlowView: View {
                 }
             }
             if let account = balances.accounts.first(where: { $0.id == selectedID }) {
-                let canIncludeReceipts =
-                    expectations.contains {
-                        $0.isOpen && $0.accountID == account.id && $0.dueDay != nil
-                    }
-                    || payroll.contains { $0.accountID == account.id && $0.cancelledAt == nil }
+                let canIncludeReceipts = expectedReceipts.contains { $0.accountID == account.id }
                 let canModelSpending = spendingAccounts.contains { $0.id == account.id }
                 if canIncludeReceipts || canModelSpending {
                     DisclosureGroup("Forecast options") {
@@ -219,24 +212,12 @@ struct BillCashFlowView: View {
         }
         return try BillCashFlow(
             account: account, opening: opening, pending: pending, today: today, end: end,
-            expected: includesExpected ? expectations : [],
-            payroll: includesExpected ? payrollForecast(account: account) : [],
+            payroll: includesExpected ? expectedReceipts : [],
             variableSpending: spending)
     }
 
-    private func payrollForecast(account: CashAccount) -> [BillCashFlow.Receipt] {
-        payroll.compactMap { period in
-            guard period.accountID == account.id, period.currency == account.currency,
-                let outstanding = PayrollPeriods.outstanding(
-                    for: period, links: payrollLinks, receipts: payrollReceipts)
-            else { return nil }
-            let name =
-                employers.first(where: { $0.id == period.employerID })?.name
-                ?? NummusLanguage.text("Payroll")
-            return BillCashFlow.Receipt(
-                id: period.id, name: name, accountID: account.id, dueDay: period.payday,
-                amount: outstanding.minorUnits)
-        }
+    private var expectedReceipts: [BillCashFlow.Receipt] {
+        sources.agenda(from: today, until: end, today: today)?.cashReceipts(from: today) ?? []
     }
 
     private func forecast(_ flow: BillCashFlow, opening: Money, closing: BillCashFlow.Point)

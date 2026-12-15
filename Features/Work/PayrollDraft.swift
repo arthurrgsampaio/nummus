@@ -167,7 +167,9 @@ enum PayrollPosting {
         }
 
         let expectations = try context.fetch(FetchDescriptor<ExpectedIncome>())
+        let parts = try context.fetch(FetchDescriptor<ExpectedIncomePart>())
         let linked = linkedIDs(receipts).union(ExpectedIncome.linkedIDs(expectations))
+            .union(ExpectedIncomePart.linkedIDs(parts))
         if let match {
             guard matches(match, receipt: receipt, account: account, linkedIDs: linked) else {
                 throw PayrollIssue.invalidMatch

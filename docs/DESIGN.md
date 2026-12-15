@@ -6,7 +6,7 @@
 
 Nummus — *Your time. Your money. Your future.*
 
-Premium but understated, native, readable and calm. Use an indigo accent, cool neutral surfaces and cyan and violet secondary accents. Keep monetary typography prominent and controls native. The application is for everyday personal use, not an administrative dashboard. The Nummus mark is a geometric N with angled terminals on a near-black indigo background. The original coin icon and green references document the initial design. The active palette is defined below and in the design tokens.
+Use a monochrome neutral canvas, contrasting primary controls and semantic warning colors. Keep monetary typography prominent and controls native. The geometric N uses angled terminals on a charcoal background. The original coin icon and green references document the initial design. The active palette is defined below and in the design tokens.
 
 ## Source of truth and handoff
 
@@ -22,24 +22,24 @@ Premium but understated, native, readable and calm. Use an indigo accent, cool n
 
 | Role | Dark | Light |
 |---|---|---|
-| Background | `#10111A` | `#F5F6FC` |
-| Surface | `#202232` | `#FFFFFF` |
-| Elevated surface | `#292B40` | `#EDEFFC` |
-| Primary accent | `#A7AEFF` | `#424ACD` |
-| Tinted accent surface | `#272B50` | `#E9EBFF` |
-| Primary button foreground | `#161935` | `#FFFFFF` |
-| Primary text | `#F4F4FC` | `#191B2A` |
-| Secondary text | `#B2B7D0` | `#535A72` |
-| Divider | `#383C54` | `#D7DAEA` |
-| Negative / error | `#FF9AB8` | `#AA3159` |
-| Warning | `#FFC17A` | `#875114` |
-| Warning surface | `#392819` | `#FFF0DC` |
-| Error surface | `#432538` | `#FCE5EE` |
-| Information | `#71D8F4` | `#086787` |
-| Violet accent | `#DBADFF` | `#7939A9` |
-| Progress track | `#393D60` | `#DADEF2` |
+| Background | `#101010` | `#F5F5F5` |
+| Surface | `#1C1C1C` | `#FFFFFF` |
+| Elevated surface | `#292929` | `#EBEBEB` |
+| Primary accent | `#FAFAFA` | `#141414` |
+| Tinted accent surface | `#303030` | `#E7E7E7` |
+| Primary button foreground | `#131313` | `#FFFFFF` |
+| Primary text | `#F7F7F7` | `#171717` |
+| Secondary text | `#B8B8B8` | `#535353` |
+| Divider | `#3A3A3A` | `#D5D5D5` |
+| Negative / error | `#FF9D9D` | `#A5282F` |
+| Warning | `#FFBD70` | `#624116` |
+| Warning surface | `#3D2D1E` | `#FFF1DD` |
+| Error surface | `#492526` | `#FCE5E5` |
+| Information | `#C4C4C4` | `#505050` |
+| Secondary accent | `#B0B0B0` | `#626262` |
+| Progress track | `#414141` | `#DCDCDC` |
 
-The previous saved color key `forest` now renders as indigo. The stored `blue` key renders as cyan. Saved color selections retain their existing identifiers.
+Saved color selections retain their identifiers. Surfaces, controls and saved accent choices use neutral values. Amber and red indicate statuses with text or icons.
 
 Use light/dark semantic colors through asset catalog or adaptive `Color` definitions. Do not hardcode hex values in feature views. Verify accessible contrast in the actual app, especially for custom employer colors, symbols, and secondary text. Never communicate an error or conflict through color alone; pair with text and a symbol. Employer colors are user-selectable; the rose and gold examples are not default employer assignments.
 
@@ -70,7 +70,11 @@ Five primary tabs: **Home, Work, Money, Budget, Funds**. Settings is accessible 
 
 ## Integrated history and planning
 
+Filled calendar cells and briefcase or stacked-square glyphs mark working days. The selected day uses an outline. The day agenda leads with employer, time and status. Earnings by payday and hours are separate disclosures. Money tools, historical skipped bills and aggregate fund reserves are secondary disclosures. Settings puts the reset beside local backup and restore.
+
 Work shows a first/second occurrence choice only for repeated local shift times and a nonblocking travel warning when configured. The normal shift form keeps its two native date and time controls. Payroll history opens from Work history using the selected interval and employer. Money reports keep reserve and wealth summaries alongside actual activity. Budget places monthly assumptions in a disclosure and groups recurring schedule actions in one menu.
+
+Home gives financial shortcuts a bordered treatment and a chevron. Keep next-payday headroom below the posted balance. The financial calendar groups entries and expenses by day, with details opening from labeled rows. Budget places scenarios in Planning tools. Funds opens payday contributions from goal detail. Money reports place comparisons in a disclosure. Weekly backup lives inside Backup and restore.
 
 ## Reusable SwiftUI components
 
@@ -94,7 +98,7 @@ The archive and restore actions ask for confirmation, then return to the employe
 
 ## Work calendar and shift entry
 
-The native calendar follows references 02, 05 and 06. It uses employer color indicators and accessible shift counts, with the selected day's shifts directly below. A shift appears on each date it touches. The native form uses two date-and-time pickers, a labeled break section with paid and unpaid overrides, duration, paid time, and an estimated gross amount when pay terms apply. Weekly scheduled and completed paid time appear separately and include the portion of a shift inside the selected week. The weekly summary offers a confirmed copy to the next week. Employer break settings show editable default unpaid thresholds. The weekly view shows elapsed duration alongside paid time and labels the unpaid break deduction. The form and shift rows show estimated net when a deduction percentage is saved with the applied pay terms. Editing a shift offers deletion with confirmation. Monthly monetary totals are pending the allocation convention. Overlap warnings use text, identify the affected employer and let the user correct the times or explicitly confirm the overlap.
+The native calendar follows references 02, 05 and 06. It fills working days, shows an accessible shift count, and places the selected day's shifts directly below. A shift appears on each date it touches. The native form uses two date-and-time pickers, a labeled break section with paid and unpaid overrides, duration, paid time, and an estimated gross amount when pay terms apply. Weekly scheduled and completed paid time appear separately and include the portion of a shift inside the selected week. The weekly summary offers a confirmed copy to the next week. Employer break settings show editable default unpaid thresholds. The weekly view shows elapsed duration alongside paid time and labels the unpaid break deduction. The shift form shows estimated net when a deduction percentage is saved with the applied pay terms. Editing a shift offers deletion with confirmation. Week and month payment totals appear under Earnings by payday. Cross-cutoff shifts can be assigned explicitly in the pay-period editor. Overlap warnings use text, identify the affected employer and let the user correct the times or explicitly confirm the overlap.
 
 ## Money ledger
 

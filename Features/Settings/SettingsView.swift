@@ -69,6 +69,7 @@ struct SettingsView: View {
             Section("Data and Privacy") {
                 NavigationLink("Backup and restore") { BackupSettingsView() }
                 NavigationLink("Privacy") { PrivacySettingsView() }
+                NavigationLink("Erase local data") { ResetDataView() }
             }
 
             Section("Work") {

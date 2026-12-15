@@ -41,8 +41,10 @@ final class ExpectedIncome {
     @MainActor
     func receive(
         amount: Int64, day: Date, using match: LedgerEntry? = nil, separately: Bool = false,
-        today: Date, locale: Locale, in context: ModelContext
+        today: Date, locale: Locale, in context: ModelContext, installmentID: UUID? = nil
     ) throws {
+        let parts = try context.fetch(FetchDescriptor<ExpectedIncomePart>())
+        if let installmentID, parts.contains(where: { $0.id == installmentID }) { return }
         if isReceived { return }
         guard isOpen else { throw ExpectedIncomeIssue.closed }
         let accountID = self.accountID
@@ -55,17 +57,30 @@ final class ExpectedIncome {
         let allExpectations = try context.fetch(FetchDescriptor<ExpectedIncome>())
         let receipts = try context.fetch(FetchDescriptor<PayrollReceipt>())
         let used = Self.linkedIDs(allExpectations).union(PayrollPosting.linkedIDs(receipts))
+            .union(ExpectedIncomePart.linkedIDs(parts))
+        let depositDay = match?.day ?? LedgerDates.calendar.startOfDay(for: day)
+        let units = match?.amount ?? amount
+        if installmentID != nil {
+            let paid = try Money.total(
+                minorUnits: parts.filter {
+                    $0.expectationID == id && $0.reversedAt == nil
+                }.map(\.amount), currency: currency)
+            guard units > 0, units < max(0, self.amount - paid.minorUnits) else {
+                throw ExpectedIncomeIssue.invalidInstallment
+            }
+        }
+        let depositID: UUID
+        let owned: Bool
         let availability: (LedgerEntry) -> Bool = { entry in
             Self.canMatch(entry, accountID: accountID, excluding: used)
         }
 
         if let match {
             guard availability(match) else { throw ExpectedIncomeIssue.invalidMatch }
-            ledgerID = match.id
-            ownsEntry = false
+            depositID = match.id
+            owned = false
         } else {
             let entries = try context.fetch(FetchDescriptor<LedgerEntry>())
-            let depositDay = LedgerDates.calendar.startOfDay(for: day)
             if !separately,
                 entries.contains(where: {
                     availability($0) && $0.amount == amount && $0.day == depositDay
@@ -77,8 +92,17 @@ final class ExpectedIncome {
             posting.amount = Money(minorUnits: amount, currency: currency).entryText(locale: locale)
             posting.name = name
             try posting.stage(locale: locale, today: today, in: context)
-            ledgerID = posting.id
-            ownsEntry = true
+            depositID = posting.id
+            owned = true
+        }
+        if let installmentID {
+            context.insert(
+                ExpectedIncomePart(
+                    id: installmentID, expectationID: id, ledgerID: depositID,
+                    amount: units, day: depositDay, ownsEntry: owned))
+        } else {
+            ledgerID = depositID
+            ownsEntry = owned
         }
         try LedgerDraft.commit(in: context)
         WorkReminders.updateAfterSave(in: context)
@@ -113,7 +137,9 @@ final class ExpectedIncome {
     static func hasLedgerLink(_ id: UUID, in context: ModelContext) throws -> Bool {
         let descriptor = FetchDescriptor<ExpectedIncome>(
             predicate: #Predicate { $0.ledgerID == id && $0.reversedAt == nil })
-        return try context.fetchCount(descriptor) > 0
+        let parts = FetchDescriptor<ExpectedIncomePart>(
+            predicate: #Predicate { $0.ledgerID == id && $0.reversedAt == nil })
+        return try context.fetchCount(descriptor) > 0 || context.fetchCount(parts) > 0
     }
 }
 
@@ -121,4 +147,5 @@ enum ExpectedIncomeIssue: Error {
     case closed
     case invalidMatch
     case existingIncome
+    case invalidInstallment
 }

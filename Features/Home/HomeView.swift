@@ -38,9 +38,7 @@ private struct HomeOverview: View {
     @Environment(\.timeZone) private var timeZone
     @AppStorage(SettingsView.reportingCurrencyKey) private var reporting: Currency = .eur
     @Query private var quotes: [ExchangeQuote]
-    @Query private var payroll: [PayrollPeriod]
-    @Query private var payrollLinks: [PayrollPeriodReceipt]
-    @Query private var payrollReceipts: [PayrollReceipt]
+    private var planning = PlanningData()
     @Query private var accounts: [CashAccount]
     @Query private var entries: [LedgerEntry]
     @Query private var funds: [SavingsFund]
@@ -50,7 +48,6 @@ private struct HomeOverview: View {
     @Query private var billRevisions: [BillScheduleRevision]
     @Query private var billInstallments: [BillInstallment]
     @Query private var employers: [Employer]
-    @Query private var expectations: [ExpectedIncome]
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
 
     let openMoney: () -> Void
@@ -160,7 +157,8 @@ private struct HomeOverview: View {
     @ViewBuilder
     private func upcomingSection(now: Date, theme: NummusTheme) -> some View {
         let today = LedgerDates.today(in: timeZone, now: now)
-        let end = LedgerDates.calendar.dateInterval(of: .month, for: today)?.end ?? today
+        let calendar = LedgerDates.calendar
+        let end = calendar.date(byAdding: .day, value: 45, to: today) ?? today
         let rows = upcomingRows(now: now, today: today, end: end)
         if !rows.isEmpty || !accounts.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
@@ -176,16 +174,60 @@ private struct HomeOverview: View {
                     .background(theme.surface, in: RoundedRectangle(cornerRadius: 17))
                 }
                 if !accounts.isEmpty {
-                    Button(action: openCashFlow) {
-                        Label("Bill cash flow", systemImage: "chart.xyaxis.line")
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
+                    paydayHeadroom(today: today, end: end, theme: theme)
+                    NavigationLink {
+                        FinancialCalendarView(
+                            window: DateInterval(start: today, end: end), today: today,
+                            bills: BillOccurrence.pending(
+                                plans: plans, events: billEvents, revisions: billRevisions,
+                                installments: billInstallments, before: end))
+                    } label: {
+                        HStack {
+                            Label("Financial calendar", systemImage: "calendar")
+                            Spacer()
+                            Image(systemName: "chevron.right").accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.horizontal, 12)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(theme.accent)
+                    .buttonStyle(.bordered)
+                    .tint(theme.accent)
+
+                    Button(action: openCashFlow) {
+                        HStack {
+                            Label("Bill cash flow", systemImage: "chart.xyaxis.line")
+                            Spacer()
+                            Image(systemName: "chevron.right").accessibilityHidden(true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .padding(.horizontal, 12)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(theme.accent)
                     .accessibilityIdentifier("home-cash-flow")
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func paydayHeadroom(today: Date, end: Date, theme: NummusTheme) -> some View {
+        if let next = planning.payments.agenda(from: today, until: end, today: today)?
+            .cashReceipts(from: today).first,
+            let account = planning.payments.activeAccounts.first(where: { $0.id == next.accountID }
+            ),
+            let until = LedgerDates.calendar.date(byAdding: .day, value: 1, to: next.dueDay),
+            let forecast = try? planning.projection(
+                account: account, today: today, end: until, receipts: [])
+        {
+            VStack(alignment: .leading, spacing: 4) {
+                LabeledContent(
+                    "Available after bills until payday",
+                    value: forecast.conservativeHeadroom.displayText(locale: locale))
+                Text(account.name).font(.footnote).foregroundStyle(theme.secondaryText)
+            }
+            .padding(12)
+            .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
         }
     }
 
@@ -213,20 +255,9 @@ private struct HomeOverview: View {
             plans: plans, events: billEvents, revisions: billRevisions,
             installments: billInstallments, before: end
         ).min { ($0.day, $0.name) < ($1.day, $1.name) }
-        let income = expectations.filter {
-            $0.isOpen && ($0.dueDay.map { $0 >= today && $0 < end } ?? false)
-        }.min { ($0.dueDay ?? end, $0.name) < ($1.dueDay ?? end, $1.name) }
-        let pay = payroll.filter { $0.payday >= today && $0.payday < end }
-            .sorted { $0.payday < $1.payday }
-            .lazy.compactMap { period -> Upcoming? in
-                guard
-                    let amount = PayrollPeriods.outstanding(
-                        for: period, links: payrollLinks, receipts: payrollReceipts)
-                else { return nil }
-                return Upcoming(
-                    id: "payroll", title: "Expected payroll", symbol: "banknote",
-                    name: employerName(period.employerID), date: period.payday, amount: amount)
-            }.first
+        let pay = planning.payments.agenda(from: today, until: end, today: today)?.entries.first {
+            !$0.payment.closed && $0.payment.payday != nil
+        }?.payment
         var rows: [Upcoming] = []
         if let bill {
             rows.append(
@@ -236,14 +267,12 @@ private struct HomeOverview: View {
                     amount: amount(bill.remaining, accountID: bill.plan.accountID),
                     overdue: bill.day < today))
         }
-        if let income, let day = income.dueDay {
+        if let pay, let day = pay.payday {
             rows.append(
                 Upcoming(
-                    id: "income", title: "Expected income", symbol: "arrow.down.left",
-                    name: income.name, date: day,
-                    amount: amount(income.amount, accountID: income.accountID)))
+                    id: pay.id, title: "Expected income", symbol: "arrow.down.left",
+                    name: pay.source, date: day, amount: try? pay.outstanding()))
         }
-        if let pay { rows.append(pay) }
         if let shift = shifts.first(where: { $0.status == .scheduled && $0.start >= now }) {
             rows.append(
                 Upcoming(

@@ -13,10 +13,7 @@ struct MonthlyPlanView: View {
     @Query private var billEvents: [BillEvent]
     @Query private var billPlans: [BillPlan]
     @Query private var billRevisions: [BillScheduleRevision]
-    @Query private var expectations: [ExpectedIncome]
-    @Query private var payroll: [PayrollPeriod]
-    @Query private var payrollLinks: [PayrollPeriodReceipt]
-    @Query private var receipts: [PayrollReceipt]
+    private var paymentSources = PaymentAgendaSources()
     @Query private var billInstallments: [BillInstallment]
     @Query private var funds: [SavingsFund]
     @Query private var movements: [FundMovement]
@@ -132,10 +129,14 @@ struct MonthlyPlanView: View {
         let bills = BillOccurrence.make(
             plans: billPlans, events: billEvents, revisions: billRevisions,
             installments: billInstallments, in: window)
-        let result = try? MonthlyBudgetOutlook(
-            activity: activity, pendingBills: bills, expectations: expectations,
-            payroll: payroll, links: payrollLinks, receipts: receipts, plan: plan,
-            today: LedgerDates.today(in: timeZone))
+        let today = LedgerDates.today(in: timeZone)
+        let result = paymentSources.agenda(from: window.start, until: window.end, today: today)
+            .flatMap { agenda in
+                try? MonthlyBudgetOutlook(
+                    activity: activity, pendingBills: bills, expectations: [],
+                    payroll: [], links: [], receipts: [], plan: plan, today: today,
+                    forecastReceipts: agenda.cashReceipts(from: today))
+            }
         Section {
             if let result {
                 LabeledContent(

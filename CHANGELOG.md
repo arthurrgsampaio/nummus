@@ -4,6 +4,15 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 
 ## [Unreleased]
 
+- Add the financial calendar, effective-dated payroll cycles, payday headroom, cash scenarios and goal contribution planning.
+- Reconcile partial manual income and reschedule expected deposits while preserving posted money.
+- Add an optional weekly Files backup that replaces one external archive.
+- Give Home shortcuts a visible button treatment and add a month-to-month review in Money.
+
+- Add a confirmed local data reset for starting over after testing.
+- Show payday-based week and month totals alongside hours worked.
+- Adopt a monochrome interface and fill calendar cells for days with shifts. Group secondary tools and totals under disclosures.
+
 ### Added
 - Choose the first or second occurrence of a repeated local shift time and enable an optional travel-gap warning between employers.
 - Report confirmed payroll, payslip taxes and closed-period differences by month or year, with CSV export.

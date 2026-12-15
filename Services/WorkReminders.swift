@@ -38,6 +38,7 @@ struct WorkReminderAgenda {
         let topic: ReminderTopic
         let recordID: UUID
         let date: Date
+        var reference: String? = nil
 
         var identity: String { "\(topic.rawValue).\(recordID.uuidString)" }
         var identifier: String { "nummus.local.\(identity).\(Int64(date.timeIntervalSince1970))" }
@@ -125,14 +126,22 @@ enum WorkReminders {
         do {
             let now = Date.now
             let minuteOfDay = defaults.object(forKey: WorkReminderAgenda.timeKey) as? Int ?? 540
+            let forecastTopics: Set<ReminderTopic> = [
+                .payrollPayday, .payrollOverdue, .expectedIncome, .expectedIncomeOverdue,
+            ]
             var agenda = try WorkReminderAgenda.build(
                 shifts: context.fetch(FetchDescriptor<ShiftRecord>()),
                 periods: context.fetch(FetchDescriptor<PayrollPeriod>()),
                 links: context.fetch(FetchDescriptor<PayrollPeriodReceipt>()),
                 receipts: context.fetch(FetchDescriptor<PayrollReceipt>()),
-                expectations: context.fetch(FetchDescriptor<ExpectedIncome>()), enabled: enabled,
+                expectations: [], enabled: enabled.subtracting(forecastTopics),
                 lead: defaults.object(forKey: WorkReminderAgenda.leadKey) as? Int ?? 60,
                 minuteOfDay: minuteOfDay, timeZone: .current)
+            if !enabled.isDisjoint(with: forecastTopics) {
+                agenda += try ForecastReminders.build(
+                    in: context, enabled: enabled, now: now, minuteOfDay: minuteOfDay,
+                    timeZone: .current)
+            }
             if let planning = try? PlanningReminders.build(
                 in: context, enabled: enabled, now: now, minuteOfDay: minuteOfDay,
                 timeZone: .current)
@@ -166,7 +175,7 @@ enum WorkReminders {
                 content.sound = .default
                 content.categoryIdentifier = BillNotifications.category
                 content.userInfo = [
-                    "reminderType": item.topic.referenceType,
+                    "reminderType": item.reference ?? item.topic.referenceType,
                     "reminderRecord": item.recordID.uuidString,
                     "reminderIdentity": item.identity,
                 ]

@@ -19,6 +19,7 @@ struct BackupSettingsView: View {
 
     var body: some View {
         Form {
+            Section { NavigationLink("Weekly backup") { WeeklyBackupView() } }
             Section {
                 Toggle("Protect export with a password", isOn: $protectsExport)
                 if protectsExport {

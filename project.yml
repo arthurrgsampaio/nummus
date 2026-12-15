@@ -17,12 +17,21 @@ targets:
     type: application
     platform: iOS
     sources:
-      - App
+      - path: App
+        excludes: [Nummus-Info.plist]
       - Data
       - DesignSystem
       - Features
       - Resources
       - Services
+    info:
+      path: App/Nummus-Info.plist
+      properties:
+        CFBundleDisplayName: Nummus
+        NSFaceIDUsageDescription: Unlock your local Nummus data.
+        UILaunchScreen: {}
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.arthurrodrigues.nummus.weekly-backup]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.arthurrodrigues.nummus
