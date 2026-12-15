@@ -5,7 +5,7 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 ## [Unreleased]
 
 - Restore current-month posted activity and the upcoming agenda on Home, with labeled shortcuts for accounts and planning.
-- Apply restrained cobalt and semantic accents in light and dark mode. Give notification switches distinct fill and visible On/Off labels.
+- Apply restrained cobalt and semantic accents in light and dark mode. Use the native switch thumb position and a cobalt active fill in notification preferences.
 
 - Add the financial calendar, effective-dated payroll cycles, payday headroom, cash scenarios and goal contribution planning.
 - Reconcile partial manual income and reschedule expected deposits while preserving posted money.

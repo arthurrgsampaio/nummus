@@ -41,6 +41,7 @@ func semanticPaletteMeetsContrastTargets(in scheme: ColorScheme) {
     }
     #expect(contrast(theme.onAccent, theme.controlFill) >= 4.5)
     #expect(contrast(theme.controlFill, theme.surface) >= 3)
+    #expect(contrast(theme.controlFill, theme.background) >= 3)
 }
 
 @MainActor

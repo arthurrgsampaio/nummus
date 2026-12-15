@@ -27,7 +27,7 @@ Use neutral surfaces with cobalt for interaction, teal for received income, and 
 | Elevated surface | `#292929` | `#EBEBEB` |
 | Primary accent | `#A6B6FF` | `#2447CD` |
 | Tinted accent surface | `#252F54` | `#E9EDFF` |
-| Filled control | `#4160E8` | `#2447CD` |
+| Filled control | `#4D68EF` | `#2447CD` |
 | Primary button foreground | `#FFFFFF` | `#FFFFFF` |
 | Primary text | `#F4F5F8` | `#181A21` |
 | Secondary text | `#B9BFCC` | `#545B69` |
@@ -41,7 +41,7 @@ Use neutral surfaces with cobalt for interaction, teal for received income, and 
 | Violet swatch | `#D6A9FF` | `#713C9B` |
 | Progress track | `#414141` | `#DCDCDC` |
 
-Cobalt text and icons use an adaptive foreground. Filled controls use a separate cobalt with white foreground and native switch states. Notification preferences also show text for On and Off. Saved employer, account and fund color identifiers map to indigo, blue, gold and violet swatches. Pair status colors with text or symbols. Aim for 4.5:1 for text and 3:1 for control boundaries against their adjacent surfaces. Verify Increase Contrast and Differentiate Without Color on the device.
+Cobalt text and icons use an adaptive foreground. Filled controls use a separate cobalt with white foreground and native switch states. Notification preferences retain the native switch thumb position, neutral inactive track and VoiceOver state. Saved employer, account and fund color identifiers map to indigo, blue, gold and violet swatches. Pair status colors with text or symbols. Aim for 4.5:1 for text and 3:1 for control boundaries against their adjacent surfaces. Verify Increase Contrast and Differentiate Without Color on the device.
 
 Use light/dark semantic colors through asset catalog or adaptive `Color` definitions. Do not hardcode hex values in feature views. Verify accessible contrast in the actual app, especially for custom employer colors, symbols, and secondary text. Never communicate an error or conflict through color alone; pair with text and a symbol. Employer colors are user-selectable; the rose and gold examples are not default employer assignments.
 

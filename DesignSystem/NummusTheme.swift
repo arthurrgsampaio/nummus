@@ -7,7 +7,7 @@ struct NummusTheme {
     var surface: Color { adaptive(light: 0xFFFFFF, dark: 0x1C1E24) }
     var accent: Color { adaptive(light: 0x2447CD, dark: 0xA6B6FF) }
     var accentSurface: Color { adaptive(light: 0xE9EDFF, dark: 0x252F54) }
-    var controlFill: Color { adaptive(light: 0x2447CD, dark: 0x4160E8) }
+    var controlFill: Color { adaptive(light: 0x2447CD, dark: 0x4D68EF) }
     var onAccent: Color { .white }
     var text: Color { adaptive(light: 0x181A21, dark: 0xF4F5F8) }
     var secondaryText: Color { adaptive(light: 0x545B69, dark: 0xB9BFCC) }
