@@ -99,7 +99,7 @@ struct InfrastructureView: View {
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .foregroundStyle(theme.onAccent)
-                .background(theme.accent, in: RoundedRectangle(cornerRadius: 13))
+                .background(theme.controlFill, in: RoundedRectangle(cornerRadius: 13))
         }
         .buttonStyle(.plain)
     }

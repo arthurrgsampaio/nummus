@@ -4,6 +4,7 @@ import SwiftUI
 
 struct FinancialCalendarView: View {
     @Environment(\.locale) private var locale
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.modelContext) private var context
     private var sources = PaymentAgendaSources()
     @State private var moveDate = Date.now
@@ -157,7 +158,9 @@ struct FinancialCalendarView: View {
     }
 
     private func paymentRow(_ item: ForecastPayment) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        let status = item.status(asOf: today)
+        let theme = NummusTheme(colorScheme: colorScheme)
+        return VStack(alignment: .leading, spacing: 5) {
             LabeledContent(item.source) {
                 if let remaining = try? item.outstanding() {
                     Text(remaining.displayText(locale: locale)).monospacedDigit()
@@ -176,7 +179,16 @@ struct FinancialCalendarView: View {
             if let start = item.workedFrom, let end = item.workedThrough {
                 Text("\(start.formatted(dateStyle)) – \(end.formatted(dateStyle))")
             }
-            Text(title(item.status(asOf: today)))
+            switch status {
+            case .received:
+                Label(title(status), systemImage: "checkmark.circle").foregroundStyle(
+                    theme.positive)
+            case .overdue, .partialOverdue:
+                Label(title(status), systemImage: "exclamationmark.triangle")
+                    .foregroundStyle(theme.warning)
+            case .expected, .partial:
+                Label(title(status), systemImage: "clock").foregroundStyle(theme.secondaryText)
+            }
             if item.accountID == nil, !item.closed {
                 Text("No destination").foregroundStyle(.secondary)
             }

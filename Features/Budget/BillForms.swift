@@ -87,6 +87,7 @@ struct BillPlanForm: View {
                 }
                 if recurrence != .once {
                     Toggle("Set end date", isOn: $hasEnd)
+                        .nummusControlTint()
                     if hasEnd {
                         DatePicker(
                             "End date", selection: $lastDue, in: firstDue...,

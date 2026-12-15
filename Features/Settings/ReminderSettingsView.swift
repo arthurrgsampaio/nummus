@@ -33,6 +33,7 @@ struct ReminderSettingsView: View {
             }
             Section("Work") {
                 Toggle("Before a scheduled shift", isOn: $shiftStart)
+                    .nummusControlTint()
                 if shiftStart {
                     Picker("Remind me before", selection: $lead) {
                         ForEach([15, 30, 60, 120, 1_440], id: \.self) { minutes in
@@ -41,20 +42,29 @@ struct ReminderSettingsView: View {
                     }
                 }
                 Toggle("At the end of a shift", isOn: $shiftEnd)
+                    .nummusControlTint()
             }
             .disabled(!allowsDelivery)
             Section("Payments") {
                 Toggle("Payroll cutoff", isOn: $payrollCutoff)
+                    .nummusControlTint()
                 Toggle("Expected payroll", isOn: $payrollPayday)
+                    .nummusControlTint()
                 Toggle("Expected income", isOn: $expectedIncome)
+                    .nummusControlTint()
                 Toggle("Unconfirmed payroll", isOn: $payrollOverdue)
+                    .nummusControlTint()
                 Toggle("Unconfirmed income", isOn: $expectedIncomeOverdue)
+                    .nummusControlTint()
             }
             .disabled(!allowsDelivery)
             Section {
                 Toggle("Projected shortfall", isOn: $projectedShortfall)
+                    .nummusControlTint()
                 Toggle("Monthly savings target", isOn: $monthlySavings)
+                    .nummusControlTint()
                 Toggle("Monthly backup reminder", isOn: $backup)
+                    .nummusControlTint()
                 DatePicker(
                     "Daily reminder time", selection: $time, displayedComponents: .hourAndMinute
                 )
@@ -69,6 +79,8 @@ struct ReminderSettingsView: View {
             }
             .disabled(!allowsDelivery)
         }
+        .toggleStyle(.switch)
+        .nummusCanvas()
         .navigationTitle("Notification preferences")
         .task {
             let settings = await UNUserNotificationCenter.current().notificationSettings()

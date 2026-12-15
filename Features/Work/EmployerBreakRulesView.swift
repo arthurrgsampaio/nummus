@@ -147,6 +147,7 @@ private struct BreakRuleForm: View {
                         .keyboardType(.numberPad)
                 }
                 Toggle("Paid break", isOn: $paid)
+                    .nummusControlTint()
             } footer: {
                 Text(
                     "Enter 360 for a 6-hour threshold, or a break length of zero to skip the break."

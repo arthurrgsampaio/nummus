@@ -8,10 +8,10 @@ enum AccentColor: String, CaseIterable {
 
     var title: LocalizedStringKey {
         switch self {
-        case .indigo: "Primary"
-        case .blue: "Gray"
-        case .gold: "Graphite"
-        case .purple: "Silver"
+        case .indigo: "Indigo"
+        case .blue: "Blue"
+        case .gold: "Gold"
+        case .purple: "Purple"
         }
     }
 
@@ -19,7 +19,7 @@ enum AccentColor: String, CaseIterable {
         switch self {
         case .indigo: theme.accent
         case .blue: theme.information
-        case .gold: theme.mutedAccent
+        case .gold: theme.warning
         case .purple: theme.purple
         }
     }

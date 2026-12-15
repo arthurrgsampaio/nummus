@@ -29,6 +29,7 @@ struct BillReminderForm: View {
         Form {
             Section {
                 Toggle("Payment reminder", isOn: $enabled)
+                    .nummusControlTint()
                 if enabled {
                     Picker("Remind me", selection: $leadDays) {
                         Text("On the due date").tag(0)
@@ -38,6 +39,7 @@ struct BillReminderForm: View {
                     }
                     DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute)
                     Toggle("Weekly follow-up while unpaid", isOn: $followsUp)
+                        .nummusControlTint()
                 }
             } footer: {
                 Text(

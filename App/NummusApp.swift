@@ -5,7 +5,6 @@ import SwiftUI
 struct NummusApp: App {
     @AppStorage(AppAppearance.storageKey) private var appearance: AppAppearance = .system
     @AppStorage(NummusLanguage.storageKey) private var language: NummusLanguage = .system
-    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(ExchangeRates.onlineKey) private var updatesRates = false
     @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
 
@@ -30,7 +29,7 @@ struct NummusApp: App {
                 }
             }
             .environment(\.locale, language.locale)
-            .tint(NummusTheme(colorScheme: appearance.colorScheme ?? colorScheme).accent)
+            .nummusTint()
             .environment(protection)
             .environment(store)
             .environment(weeklyBackup)

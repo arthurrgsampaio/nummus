@@ -86,6 +86,7 @@ struct FundEditor: View {
                     LabeledContent("Linked account", value: account.name)
                 }
                 Toggle("Set deadline", isOn: $hasDeadline)
+                    .nummusControlTint()
                 if hasDeadline {
                     DatePicker("Deadline", selection: $deadline, displayedComponents: .date)
                 }
@@ -201,6 +202,7 @@ struct FundMovementForm: View {
             if !otherAccounts.isEmpty {
                 Section("Transfer") {
                     Toggle("Move money between accounts", isOn: $usesTransfer)
+                        .nummusControlTint()
                     if usesTransfer {
                         Picker(
                             draft.isWithdrawal ? "Destination" : "Source",

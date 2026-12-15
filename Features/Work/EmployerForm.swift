@@ -63,6 +63,7 @@ struct EmployerForm: View {
                 termsFields
                 Section {
                     Toggle("Refresh scheduled shift estimates", isOn: $draft.refreshScheduledShifts)
+                        .nummusControlTint()
                 } footer: {
                     Text("Completed shifts and recorded payments keep their original values.")
                 }

@@ -135,9 +135,11 @@ struct BillCashFlowView: View {
                     DisclosureGroup("Forecast options") {
                         if canIncludeReceipts {
                             Toggle("Include dated expected income", isOn: $includesExpected)
+                                .nummusControlTint()
                         }
                         if canModelSpending {
                             Toggle("Model remaining spending", isOn: $includesSpending)
+                                .nummusControlTint()
                         }
                     }
                 }
@@ -153,6 +155,7 @@ struct BillCashFlowView: View {
             } else if !balances.accounts.isEmpty {
                 DisclosureGroup("Forecast options") {
                     Toggle("Include dated expected income", isOn: $includesExpected)
+                        .nummusControlTint()
                     if !spendingAccounts.isEmpty {
                         Picker("Model spending in", selection: $spendingAccountID) {
                             Text("No modeled spending").tag(UUID?.none)

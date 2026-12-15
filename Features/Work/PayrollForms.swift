@@ -82,6 +82,7 @@ struct PayrollEditor: View {
                 TextField("Expected net (optional)", text: $draft.expectedNet).keyboardType(
                     .decimalPad)
                 Toggle("Record work period", isOn: $draft.hasPeriod)
+                    .nummusControlTint()
                 if draft.hasPeriod {
                     DatePicker(
                         "Period start", selection: $draft.periodStart, displayedComponents: .date)
@@ -171,6 +172,7 @@ struct PayrollConfirmForm: View {
                     }
                     if matchID == nil {
                         Toggle("This is a separate receipt", isOn: $recordSeparately)
+                            .nummusControlTint()
                     }
                 } footer: {
                     Text("Link matching income to keep one deposit in Money.")

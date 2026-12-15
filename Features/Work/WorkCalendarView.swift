@@ -42,9 +42,12 @@ struct WorkCalendarView: View {
                     Button {
                         openEditor(for: shift)
                     } label: {
-                        shiftRow(shift)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(Rectangle())
+                        HStack {
+                            shiftRow(shift)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            NummusRowAccessory(symbol: "pencil")
+                        }
+                        .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("shift-row")
@@ -189,7 +192,7 @@ struct WorkCalendarView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.vertical, 4)
                 .foregroundStyle(theme.onAccent)
-                .background(theme.accent, in: RoundedRectangle(cornerRadius: 13))
+                .background(theme.controlFill, in: RoundedRectangle(cornerRadius: 13))
                 .contentShape(RoundedRectangle(cornerRadius: 13))
         }
         .buttonStyle(.plain)
@@ -338,8 +341,8 @@ struct WorkCalendarView: View {
         let selected = calendar.isDate(date, inSameDayAs: selectedDay)
         let theme = NummusTheme(colorScheme: colorScheme)
         let count = shifts.filter { $0.status != .cancelled }.count
-        let fill = count == 0 ? Color.clear : theme.accent
-        let ink = count == 0 ? theme.text : theme.onAccent
+        let fill = count == 0 ? Color.clear : theme.accentSurface
+        let ink = count == 0 ? theme.text : theme.accent
 
         return Button {
             selectedDay = date
@@ -359,7 +362,7 @@ struct WorkCalendarView: View {
             .overlay {
                 if selected {
                     RoundedRectangle(cornerRadius: 7)
-                        .strokeBorder(count == 0 ? theme.accent : theme.onAccent, lineWidth: 2)
+                        .strokeBorder(theme.accent, lineWidth: 2)
                         .padding(3)
                 }
             }

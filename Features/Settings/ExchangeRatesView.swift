@@ -22,6 +22,7 @@ struct ExchangeRatesView: View {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 Toggle("Refresh reference rates automatically", isOn: $online)
+                    .nummusControlTint()
                 if !sources.isEmpty {
                     Button(action: refresh) {
                         Label("Refresh rates", systemImage: "arrow.clockwise")

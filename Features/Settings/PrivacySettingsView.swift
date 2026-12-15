@@ -56,6 +56,7 @@ struct AppCover: View {
                         Label("Unlock", systemImage: "lock.open")
                     }
                     .buttonStyle(.borderedProminent)
+                    .nummusControlTint()
                     .disabled(protection.authenticating)
                     if failed {
                         Text("Authentication failed. Try again with Face ID or your passcode.")
