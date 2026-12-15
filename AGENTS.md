@@ -6,7 +6,7 @@ At the beginning of each session, inspect `git status` and read [README.md](READ
 
 ## Product constraints
 
-Nummus is a private native iPhone app: Swift, SwiftUI, SwiftData, Windows development, macOS CI, SideStore, offline-first. No backend, mandatory login, bank credentials or hardcoded real employers/accounts/financial data. Optional FX connection only. Apple Wallet and other deferred items remain out of v1.0. No weekly-hours-limit warnings. All jobs share the conflict detector and calendar. Income source/category optional; funds use manual deposits/withdrawals only; bill reminders are optional per bill and distinguish manual and direct debit. Preserve history and separate actual money, predictions, reservations and simulations. Never double-count linked financial operations. No production seed data; previews/tests may use synthetic values only.
+Nummus is a native iPhone app for personal use: Swift, SwiftUI, SwiftData, Windows development, macOS CI, SideStore, offline-first. No backend, mandatory login, bank credentials or hardcoded real employers/accounts/financial data. Optional FX connection only. Apple Wallet and other deferred items remain out of v1.0. No weekly-hours-limit warnings. All jobs share the conflict detector and calendar. Income source/category optional; funds use manual deposits/withdrawals only; bill reminders are optional per bill and distinguish manual and direct debit. Preserve history and separate actual money, predictions, reservations and simulations. Never double-count linked financial operations. No production seed data; previews/tests may use synthetic values only.
 
 ## Design
 

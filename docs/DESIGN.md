@@ -41,7 +41,7 @@ Use neutral surfaces with cobalt for interaction, teal for received income, and 
 | Violet swatch | `#D6A9FF` | `#713C9B` |
 | Progress track | `#414141` | `#DCDCDC` |
 
-Cobalt text and icons use an adaptive foreground. Filled controls use a separate cobalt with white foreground and native switch states. Notification preferences retain the native switch thumb position, neutral inactive track and VoiceOver state. Saved employer, account and fund color identifiers map to indigo, blue, gold and violet swatches. Pair status colors with text or symbols. Aim for 4.5:1 for text and 3:1 for control boundaries against their adjacent surfaces. Verify Increase Contrast and Differentiate Without Color on the device.
+Cobalt text and icons use an adaptive foreground. Filled controls use a separate cobalt with white foreground and native switch states. Notification preferences retain the native switch thumb position, neutral inactive track and VoiceOver state. Employer, account and fund colors share 24 presets and validated six-digit HEX colors. Existing identifiers retain their selections. The picker previews the accessible display color and keeps the full palette under disclosure. Pair status colors with text or symbols. Aim for 4.5:1 for text and 3:1 for control boundaries against their adjacent surfaces. Verify Increase Contrast and Differentiate Without Color on the device.
 
 Use light/dark semantic colors through asset catalog or adaptive `Color` definitions. Do not hardcode hex values in feature views. Verify accessible contrast in the actual app, especially for custom employer colors, symbols, and secondary text. Never communicate an error or conflict through color alone; pair with text and a symbol. Employer colors are user-selectable; the rose and gold examples are not default employer assignments.
 
@@ -74,7 +74,7 @@ Five primary tabs: **Home, Work, Money, Budget, Funds**. Settings is accessible 
 
 ## Integrated history and planning
 
-Filled calendar cells and briefcase or stacked-square glyphs mark working days. The selected day uses an outline. The day agenda leads with employer, time and status. Earnings by payday and hours are separate disclosures. Money tools, historical skipped bills and aggregate fund reserves are secondary disclosures. Settings puts the reset beside local backup and restore.
+Tinted working days show up to two employer-colored shapes with an overflow count. The monthly legend pairs the shapes and colors with employer names, and VoiceOver reads the day?s employers. An underline marks today and an outline marks the selected day. The day agenda leads with employer, time and status. Earnings by payday and hours are separate disclosures. Money tools, historical skipped bills and aggregate fund reserves are secondary disclosures. Settings puts the reset beside local backup and restore.
 
 Work shows a first/second occurrence choice only for repeated local shift times and a nonblocking travel warning when configured. The normal shift form keeps its two native date and time controls. Payroll history opens from Work history using the selected interval and employer. Money reports keep reserve and wealth summaries alongside actual activity. Budget places monthly assumptions in a disclosure and groups recurring schedule actions in one menu.
 

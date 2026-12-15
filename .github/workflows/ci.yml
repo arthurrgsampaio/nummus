@@ -2,7 +2,16 @@ name: CI
 
 on:
   workflow_dispatch:
+    inputs:
+      portable_only:
+        description: Run the portable package and formatting checks only
+        type: boolean
+        default: false
   workflow_call:
+    inputs:
+      portable_only:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +39,7 @@ jobs:
         run: swift test --package-path Packages/NummusCore
 
   ios:
+    if: ${{ !inputs.portable_only }}
     name: iOS simulator tests
     runs-on: macos-26
     timeout-minutes: 20
@@ -39,6 +49,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check localization
+        run: python3 scripts/check-localization.py
       - name: Report Xcode and simulators
         run: |
           xcodebuild -version

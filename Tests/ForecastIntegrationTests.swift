@@ -89,3 +89,68 @@ func weeklyBackupBecomesDueAfterSevenDays() {
     let start = Date(timeIntervalSince1970: 864_000)
     #expect(WeeklyBackup.nextDate(after: start).timeIntervalSince(start) == 604_800)
 }
+
+@MainActor
+@Test
+func generatedPaydayOverrideMovesOneForecastAcrossMonthsAndKeepsShiftAssumption() throws {
+    let anchor = Date(timeIntervalSince1970: 864_000)
+    let payday = anchor.addingTimeInterval(10 * 86_400)
+    let movedDay = payday.addingTimeInterval(45 * 86_400)
+    let start = anchor.addingTimeInterval(5 * 86_400 + 32_400)
+    let timing = try ShiftTiming(
+        start: start, end: start.addingTimeInterval(8 * 3_600), unpaidBreakMinutes: 30)
+    let terms = EmploymentTerms(
+        hourlyRate: 16, currency: .eur, effectiveDate: anchor, timeZoneIdentifier: "GMT")
+    let employer = Employer(
+        name: "Synthetic employer", colorKey: "#7342C0", iconName: "briefcase", initialTerms: terms)
+    let shift = ShiftRecord(
+        employerID: employer.id, timing: timing, timeZoneIdentifier: "GMT",
+        status: .scheduled, terms: terms)
+    let rules = PayrollCalendar(
+        cycle: .weekly, anchor: anchor, offset: 3, weekend: .unchanged)
+    let revision = PayrollScheduleRevision(
+        employerID: employer.id, effectiveDay: anchor, rules: rules, accountID: nil)
+
+    func agenda(_ date: Date, moves: [PaymentDateOverride] = []) throws -> PaymentAgenda {
+        try PaymentAgenda(
+            window: DateInterval(start: date, duration: 86_400), today: anchor,
+            schedules: [], revisions: [revision], periods: [], assignments: [], receipts: [],
+            links: [], shifts: [shift], deductions: [], premiums: [], employers: [employer],
+            accounts: [], expectations: [], overrides: moves)
+    }
+
+    let before = try #require(try agenda(payday).entries.first)
+    #expect(before.payment.gross?.minorUnits == 12_000)
+    #expect(before.payment.net == nil)
+    #expect(before.payment.includesScheduledShifts)
+    let move = PaymentDateOverride(paymentID: before.id, day: movedDay)
+    #expect(try agenda(payday, moves: [move]).entries.isEmpty)
+    let after = try agenda(movedDay, moves: [move])
+    #expect(after.entries.map(\.id) == [before.id])
+    #expect(after.entries.first?.payment.payday == movedDay)
+    #expect(after.cashReceipts(from: anchor).isEmpty)
+    shift.update(
+        employerID: employer.id, timing: timing, status: .cancelled,
+        calendar: LedgerDates.calendar, terms: terms)
+    #expect(try agenda(movedDay, moves: [move]).entries.isEmpty)
+}
+
+@MainActor
+@Test
+func scheduleRuleCodesKeepExistingRowsReadable() {
+    let date = Date(timeIntervalSince1970: 864_000)
+    let monthly = PayrollCalendar(cycle: .monthly, anchor: date, offset: 7, weekend: .after)
+    let legacy = PayrollScheduleRevision(
+        employerID: UUID(), effectiveDay: date, rules: monthly, accountID: nil)
+    #expect(legacy.cycleCode == "monthly")
+    #expect(legacy.rules.anchor == date)
+    #expect(legacy.rules.fixedPayday == nil)
+    let custom = PayrollScheduleRevision(
+        employerID: UUID(), effectiveDay: date,
+        rules: PayrollCalendar(
+            cycle: .customDays, anchor: date, offset: 4, weekend: .before, intervalDays: 42),
+        accountID: nil)
+    #expect(custom.rules.cycle == .customDays)
+    #expect(custom.rules.intervalDays == 42)
+    #expect(custom.rules.offset == 4)
+}

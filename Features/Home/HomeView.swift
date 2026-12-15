@@ -251,8 +251,7 @@ private struct HomeOverview: View {
             paydayHeadroom(agenda: agenda, today: today, theme: theme)
 
             NavigationLink {
-                FinancialCalendarView(
-                    window: DateInterval(start: today, end: end), today: today, bills: bills)
+                FinancialCalendarView(date: today, today: today)
             } label: {
                 HomeLinkLabel(title: "Financial calendar", symbol: "calendar")
             }
@@ -300,15 +299,21 @@ private struct HomeOverview: View {
 
     private func upcomingRow(_ row: Upcoming, theme: NummusTheme) -> some View {
         let style = Date.FormatStyle(
-            date: .abbreviated, time: row.timeZone == nil ? .omitted : .shortened,
-            locale: locale, calendar: LedgerDates.calendar, timeZone: row.timeZone ?? .gmt)
+            time: row.timeZone == nil ? .omitted : .shortened,
+            locale: locale, calendar: LedgerDates.calendar, timeZone: row.timeZone ?? .gmt
+        )
+        .weekday(.abbreviated).day().month(.abbreviated)
         return VStack(alignment: .leading, spacing: 4) {
             Label(row.title, systemImage: row.symbol).font(.subheadline).foregroundStyle(
                 row.overdue ? theme.warning : row.ink(using: theme))
             if let amount = row.amount {
-                LabeledContent(row.name, value: amount.displayText(locale: locale))
+                LabeledContent {
+                    Text(amount.displayText(locale: locale)).font(.headline.monospacedDigit())
+                } label: {
+                    upcomingOrigin(row, theme: theme)
+                }
             } else {
-                Text(row.name).font(.body)
+                upcomingOrigin(row, theme: theme)
             }
             Text(row.date.formatted(style)).font(.caption).foregroundStyle(theme.secondaryText)
         }
@@ -317,13 +322,25 @@ private struct HomeOverview: View {
         .accessibilityElement(children: .combine)
     }
 
+    private func upcomingOrigin(_ row: Upcoming, theme: NummusTheme) -> some View {
+        let employer = employers.first { $0.id == row.employerID }
+        return HStack(spacing: 6) {
+            if let employer, let color = AccentColor(rawValue: employer.colorKey) {
+                Image(systemName: employer.iconName)
+                    .foregroundStyle(color.color(using: theme))
+                    .accessibilityHidden(true)
+            }
+            Text(row.name).font(.body)
+        }
+    }
+
     private func upcomingRows(
         now: Date, today: Date, bills: [BillOccurrence], agenda: PaymentAgenda?
     ) -> [Upcoming] {
         let bill = bills.min { ($0.day, $0.name) < ($1.day, $1.name) }
-        let pay = agenda?.entries.first {
+        let receipts = agenda?.entries.filter {
             !$0.payment.closed && $0.payment.payday != nil
-        }?.payment
+        }.prefix(3)
         var rows: [Upcoming] = []
         if let bill {
             rows.append(
@@ -333,18 +350,24 @@ private struct HomeOverview: View {
                     amount: amount(bill.remaining, accountID: bill.plan.accountID),
                     overdue: bill.day < today))
         }
-        if let pay, let day = pay.payday {
-            rows.append(
-                Upcoming(
-                    id: pay.id, title: day < today ? "Unconfirmed income" : "Expected income",
-                    symbol: "arrow.down.left", name: pay.source, date: day,
-                    amount: try? pay.outstanding(), overdue: day < today))
+        if let receipts {
+            for entry in receipts {
+                let pay = entry.payment
+                guard let day = pay.payday else { continue }
+                rows.append(
+                    Upcoming(
+                        id: pay.id, title: day < today ? "Unconfirmed income" : "Expected income",
+                        symbol: "arrow.down.left", name: pay.source, date: day,
+                        amount: try? pay.outstanding(), employerID: entry.employerID,
+                        overdue: day < today))
+            }
         }
         if let shift = shifts.first(where: { $0.status == .scheduled && $0.start >= now }) {
             rows.append(
                 Upcoming(
                     id: "shift", title: "Next shift", symbol: "clock",
                     name: employerName(shift.employerID), date: shift.start, amount: nil,
+                    employerID: shift.employerID,
                     timeZone: TimeZone(identifier: shift.timeZoneIdentifier) ?? timeZone))
         }
         return rows.sorted { $0.date < $1.date }
@@ -367,6 +390,7 @@ private struct HomeOverview: View {
         let name: String
         let date: Date
         let amount: Money?
+        var employerID: UUID?
         var timeZone: TimeZone?
         var overdue = false
 

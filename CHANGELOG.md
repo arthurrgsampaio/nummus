@@ -4,6 +4,12 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 
 ## [Unreleased]
 
+- Show multiple employer markers in Work and restore today when reentering the tab.
+- Offer 24 reusable category colors and custom HEX colors for employers, accounts, and funds.
+- Add custom payroll intervals, fixed monthly paydays, generated payment-date overrides and monthly net totals.
+- Refresh open payroll forecasts following shift and premium edits while preserving reconciled history.
+- Repair damaged Portuguese characters and guard catalog encoding in CI.
+
 - Restore current-month posted activity and the upcoming agenda on Home, with labeled shortcuts for accounts and planning.
 - Apply restrained cobalt and semantic accents in light and dark mode. Use the native switch thumb position and a cobalt active fill in notification preferences.
 

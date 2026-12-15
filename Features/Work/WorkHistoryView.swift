@@ -92,7 +92,9 @@ struct WorkHistoryView: View {
                 if employers.count > 1 {
                     Picker("Employer", selection: $employerID) {
                         Text("All employers").tag(UUID?.none)
-                        ForEach(employers) { Text($0.name).tag(Optional($0.id)) }
+                        ForEach(employers) { employer in
+                            EmployerIdentityLabel(employer: employer).tag(Optional(employer.id))
+                        }
                     }
                 }
             }

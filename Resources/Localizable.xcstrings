@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "#RRGGBB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#RRGGBB"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#RRGGBB"
+          }
+        }
+      }
+    },
     "%@ %@ per hour": {
       "localizations": {
         "en": {
@@ -1225,6 +1241,22 @@
         }
       }
     },
+    "Amber": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amber"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Âmbar"
+          }
+        }
+      }
+    },
     "Amount": {
       "localizations": {
         "en": {
@@ -1301,6 +1333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aparência e moeda"
+          }
+        }
+      }
+    },
+    "Apply HEX color": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply HEX color"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplicar cor em HEX"
           }
         }
       }
@@ -1993,6 +2041,22 @@
         }
       }
     },
+    "Brown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brown"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marrom"
+          }
+        }
+      }
+    },
     "Budget": {
       "localizations": {
         "en": {
@@ -2037,6 +2101,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cor no calendário"
+          }
+        }
+      }
+    },
+    "Calendar legend": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calendar legend"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legenda do calendário"
           }
         }
       }
@@ -3177,6 +3257,22 @@
         }
       }
     },
+    "Crimson": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crimson"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carmesim"
+          }
+        }
+      }
+    },
     "Crosses a period boundary": {
       "localizations": {
         "en": {
@@ -3289,6 +3385,38 @@
         }
       }
     },
+    "Custom color": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom color"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cor personalizada"
+          }
+        }
+      }
+    },
+    "Custom interval": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom interval"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intervalo personalizado"
+          }
+        }
+      }
+    },
     "Custom range": {
       "localizations": {
         "en": {
@@ -3317,6 +3445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Data de corte"
+          }
+        }
+      }
+    },
+    "Cutoff every %lld days": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cutoff every %lld days"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fechamento a cada %lld dias"
           }
         }
       }
@@ -4121,6 +4265,22 @@
         }
       }
     },
+    "Emerald": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emerald"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esmeralda"
+          }
+        }
+      }
+    },
     "Emergency": {
       "localizations": {
         "en": {
@@ -4617,6 +4777,22 @@
         }
       }
     },
+    "Enter six hexadecimal digits.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter six hexadecimal digits."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digite seis caracteres hexadecimais."
+          }
+        }
+      }
+    },
     "Enter the employer name.": {
       "localizations": {
         "en": {
@@ -5061,6 +5237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salário previsto"
+          }
+        }
+      }
+    },
+    "Expected this month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expected this month"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previsto neste mês"
           }
         }
       }
@@ -5593,6 +5785,22 @@
         }
       }
     },
+    "Green": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verde"
+          }
+        }
+      }
+    },
     "Gross addition": {
       "localizations": {
         "en": {
@@ -5689,6 +5897,22 @@
         }
       }
     },
+    "HEX color": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HEX color"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cor em HEX"
+          }
+        }
+      }
+    },
     "History": {
       "localizations": {
         "en": {
@@ -5781,6 +6005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inclui tarifa de %@"
+          }
+        }
+      }
+    },
+    "Includes scheduled shifts": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Includes scheduled shifts"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclui turnos agendados"
           }
         }
       }
@@ -6117,6 +6357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Armazenamento local indisponível"
+          }
+        }
+      }
+    },
+    "Magenta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magenta"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Magenta"
           }
         }
       }
@@ -6725,6 +6981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nome"
+          }
+        }
+      }
+    },
+    "Navy": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navy"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azul-marinho"
           }
         }
       }
@@ -7396,7 +7668,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nenhum movimento registrado neste m?s."
+            "value": "Nenhum movimento registrado neste mês."
           }
         }
       }
@@ -7801,6 +8073,22 @@
         }
       }
     },
+    "Olive": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olive"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oliva"
+          }
+        }
+      }
+    },
     "On": {
       "localizations": {
         "en": {
@@ -7956,7 +8244,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir calend?rio de trabalho"
+            "value": "Abrir calendário de trabalho"
           }
         }
       }
@@ -8037,6 +8325,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Detalhes opcionais"
+          }
+        }
+      }
+    },
+    "Orange": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orange"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laranja"
           }
         }
       }
@@ -8217,18 +8521,18 @@
         }
       }
     },
-    "Paid break ? %@": {
+    "Paid break · %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Paid break ? %@"
+            "value": "Paid break · %@"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausa remunerada ? %@"
+            "value": "Pausa remunerada · %@"
           }
         }
       }
@@ -8569,6 +8873,22 @@
         }
       }
     },
+    "Payday on day %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payday on day %lld"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pagamento no dia %lld"
+          }
+        }
+      }
+    },
     "Payment adjustment": {
       "localizations": {
         "en": {
@@ -8677,6 +8997,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pagamentos"
+          }
+        }
+      }
+    },
+    "Payments with unknown net amounts are excluded from totals.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Payments with unknown net amounts are excluded from totals."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os totais excluem pagamentos sem estimativa líquida."
           }
         }
       }
@@ -8921,6 +9257,38 @@
         }
       }
     },
+    "Pine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pine"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verde pinheiro"
+          }
+        }
+      }
+    },
+    "Pink": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pink"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosa"
+          }
+        }
+      }
+    },
     "Plan breakdown": {
       "localizations": {
         "en": {
@@ -9013,6 +9381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planejamento e backup"
+          }
+        }
+      }
+    },
+    "Plum": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plum"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ameixa"
           }
         }
       }
@@ -9577,18 +9961,18 @@
         }
       }
     },
-    "Record extra gross pay for this shift using the employer’s actual rule. Saved payroll estimates change only when you explicitly revise the period.": {
+    "Record extra gross pay for this shift using the employer’s actual rule. Open payroll forecasts update. Periods with receipt history keep their saved estimates.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Record extra gross pay for this shift using the employer’s actual rule. Saved payroll estimates change only when you explicitly revise the period."
+            "value": "Record extra gross pay for this shift using the employer’s actual rule. Open payroll forecasts update. Periods with receipt history keep their saved estimates."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registre o valor bruto adicional deste turno conforme a regra do empregador. As previsões salvas só mudam quando você revisa o período."
+            "value": "Registre o valor bruto extra deste turno de acordo com a regra do empregador. As previsões abertas são atualizadas. Períodos com histórico de recebimentos mantêm as estimativas salvas."
           }
         }
       }
@@ -9669,6 +10053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registra uma transferência real e uma alteração na reserva do cofrinho."
+          }
+        }
+      }
+    },
+    "Red": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Red"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vermelho"
           }
         }
       }
@@ -11273,6 +11673,22 @@
         }
       }
     },
+    "Sky blue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sky blue"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azul-céu"
+          }
+        }
+      }
+    },
     "Snooze 1 hour": {
       "localizations": {
         "en": {
@@ -11621,6 +12037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Prazo: %@"
+          }
+        }
+      }
+    },
+    "Teal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teal"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verde-petróleo"
           }
         }
       }
@@ -12713,6 +13145,22 @@
         }
       }
     },
+    "Today": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoje"
+          }
+        }
+      }
+    },
     "Total balance": {
       "localizations": {
         "en": {
@@ -12885,6 +13333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tentar novamente"
+          }
+        }
+      }
+    },
+    "Turquoise": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turquoise"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turquesa"
           }
         }
       }
@@ -13289,18 +13753,34 @@
         }
       }
     },
-    "Unpaid break ? %@": {
+    "Unpaid break": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unpaid break ? %@"
+            "value": "Unpaid break"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausa n?o remunerada ? %@"
+            "value": "Pausa não remunerada"
+          }
+        }
+      }
+    },
+    "Unpaid break · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpaid break · %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausa não remunerada · %@"
           }
         }
       }
@@ -13413,6 +13893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Próximos turnos"
+          }
+        }
+      }
+    },
+    "Use a fixed day of the month": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a fixed day of the month"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar um dia fixo do mês"
           }
         }
       }
@@ -13545,6 +14041,22 @@
         }
       }
     },
+    "Uses the first matching payday on or after the cutoff.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses the first matching payday on or after the cutoff."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa a primeira data de pagamento a partir do fechamento."
+          }
+        }
+      }
+    },
     "Using targets from your last plan. Edit plan to set targets for this month.": {
       "localizations": {
         "en": {
@@ -13605,6 +14117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ver cofrinhos"
+          }
+        }
+      }
+    },
+    "Violet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violet"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violeta"
           }
         }
       }
@@ -13829,6 +14357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anual"
+          }
+        }
+      }
+    },
+    "Yellow": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yellow"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amarelo"
           }
         }
       }

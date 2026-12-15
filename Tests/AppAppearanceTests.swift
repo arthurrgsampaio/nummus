@@ -63,3 +63,24 @@ private func luminance(_ color: Color) -> Double {
     }
     return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
 }
+
+@MainActor
+@Test
+func categoricalPalettePreservesLegacyKeysAndAdaptsCustomColors() throws {
+    #expect(AccentColor.allCases.count >= 24)
+    #expect(Set(AccentColor.allCases.map(\.hex)).count == AccentColor.allCases.count)
+    let custom = try #require(AccentColor(hex: " #ffaa00 "))
+    #expect(custom.rawValue == "#FFAA00")
+    #expect(AccentColor(rawValue: custom.rawValue) == custom)
+    #expect(AccentColor(hex: "12Z45A") == nil)
+    #expect(AccentColor(hex: "ffffff00") == nil)
+    let suggested = AccentColor.suggested(excluding: ["forest", "blue", "#BC7A0A"])
+    #expect(suggested.rawValue == "purple")
+    for scheme in [ColorScheme.light, .dark] {
+        let theme = NummusTheme(colorScheme: scheme)
+        for option in AccentColor.allCases + [custom] {
+            #expect(contrast(option.color(using: theme), theme.accentSurface) >= 4.5)
+            #expect(contrast(option.color(using: theme), theme.surface) >= 4.5)
+        }
+    }
+}

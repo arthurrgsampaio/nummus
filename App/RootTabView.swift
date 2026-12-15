@@ -26,7 +26,7 @@ struct RootTabView: View {
             ZStack {
                 LocalStorageView {
                     NavigationStack {
-                        WorkCalendarView()
+                        WorkCalendarView(isActive: selectedTab == .work)
                             .navigationTitle("Work")
                     }
                 }

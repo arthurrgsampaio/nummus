@@ -35,7 +35,6 @@ extension FundIssue {
 }
 
 struct FundEditor: View {
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
@@ -99,29 +98,7 @@ struct FundEditor: View {
                         Label(icon.title, systemImage: icon.rawValue).tag(icon)
                     }
                 }
-                HStack {
-                    ForEach(AccentColor.allCases, id: \.self) { option in
-                        Button {
-                            color = option
-                        } label: {
-                            Circle().fill(
-                                option.color(using: NummusTheme(colorScheme: colorScheme))
-                            )
-                            .frame(width: 28, height: 28)
-                            .overlay {
-                                if option == color {
-                                    Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(NummusTheme(colorScheme: colorScheme).text)
-                                }
-                            }
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(Text(option.title))
-                        .accessibilityAddTraits(option == color ? .isSelected : [])
-                    }
-                }
+                CategoryColorPicker(selection: $color)
             }
         }
         .navigationTitle(fund == nil ? "New fund" : "Edit fund")

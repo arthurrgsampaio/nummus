@@ -119,6 +119,57 @@ enum PayrollPeriods {
         WorkReminders.updateAfterSave(in: context)
     }
 
+    static func refreshOpenForecasts(affectedShifts: Set<UUID>, in context: ModelContext) throws {
+        guard !affectedShifts.isEmpty else { return }
+        let assignments = try context.fetch(FetchDescriptor<PayrollPeriodShift>())
+        let affectedPeriods = Set(
+            assignments.filter {
+                affectedShifts.contains($0.shiftID)
+            }.map(\.periodID))
+        guard !affectedPeriods.isEmpty else { return }
+
+        // Even a reversed receipt can have a historical comparison against this baseline.
+        let protected = Set(
+            try context.fetch(FetchDescriptor<PayrollPeriodReceipt>()).map(\.periodID))
+        let eligiblePeriods = affectedPeriods.subtracting(protected)
+        guard !eligiblePeriods.isEmpty else { return }
+        let periods = try context.fetch(FetchDescriptor<PayrollPeriod>()).filter {
+            eligiblePeriods.contains($0.id) && $0.cancelledAt == nil
+        }
+        let byShift = Dictionary(
+            uniqueKeysWithValues:
+                try context.fetch(FetchDescriptor<ShiftRecord>()).map { ($0.id, $0) })
+        let deductions = try context.fetch(FetchDescriptor<EstimatedDeduction>())
+        let premiums = try context.fetch(FetchDescriptor<ShiftPayAddition>())
+        for period in periods {
+            guard let currency = period.currency else { continue }
+            var included: [ShiftRecord] = []
+            for assignment in assignments where assignment.periodID == period.id {
+                guard let shift = byShift[assignment.shiftID],
+                    shift.status != .cancelled, shift.employerID == period.employerID,
+                    shift.currencyCode == currency.rawValue,
+                    overlapsWorkPeriod(shift, period: period)
+                else {
+                    context.delete(assignment)
+                    continue
+                }
+                assignment.refresh(from: shift)
+                included.append(shift)
+            }
+            let forecast = try PayrollPeriodEstimate(
+                shifts: included, deductions: deductions, currency: currency,
+                addition: period.estimatedAddition, premiums: premiums)
+            period.update(dates: period.dates, forecast: forecast, accountID: period.accountID)
+        }
+    }
+
+    private static func overlapsWorkPeriod(_ shift: ShiftRecord, period: PayrollPeriod) -> Bool {
+        let zone = TimeZone(identifier: shift.timeZoneIdentifier) ?? .gmt
+        let first = LedgerDates.today(in: zone, now: shift.start)
+        let last = LedgerDates.today(in: zone, now: shift.end.addingTimeInterval(-1))
+        return first <= period.cutoff && last >= period.start
+    }
+
     static func attach(
         _ receipt: PayrollReceipt, to period: PayrollPeriod, final: Bool, in context: ModelContext
     ) throws {

@@ -124,6 +124,9 @@ struct ShiftDraft {
                 }
             try EstimatedDeduction.apply(percentage, to: .shift(record.id), in: context)
         }
+        if shift != nil {
+            try PayrollPeriods.refreshOpenForecasts(affectedShifts: [record.id], in: context)
+        }
         return timing.start
     }
 

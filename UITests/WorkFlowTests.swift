@@ -2,6 +2,29 @@ import XCTest
 
 final class WorkFlowTests: XCTestCase {
     @MainActor
+    func testReturningToWorkRestoresTodayAfterBrowsingAnotherMonth() {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "--ui-testing-in-memory", "-AppleLanguages", "(en)", "-AppleLocale", "en_IE",
+        ]
+        app.launch()
+        app.tabBars.buttons["Work"].tap()
+
+        let day = Calendar.current.component(.day, from: .now)
+        let today = app.buttons["calendar-day-\(day)"]
+        XCTAssertTrue(today.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["calendar-today"].exists)
+        app.buttons["Previous month"].tap()
+        XCTAssertTrue(app.buttons["calendar-today"].waitForExistence(timeout: 5))
+
+        app.tabBars.buttons["Home"].tap()
+        app.tabBars.buttons["Work"].tap()
+
+        XCTAssertTrue(app.buttons["calendar-today"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(today.isSelected)
+    }
+
+    @MainActor
     func testArchivesAndRestoresEmployerFromWork() {
         let app = XCUIApplication()
         app.launchArguments = [

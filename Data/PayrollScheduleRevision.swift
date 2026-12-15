@@ -18,7 +18,12 @@ final class PayrollScheduleRevision {
         id = UUID()
         self.employerID = employerID
         self.effectiveDay = effectiveDay
-        cycleCode = rules.cycle.rawValue
+        switch rules.cycle {
+        case .customDays: cycleCode = "customDays:\(rules.intervalDays)"
+        case .monthly:
+            cycleCode = rules.fixedPayday.map { "monthly:\($0)" } ?? "monthly"
+        default: cycleCode = rules.cycle.rawValue
+        }
         anchor = rules.anchor
         secondCutoff = rules.secondCutoff
         offset = rules.offset
@@ -27,9 +32,12 @@ final class PayrollScheduleRevision {
     }
 
     var rules: PayrollCalendar {
-        PayrollCalendar(
-            cycle: PayrollCalendar.Cycle(rawValue: cycleCode) ?? .manual,
-            anchor: anchor, secondCutoff: secondCutoff, offset: offset,
-            weekend: PayrollCalendar.WeekendRule(rawValue: weekendCode) ?? .unchanged)
+        let code = cycleCode.split(separator: ":", maxSplits: 1)
+        let cycle = code.first.flatMap { PayrollCalendar.Cycle(rawValue: String($0)) } ?? .manual
+        let value = code.count == 2 ? Int(code[1]) : nil
+        return PayrollCalendar(
+            cycle: cycle, anchor: anchor, secondCutoff: secondCutoff, offset: offset,
+            weekend: PayrollCalendar.WeekendRule(rawValue: weekendCode) ?? .unchanged,
+            intervalDays: value ?? 21, fixedPayday: cycle == .monthly ? value : nil)
     }
 }
