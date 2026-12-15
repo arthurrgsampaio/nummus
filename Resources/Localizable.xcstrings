@@ -177,6 +177,22 @@
         }
       }
     },
+    "%lld reminders scheduled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld reminders scheduled"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lembretes agendados"
+          }
+        }
+      }
+    },
     "%lld shifts": {
       "localizations": {
         "en": {
@@ -3193,6 +3209,22 @@
         }
       }
     },
+    "Could not schedule the test notification.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not schedule the test notification."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível agendar a notificação de teste."
+          }
+        }
+      }
+    },
     "Could not update employer": {
       "localizations": {
         "en": {
@@ -4341,6 +4373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Empregadores"
+          }
+        }
+      }
+    },
+    "Enable a reminder below and check that its alert time is in the future.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable a reminder below and check that its alert time is in the future."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ative um lembrete abaixo e confira se o horário do aviso ainda vai chegar."
           }
         }
       }
@@ -7673,6 +7721,22 @@
         }
       }
     },
+    "No reminders scheduled": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reminders scheduled"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum lembrete agendado"
+          }
+        }
+      }
+    },
     "No shifts for this day": {
       "localizations": {
         "en": {
@@ -8181,6 +8245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Só é possível excluir condições de pagamento que nunca foram usadas. Cada empregador deve manter pelo menos uma."
+          }
+        }
+      }
+    },
+    "Open iPhone notification settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open iPhone notification settings"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir ajustes de notificações do iPhone"
           }
         }
       }
@@ -9557,6 +9637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Privacidade"
+          }
+        }
+      }
+    },
+    "Projected after bills": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projected after bills"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projeção após as contas"
           }
         }
       }
@@ -11145,6 +11241,22 @@
         }
       }
     },
+    "Scenarios": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenarios"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulações"
+          }
+        }
+      }
+    },
     "Schedule options": {
       "localizations": {
         "en": {
@@ -11269,6 +11381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Horas remuneradas planejadas"
+          }
+        }
+      }
+    },
+    "Scheduled reminders": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheduled reminders"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lembretes agendados"
           }
         }
       }
@@ -12085,6 +12213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notificação de teste"
+          }
+        }
+      }
+    },
+    "Test notification scheduled for 10 seconds from now.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test notification scheduled for 10 seconds from now."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notificação de teste agendada para daqui a 10 segundos."
           }
         }
       }

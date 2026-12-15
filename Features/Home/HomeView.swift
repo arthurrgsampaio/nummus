@@ -1,3 +1,4 @@
+import Charts
 import NummusCore
 import SwiftData
 import SwiftUI
@@ -24,6 +25,13 @@ struct HomeView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
+                    LocalStorageView { ReminderSettingsView() }
+                } label: {
+                    Label("Notifications", systemImage: "bell").labelStyle(.iconOnly)
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
                     SettingsView(appearance: $appearance)
                 } label: {
                     Label("Settings", systemImage: "gearshape").labelStyle(.iconOnly)
@@ -35,6 +43,7 @@ struct HomeView: View {
 
 private struct HomeOverview: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
     @AppStorage(SettingsView.reportingCurrencyKey) private var reporting: Currency = .eur
@@ -179,7 +188,12 @@ private struct HomeOverview: View {
                     Divider()
                     activityRow(
                         "Recorded spending", symbol: "arrow.up.right", amount: spending,
-                        ink: theme.secondaryText)
+                        ink: theme.accent)
+                    if !dynamicTypeSize.isAccessibilitySize,
+                        let income = try? report.total(.income), let spending
+                    {
+                        activityChart(income: income, spending: spending, theme: theme)
+                    }
                 }
             }
             .homeCard(theme.surface)
@@ -187,19 +201,38 @@ private struct HomeOverview: View {
         }
     }
 
+    private func activityChart(income: Money, spending: Money, theme: NummusTheme) -> some View {
+        Chart {
+            BarMark(
+                x: .value("Income", "Income"),
+                y: .value("Amount", NSDecimalNumber(decimal: income.majorUnits).doubleValue)
+            )
+            .foregroundStyle(theme.positive)
+            BarMark(
+                x: .value("Expenses", "Expenses"),
+                y: .value("Amount", NSDecimalNumber(decimal: -spending.majorUnits).doubleValue)
+            )
+            .foregroundStyle(theme.accent)
+        }
+        .chartXScale(domain: ["Income", "Expenses"])
+        .chartXAxis(.hidden)
+        .chartYAxis(.hidden)
+        .frame(height: 76)
+        .accessibilityHidden(true)
+    }
+
     private func activityRow(
         _ title: LocalizedStringKey, symbol: String, amount: Money?, ink: Color
     ) -> some View {
-        LabeledContent {
+        AdaptiveMetricRow {
+            Label(title, systemImage: symbol).foregroundStyle(ink)
+        } value: {
             if let amount {
                 Text(amount.displayText(locale: locale)).monospacedDigit().fontWeight(.semibold)
             } else {
                 Text("Balance unavailable")
             }
-        } label: {
-            Label(title, systemImage: symbol).foregroundStyle(ink)
         }
-        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -307,10 +340,10 @@ private struct HomeOverview: View {
             Label(row.title, systemImage: row.symbol).font(.subheadline).foregroundStyle(
                 row.overdue ? theme.warning : row.ink(using: theme))
             if let amount = row.amount {
-                LabeledContent {
-                    Text(amount.displayText(locale: locale)).font(.headline.monospacedDigit())
-                } label: {
+                AdaptiveMetricRow {
                     upcomingOrigin(row, theme: theme)
+                } value: {
+                    Text(amount.displayText(locale: locale)).font(.headline.monospacedDigit())
                 }
             } else {
                 upcomingOrigin(row, theme: theme)

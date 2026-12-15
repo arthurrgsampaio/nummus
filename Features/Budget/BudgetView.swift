@@ -7,6 +7,7 @@ struct BudgetView: View {
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var localTimeZone
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reporting: Currency = .eur
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
     @Query(sort: \BillPlan.name) private var plans: [BillPlan]
     @Query private var events: [BillEvent]
@@ -203,25 +204,15 @@ struct BudgetView: View {
             Section {
                 HStack {
                     Text(window.start.formatted(monthFormat)).font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer()
                     monthButton(
                         -1, title: "Previous month", icon: "chevron.left", from: window.start)
                     monthButton(1, title: "Next month", icon: "chevron.right", from: window.start)
                 }
             }
-            Section {
-                NavigationLink("Monthly plan") { MonthlyPlanView(window: window) }
-                NavigationLink("Financial calendar") {
-                    FinancialCalendarView(date: window.start, today: today)
-                }
-                NavigationLink("Planning tools") { PlanningToolsView() }
-                if today < window.end {
-                    NavigationLink("Bill cash flow") {
-                        BillCashFlowView(
-                            balances: balances, pending: pendingThroughMonth, today: today,
-                            end: window.end)
-                    }
-                }
+            if today < window.end {
+                cashFlowPreview(window: window, pending: pendingThroughMonth)
             }
             if !scheduled.isEmpty {
                 Section("Monthly bills") {
@@ -237,9 +228,6 @@ struct BudgetView: View {
                     }
                 }
             }
-            if today < window.end, !pendingThroughMonth.isEmpty {
-                forecast(pendingThroughMonth)
-            }
             if !visibleOverdue.isEmpty {
                 Section("Overdue from earlier months") {
                     ForEach(visibleOverdue) { item in billRow(item) }
@@ -251,6 +239,17 @@ struct BudgetView: View {
             }
             if !paid.isEmpty {
                 Section("Paid") { ForEach(paid) { item in billRow(item) } }
+            }
+            Section {
+                NavigationLink {
+                    FinancialCalendarView(date: window.start, today: today)
+                } label: {
+                    Label("Financial calendar", systemImage: "calendar")
+                }
+                DisclosureGroup("Planning tools") {
+                    NavigationLink("Monthly plan") { MonthlyPlanView(window: window) }
+                    NavigationLink("Scenarios") { PlanningToolsView() }
+                }
             }
             if !skipped.isEmpty {
                 Section {
@@ -368,44 +367,55 @@ struct BudgetView: View {
         FundBalances(accounts: accounts, entries: entries, funds: funds, movements: movements)
     }
 
-    private func forecast(_ pending: [BillOccurrence]) -> some View {
-        let grouped = Dictionary(grouping: pending) { $0.plan.accountID }
+    private func cashFlowPreview(window: DateInterval, pending: [BillOccurrence]) -> some View {
+        let currencies = Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
+        let currency = currencies.contains(reporting) ? reporting : currencies.first
+        let balances = balances
         return Section {
-            ForEach(accounts.filter { grouped[$0.id] != nil }) { account in
-                if let currency = account.currency, let unpaid = grouped[account.id],
-                    let snapshot = try? balances.snapshot(for: account),
-                    let projected = try? Money.total(
-                        minorUnits: [snapshot.unreserved.minorUnits] + unpaid.map { -$0.remaining },
-                        currency: currency)
-                {
-                    VStack(alignment: .leading, spacing: 4) {
-                        LabeledContent(account.name, value: projected.displayText(locale: locale))
-                        if accountArchives.contains(where: { $0.accountID == account.id }) {
-                            Text(
-                                "Scheduled account is archived. Select an active account when paying."
-                            )
-                            .font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        if projected.minorUnits < 0 {
-                            Label(
-                                "Current balance may not cover these bills",
-                                systemImage: "exclamationmark.triangle"
-                            )
-                            .font(.subheadline)
-                            .foregroundStyle(NummusTheme(colorScheme: colorScheme).warning)
-                        }
+            if let currency,
+                let preview = try? cashFlowSummary(
+                    currency: currency, end: window.end, pending: pending, balances: balances)
+            {
+                if let closing = preview.points.last {
+                    AdaptiveMetricRow {
+                        Text("Projected after bills")
+                    } value: {
+                        Text(closing.unreserved.displayText(locale: locale))
+                            .font(.headline.monospacedDigit())
                     }
-                } else {
-                    Text("\(account.name) forecast unavailable")
+                }
+                CashFlowChart(points: preview.points)
+                    .accessibilityIdentifier("budget-cash-flow-chart")
+                ForEach(preview.atRisk, id: \.account.id) { item in
+                    Label(item.account.name, systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(NummusTheme(colorScheme: colorScheme).warning)
                 }
             }
+            NavigationLink {
+                BillCashFlowView(
+                    balances: balances, pending: pending, today: today, end: window.end)
+            } label: {
+                Label("Bill cash flow", systemImage: "chart.xyaxis.line")
+            }
         } header: {
-            Text("Unreserved after bills through this month")
+            Text("Daily projection")
         } footer: {
             Text(
                 "Based on posted balances and unpaid bills. Includes overdue bills and excludes future income and other spending."
             )
         }
+    }
+
+    private func cashFlowSummary(
+        currency: Currency, end: Date, pending: [BillOccurrence], balances: FundBalances
+    ) throws -> CombinedCashFlow {
+        let flows = try accounts.filter { $0.currency == currency }.map { account in
+            let opening = try balances.snapshot(for: account).unreserved
+            let flow = try BillCashFlow(
+                account: account, opening: opening, pending: pending, today: today, end: end)
+            return CombinedCashFlow.AccountFlow(account: account, opening: opening, flow: flow)
+        }
+        return try CombinedCashFlow(currency: currency, accounts: flows)
     }
 
     private func billRow(_ item: BillOccurrence) -> some View {

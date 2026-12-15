@@ -156,6 +156,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 
 ## v1.0 release checks
 
+- [ ] Verify the daily-use revision on iPhone. Open a notification while Nummus is active and from the lock screen. Compare the next pending reminder in Nummus with the delivery and icon shown by iOS after signing. Check the home and Budget charts and long labels in both languages and large Dynamic Type.
+
 - [x] Add English and Brazilian Portuguese to the app and introduce the updated indigo palette.
 - [x] The owner confirmed build 18 worked on iPhone and accepted the palette for v1. The iOS simulator verified switching in both directions.
 - [ ] Review Dynamic Type and decimal entry in both languages and appearances on iPhone.

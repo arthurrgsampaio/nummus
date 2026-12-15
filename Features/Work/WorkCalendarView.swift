@@ -352,6 +352,7 @@ struct WorkCalendarView: View {
             HStack {
                 Text(first, format: .dateTime.month(.wide).year())
                     .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 if !calendar.isDate(selectedDay, inSameDayAs: currentDay) {
                     Button("Today") { selectedDay = currentDay }

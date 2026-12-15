@@ -99,7 +99,7 @@ struct WorkReminderAgenda {
 
 @MainActor
 enum WorkReminders {
-    private static let prefix = "nummus.local."
+    static let prefix = "nummus.local."
     private static var generation = UUID()
 
     static func updateAfterSave(in context: ModelContext) {
@@ -137,10 +137,12 @@ enum WorkReminders {
                 expectations: [], enabled: enabled.subtracting(forecastTopics),
                 lead: defaults.object(forKey: WorkReminderAgenda.leadKey) as? Int ?? 60,
                 minuteOfDay: minuteOfDay, timeZone: .current)
-            if !enabled.isDisjoint(with: forecastTopics) {
-                agenda += try ForecastReminders.build(
+            if !enabled.isDisjoint(with: forecastTopics),
+                let forecasts = try? ForecastReminders.build(
                     in: context, enabled: enabled, now: now, minuteOfDay: minuteOfDay,
                     timeZone: .current)
+            {
+                agenda += forecasts
             }
             if let planning = try? PlanningReminders.build(
                 in: context, enabled: enabled, now: now, minuteOfDay: minuteOfDay,
@@ -186,7 +188,7 @@ enum WorkReminders {
                     identifier: item.identifier, content: content,
                     trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
                 )
-                try await center.add(request)
+                _ = try? await center.add(request)
             }
         } catch {
             // Foreground refresh can retry without changing reminder preferences.

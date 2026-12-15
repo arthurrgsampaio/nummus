@@ -1,4 +1,3 @@
-import Charts
 import NummusCore
 import SwiftData
 import SwiftUI
@@ -275,25 +274,7 @@ struct BillCashFlowView: View {
                 )
             }
             Section("Daily projection") {
-                Chart {
-                    RuleMark(y: .value("Zero", 0.0))
-                        .foregroundStyle(.secondary)
-                        .lineStyle(StrokeStyle(dash: [4, 4]))
-                        .accessibilityHidden(true)
-                    ForEach(flow.points) { point in
-                        LineMark(
-                            x: .value("Day", point.day),
-                            y: .value(
-                                "Unreserved",
-                                NSDecimalNumber(decimal: point.unreserved.majorUnits).doubleValue)
-                        )
-                        .interpolationMethod(.stepEnd)
-                        .foregroundStyle(theme.accent)
-                        .accessibilityLabel(point.day.formatted(style))
-                        .accessibilityValue(point.unreserved.displayText(locale: locale))
-                    }
-                }
-                .frame(minHeight: 160)
+                CashFlowChart(points: flow.points)
             }
             if includesSpending {
                 Section("Spending scenario") {

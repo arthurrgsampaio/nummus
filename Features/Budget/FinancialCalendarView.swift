@@ -223,16 +223,7 @@ struct FinancialCalendarView: View {
         let theme = NummusTheme(colorScheme: colorScheme)
         let employer = sources.employers.first { $0.id == entry.employerID }
         return VStack(alignment: .leading, spacing: 5) {
-            LabeledContent {
-                if let remaining = try? item.outstanding() {
-                    Text(remaining.displayText(locale: locale)).font(.headline.monospacedDigit())
-                } else if item.closed {
-                    Text(item.received.displayText(locale: locale)).font(
-                        .headline.monospacedDigit())
-                } else {
-                    Text("Net estimate unavailable").foregroundStyle(theme.secondaryText)
-                }
-            } label: {
+            AdaptiveMetricRow {
                 Label {
                     Text(item.source).font(.headline)
                 } icon: {
@@ -240,6 +231,15 @@ struct FinancialCalendarView: View {
                         .foregroundStyle(
                             employer.flatMap { AccentColor(rawValue: $0.colorKey) }?
                                 .color(using: theme) ?? theme.positive)
+                }
+            } value: {
+                if let remaining = try? item.outstanding() {
+                    Text(remaining.displayText(locale: locale)).font(.headline.monospacedDigit())
+                } else if item.closed {
+                    Text(item.received.displayText(locale: locale)).font(
+                        .headline.monospacedDigit())
+                } else {
+                    Text("Net estimate unavailable").foregroundStyle(theme.secondaryText)
                 }
             }
             if let gross = item.gross {

@@ -74,6 +74,8 @@ Five primary tabs: **Home, Work, Money, Budget, Funds**. Settings is accessible 
 
 ## Integrated history and planning
 
+Home exposes notification preferences in the toolbar and shows a compact current-month income and spending chart alongside the posted amounts. Budget leads with a labeled projection chart and bills. Monthly plans and scenarios stay under Planning tools. Money reports are directly visible on the Money tab. Monetary rows on compact screens or at larger text sizes can stack their labels above their values.
+
 Tinted working days show up to two employer-colored shapes with an overflow count. The monthly legend pairs the shapes and colors with employer names, and VoiceOver reads the day?s employers. An underline marks today and an outline marks the selected day. The day agenda leads with employer, time and status. Earnings by payday and hours are separate disclosures. Money tools, historical skipped bills and aggregate fund reserves are secondary disclosures. Settings puts the reset beside local backup and restore.
 
 Work shows a first/second occurrence choice only for repeated local shift times and a nonblocking travel warning when configured. The normal shift form keeps its two native date and time controls. Payroll history opens from Work history using the selected interval and employer. Money reports keep reserve and wealth summaries alongside actual activity. Budget places monthly assumptions in a disclosure and groups recurring schedule actions in one menu.
