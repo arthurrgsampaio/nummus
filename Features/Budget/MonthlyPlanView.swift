@@ -22,6 +22,8 @@ struct MonthlyPlanView: View {
 
     let window: DateInterval
 
+    init(window: DateInterval) { self.window = window }
+
     var body: some View {
         List {
             if let currency {
