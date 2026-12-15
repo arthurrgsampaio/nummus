@@ -140,6 +140,7 @@ final class MoneyFlowTests: XCTestCase {
         let total = app.staticTexts["total-balance"].firstMatch
         XCTAssertTrue(total.label.contains("95.00"), total.label)
         XCTAssertLessThan(available.frame.minY, total.frame.minY)
+        XCTAssertTrue(app.staticTexts["This month"].exists)
         XCTAssertFalse(app.buttons["Next month"].exists)
         let cashFlow = app.buttons["home-cash-flow"]
         if !cashFlow.isHittable { app.swipeUp() }

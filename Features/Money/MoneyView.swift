@@ -48,6 +48,7 @@ struct MoneyView: View {
                 } actions: {
                     Button("Add account") { editor = Editor(mode: .account(nil)) }
                         .buttonStyle(.borderedProminent)
+                        .nummusControlTint()
                 }
             } else {
                 List {
@@ -315,7 +316,7 @@ struct MoneyView: View {
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .padding(.vertical, 4)
                 .foregroundStyle(theme.onAccent)
-                .background(theme.accent, in: RoundedRectangle(cornerRadius: 13))
+                .background(theme.controlFill, in: RoundedRectangle(cornerRadius: 13))
                 .contentShape(RoundedRectangle(cornerRadius: 13))
         }
         .padding(.horizontal, 20)
@@ -352,6 +353,8 @@ struct MoneyView: View {
                     Text("Balance unavailable").foregroundStyle(.secondary)
                 }
             }
+            Spacer(minLength: 4)
+            NummusRowAccessory()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
@@ -460,7 +463,11 @@ struct MoneyView: View {
         let employer = employers.first { $0.id == entry.employerID }
         let kind = entry.kind ?? .adjustment
         return HStack(alignment: .top, spacing: 12) {
-            Image(systemName: kind.symbol).foregroundStyle(.secondary).accessibilityHidden(true)
+            Image(systemName: kind.symbol)
+                .foregroundStyle(
+                    kind == .income ? NummusTheme(colorScheme: colorScheme).positive : .secondary
+                )
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 if let source, let target {
                     Text("\(source.name) → \(target.name)").font(.headline)

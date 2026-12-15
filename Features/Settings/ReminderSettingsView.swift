@@ -32,7 +32,7 @@ struct ReminderSettingsView: View {
                 }
             }
             Section("Work") {
-                Toggle("Before a scheduled shift", isOn: $shiftStart)
+                reminderToggle("Before a scheduled shift", isOn: $shiftStart)
                 if shiftStart {
                     Picker("Remind me before", selection: $lead) {
                         ForEach([15, 30, 60, 120, 1_440], id: \.self) { minutes in
@@ -40,21 +40,21 @@ struct ReminderSettingsView: View {
                         }
                     }
                 }
-                Toggle("At the end of a shift", isOn: $shiftEnd)
+                reminderToggle("At the end of a shift", isOn: $shiftEnd)
             }
             .disabled(!allowsDelivery)
             Section("Payments") {
-                Toggle("Payroll cutoff", isOn: $payrollCutoff)
-                Toggle("Expected payroll", isOn: $payrollPayday)
-                Toggle("Expected income", isOn: $expectedIncome)
-                Toggle("Unconfirmed payroll", isOn: $payrollOverdue)
-                Toggle("Unconfirmed income", isOn: $expectedIncomeOverdue)
+                reminderToggle("Payroll cutoff", isOn: $payrollCutoff)
+                reminderToggle("Expected payroll", isOn: $payrollPayday)
+                reminderToggle("Expected income", isOn: $expectedIncome)
+                reminderToggle("Unconfirmed payroll", isOn: $payrollOverdue)
+                reminderToggle("Unconfirmed income", isOn: $expectedIncomeOverdue)
             }
             .disabled(!allowsDelivery)
             Section {
-                Toggle("Projected shortfall", isOn: $projectedShortfall)
-                Toggle("Monthly savings target", isOn: $monthlySavings)
-                Toggle("Monthly backup reminder", isOn: $backup)
+                reminderToggle("Projected shortfall", isOn: $projectedShortfall)
+                reminderToggle("Monthly savings target", isOn: $monthlySavings)
+                reminderToggle("Monthly backup reminder", isOn: $backup)
                 DatePicker(
                     "Daily reminder time", selection: $time, displayedComponents: .hourAndMinute
                 )
@@ -69,6 +69,7 @@ struct ReminderSettingsView: View {
             }
             .disabled(!allowsDelivery)
         }
+        .nummusCanvas()
         .navigationTitle("Notification preferences")
         .task {
             let settings = await UNUserNotificationCenter.current().notificationSettings()
@@ -88,6 +89,19 @@ struct ReminderSettingsView: View {
         ) { refresh() }
         .onChange(of: lead) { refresh() }
         .onChange(of: minuteOfDay) { refresh() }
+    }
+
+    private func reminderToggle(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                Text(isOn.wrappedValue ? LocalizedStringKey("On") : "Off")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .nummusControlTint()
     }
 
     private func requestPermission() async {

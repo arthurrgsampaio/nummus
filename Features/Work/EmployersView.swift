@@ -24,6 +24,7 @@ struct EmployersView: View {
                 } actions: {
                     Button("Add employer") { showsNewEmployer = true }
                         .buttonStyle(.borderedProminent)
+                        .nummusControlTint()
                         .controlSize(.large)
                 }
             } else {

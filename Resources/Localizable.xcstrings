@@ -745,6 +745,22 @@
         }
       }
     },
+    "Add an account to see what you can spend.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add an account to see what you can spend."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicione uma conta para ver quanto voc? pode gastar."
+          }
+        }
+      }
+    },
     "Add an employer to save your first hourly rate.": {
       "localizations": {
         "en": {
@@ -5833,6 +5849,22 @@
         }
       }
     },
+    "Income received": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Income received"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Receitas recebidas"
+          }
+        }
+      }
+    },
     "Income source": {
       "localizations": {
         "en": {
@@ -7353,6 +7385,22 @@
         }
       }
     },
+    "No recorded activity this month.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No recorded activity this month."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum movimento registrado neste m?s."
+          }
+        }
+      }
+    },
     "No shifts for this day": {
       "localizations": {
         "en": {
@@ -7445,6 +7493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nenhum turno próximo"
+          }
+        }
+      }
+    },
+    "No upcoming shifts or payments.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No upcoming shifts or payments."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum turno ou pagamento agendado."
           }
         }
       }
@@ -7877,6 +7941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abra o Nummus para conferir os detalhes."
+          }
+        }
+      }
+    },
+    "Open work calendar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open work calendar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir calend?rio de trabalho"
           }
         }
       }
@@ -9557,6 +9637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saídas registradas"
+          }
+        }
+      }
+    },
+    "Recorded spending": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorded spending"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despesas registradas"
           }
         }
       }

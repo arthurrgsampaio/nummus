@@ -193,6 +193,7 @@ struct PayrollPeriodEditor: View {
                             }
                         }
                     }
+                    .nummusControlTint()
                 }
                 if candidates.isEmpty { Text("No eligible shifts").foregroundStyle(.secondary) }
             } header: {

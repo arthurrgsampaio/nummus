@@ -22,6 +22,7 @@ struct BackupSettingsView: View {
             Section { NavigationLink("Weekly backup") { WeeklyBackupView() } }
             Section {
                 Toggle("Protect export with a password", isOn: $protectsExport)
+                    .nummusControlTint()
                 if protectsExport {
                     SecureField("Backup password", text: $exportPassword)
                     SecureField("Confirm backup password", text: $confirmation)

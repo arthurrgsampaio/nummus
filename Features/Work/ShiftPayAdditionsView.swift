@@ -82,6 +82,7 @@ private struct ShiftPayAdditionForm: View {
             Section {
                 TextField("Addition name", text: $name)
                 Toggle("Enter an hourly premium", isOn: $hourly)
+                    .nummusControlTint()
                 TextField(hourly ? "Extra amount per hour" : "Gross addition", text: $amount)
                     .keyboardType(.decimalPad)
                 if hourly {

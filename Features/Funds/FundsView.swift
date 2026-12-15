@@ -32,8 +32,10 @@ struct FundsView: View {
                 } actions: {
                     if activeAccounts.isEmpty {
                         Button("Open Money", action: openMoney).buttonStyle(.borderedProminent)
+                            .nummusControlTint()
                     } else {
                         Button("Create fund", action: newFund).buttonStyle(.borderedProminent)
+                            .nummusControlTint()
                     }
                 }
             } else {
@@ -62,9 +64,12 @@ struct FundsView: View {
                             Button {
                                 selectedFundID = fund.id
                             } label: {
-                                fundCard(fund)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(Rectangle())
+                                HStack {
+                                    fundCard(fund)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                    NummusRowAccessory()
+                                }
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("fund-row")

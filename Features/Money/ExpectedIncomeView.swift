@@ -101,6 +101,7 @@ private struct ExpectedIncomeEditor: View {
                     }
                 }
                 Toggle("Set expected date", isOn: $hasDate)
+                    .nummusControlTint()
                 if hasDate {
                     DatePicker("Expected date", selection: $day, displayedComponents: .date)
                 }
@@ -381,6 +382,7 @@ private struct ExpectedReceiptForm: View {
                 }
             }
             Toggle("Partial payment", isOn: $isPartial)
+                .nummusControlTint()
             if matchID == nil {
                 if canPost {
                     TextField("Received amount", text: $amount).keyboardType(.decimalPad)
@@ -388,6 +390,7 @@ private struct ExpectedReceiptForm: View {
                         "Received date", selection: $day, in: ...today, displayedComponents: .date)
                     if matchingAmountAndDay {
                         Toggle("This is a separate deposit", isOn: $separately)
+                            .nummusControlTint()
                     }
                 } else {
                     Text(

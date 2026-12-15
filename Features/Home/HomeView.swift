@@ -7,11 +7,12 @@ struct HomeView: View {
     @Environment(BillNotificationRoute.self) private var reminderRoute
     @State private var showsBackup = false
     let openMoney: () -> Void
+    let openWork: () -> Void
     let openCashFlow: () -> Void
 
     var body: some View {
         LocalStorageView {
-            HomeOverview(openMoney: openMoney, openCashFlow: openCashFlow)
+            HomeOverview(openMoney: openMoney, openWork: openWork, openCashFlow: openCashFlow)
         }
         .navigationTitle("Overview")
         .onChange(of: reminderRoute.planning, initial: true) { _, topic in
@@ -51,31 +52,49 @@ private struct HomeOverview: View {
     @Query(sort: \ShiftRecord.start) private var shifts: [ShiftRecord]
 
     let openMoney: () -> Void
+    let openWork: () -> Void
     let openCashFlow: () -> Void
 
-    init(openMoney: @escaping () -> Void, openCashFlow: @escaping () -> Void) {
+    init(
+        openMoney: @escaping () -> Void, openWork: @escaping () -> Void,
+        openCashFlow: @escaping () -> Void
+    ) {
         self.openMoney = openMoney
+        self.openWork = openWork
         self.openCashFlow = openCashFlow
+    }
+
+    private var currencies: [Currency] {
+        Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
+    }
+
+    private var primaryCurrency: Currency? {
+        currencies.contains(reporting) ? reporting : currencies.first
     }
 
     var body: some View {
         let theme = NummusTheme(colorScheme: colorScheme)
         let now = Date.now
+        let today = LedgerDates.today(in: timeZone, now: now)
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 20) {
                 if accounts.isEmpty {
-                    VStack(spacing: 16) {
+                    VStack(spacing: 12) {
                         NummusMark()
-                        Button("Set up an account", action: openMoney).buttonStyle(
-                            .borderedProminent)
+                        Text("Add an account to see what you can spend.").foregroundStyle(
+                            theme.secondaryText)
+                        Button("Set up an account", action: openMoney)
+                            .buttonStyle(.borderedProminent)
+                            .nummusControlTint()
                     }
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 16)
+                    .homeCard(theme.surface)
                 } else {
                     balanceSection(theme)
+                    monthlyActivity(today: today, theme: theme)
                 }
-                upcomingSection(now: now, theme: theme)
+                upcomingSection(now: now, today: today, theme: theme)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -89,15 +108,13 @@ private struct HomeOverview: View {
     private func balanceSection(_ theme: NummusTheme) -> some View {
         let balances = FundBalances(
             accounts: accounts, entries: entries, funds: funds, movements: movements)
-        let currencies = Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
-        let primary = currencies.contains(reporting) ? reporting : currencies.first
         let unbackedReserve = accounts.contains { account in
             guard let balance = try? balances.snapshot(for: account) else { return false }
             return balance.reserved.minorUnits > 0 && balance.unreserved.minorUnits < 0
         }
 
         return VStack(alignment: .leading, spacing: 12) {
-            if let primary, let balance = try? balances.totals(for: primary) {
+            if let primary = primaryCurrency, let balance = try? balances.totals(for: primary) {
                 AvailableBalanceView(balance: balance)
             } else {
                 Text("Balance unavailable").foregroundStyle(theme.secondaryText)
@@ -113,7 +130,8 @@ private struct HomeOverview: View {
                 Divider()
                 DisclosureGroup("Currencies and exchange rates") {
                     VStack(alignment: .leading, spacing: 16) {
-                        ForEach(currencies.filter { $0 != primary }, id: \.self) { currency in
+                        ForEach(currencies.filter { $0 != primaryCurrency }, id: \.self) {
+                            currency in
                             if let balance = try? balances.totals(for: currency) {
                                 AvailableBalanceView(balance: balance, prominent: false)
                             } else {
@@ -129,9 +147,59 @@ private struct HomeOverview: View {
                     .padding(.top, 12)
                 }
             }
+            Divider()
+            Button(action: openMoney) {
+                HomeLinkLabel(title: "Accounts", symbol: "wallet.bifold")
+            }
+            .buttonStyle(.bordered)
         }
-        .padding(20)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 22))
+        .homeCard(theme.accentSurface)
+    }
+
+    @ViewBuilder
+    private func monthlyActivity(today: Date, theme: NummusTheme) -> some View {
+        if let currency = primaryCurrency,
+            let month = LedgerDates.calendar.dateInterval(of: .month, for: today)
+        {
+            let report = MoneyReport(
+                currency: currency, window: month, accountID: nil, accounts: accounts,
+                entries: entries, employerByID: [:], matchedEmployerByLedger: [:])
+            let spending = try? Money.total(
+                minorUnits: report.items.filter { $0.kind != .income }.map(\.minorUnits),
+                currency: currency)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("This month").font(.headline).accessibilityAddTraits(.isHeader)
+                if report.items.isEmpty {
+                    Text("No recorded activity this month.").foregroundStyle(theme.secondaryText)
+                } else {
+                    activityRow(
+                        "Income received", symbol: "arrow.down.left",
+                        amount: try? report.total(.income),
+                        ink: theme.positive)
+                    Divider()
+                    activityRow(
+                        "Recorded spending", symbol: "arrow.up.right", amount: spending,
+                        ink: theme.secondaryText)
+                }
+            }
+            .homeCard(theme.surface)
+            .accessibilityIdentifier("home-monthly-activity")
+        }
+    }
+
+    private func activityRow(
+        _ title: LocalizedStringKey, symbol: String, amount: Money?, ink: Color
+    ) -> some View {
+        LabeledContent {
+            if let amount {
+                Text(amount.displayText(locale: locale)).monospacedDigit().fontWeight(.semibold)
+            } else {
+                Text("Balance unavailable")
+            }
+        } label: {
+            Label(title, systemImage: symbol).foregroundStyle(ink)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -159,66 +227,60 @@ private struct HomeOverview: View {
         }
     }
 
-    @ViewBuilder
-    private func upcomingSection(now: Date, theme: NummusTheme) -> some View {
-        let today = LedgerDates.today(in: timeZone, now: now)
-        let calendar = LedgerDates.calendar
-        let end = calendar.date(byAdding: .day, value: 45, to: today) ?? today
-        let rows = upcomingRows(now: now, today: today, end: end)
-        if !rows.isEmpty || !accounts.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                if !rows.isEmpty {
-                    Text("Coming up").font(.headline).accessibilityAddTraits(.isHeader)
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(rows) { row in
-                            if row.id != rows.first?.id { Divider() }
-                            upcomingRow(row, theme: theme)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 17))
-                }
-                if !accounts.isEmpty {
-                    paydayHeadroom(today: today, end: end, theme: theme)
-                    NavigationLink {
-                        FinancialCalendarView(
-                            window: DateInterval(start: today, end: end), today: today,
-                            bills: BillOccurrence.pending(
-                                plans: plans, events: billEvents, revisions: billRevisions,
-                                installments: billInstallments, before: end))
-                    } label: {
-                        HStack {
-                            Label("Financial calendar", systemImage: "calendar")
-                            Spacer()
-                            Image(systemName: "chevron.right").accessibilityHidden(true)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .padding(.horizontal, 12)
-                    }
-                    .buttonStyle(.bordered)
-                    .tint(theme.accent)
+    private func upcomingSection(now: Date, today: Date, theme: NummusTheme) -> some View {
+        let end = LedgerDates.calendar.date(byAdding: .day, value: 45, to: today) ?? today
+        let agenda = planning.payments.agenda(from: today, until: end, today: today)
+        let bills = BillOccurrence.pending(
+            plans: plans, events: billEvents, revisions: billRevisions,
+            installments: billInstallments, before: end)
+        let rows = upcomingRows(now: now, today: today, bills: bills, agenda: agenda)
 
-                    Button(action: openCashFlow) {
-                        HStack {
-                            Label("Bill cash flow", systemImage: "chart.xyaxis.line")
-                            Spacer()
-                            Image(systemName: "chevron.right").accessibilityHidden(true)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .padding(.horizontal, 12)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Coming up").font(.headline).accessibilityAddTraits(.isHeader)
+            if rows.isEmpty {
+                Text("No upcoming shifts or payments.").foregroundStyle(theme.secondaryText)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(rows) { row in
+                        if row.id != rows.first?.id { Divider() }
+                        upcomingRow(row, theme: theme)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(theme.accent)
-                    .accessibilityIdentifier("home-cash-flow")
                 }
             }
+
+            paydayHeadroom(agenda: agenda, today: today, theme: theme)
+
+            NavigationLink {
+                FinancialCalendarView(
+                    window: DateInterval(start: today, end: end), today: today, bills: bills)
+            } label: {
+                HomeLinkLabel(title: "Financial calendar", symbol: "calendar")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityIdentifier("home-financial-calendar")
+
+            if !accounts.isEmpty {
+                Button(action: openCashFlow) {
+                    HomeLinkLabel(title: "Bill cash flow", symbol: "chart.xyaxis.line")
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("home-cash-flow")
+            } else if !rows.contains(where: { $0.id == "shift" }) {
+                Button(action: openWork) {
+                    HomeLinkLabel(title: "Open work calendar", symbol: "briefcase")
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("home-work")
+            }
         }
+        .homeCard(theme.surface)
     }
 
     @ViewBuilder
-    private func paydayHeadroom(today: Date, end: Date, theme: NummusTheme) -> some View {
-        if let next = planning.payments.agenda(from: today, until: end, today: today)?
-            .cashReceipts(from: today).first,
+    private func paydayHeadroom(agenda: PaymentAgenda?, today: Date, theme: NummusTheme)
+        -> some View
+    {
+        if let next = agenda?.cashReceipts(from: today).first,
             let account = planning.payments.activeAccounts.first(where: { $0.id == next.accountID }
             ),
             let until = LedgerDates.calendar.date(byAdding: .day, value: 1, to: next.dueDay),
@@ -232,7 +294,7 @@ private struct HomeOverview: View {
                 Text(account.name).font(.footnote).foregroundStyle(theme.secondaryText)
             }
             .padding(12)
-            .background(theme.surface, in: RoundedRectangle(cornerRadius: 13))
+            .background(theme.background, in: RoundedRectangle(cornerRadius: 13))
         }
     }
 
@@ -242,7 +304,7 @@ private struct HomeOverview: View {
             locale: locale, calendar: LedgerDates.calendar, timeZone: row.timeZone ?? .gmt)
         return VStack(alignment: .leading, spacing: 4) {
             Label(row.title, systemImage: row.symbol).font(.subheadline).foregroundStyle(
-                row.overdue ? theme.warning : theme.secondaryText)
+                row.overdue ? theme.warning : row.ink(using: theme))
             if let amount = row.amount {
                 LabeledContent(row.name, value: amount.displayText(locale: locale))
             } else {
@@ -255,12 +317,11 @@ private struct HomeOverview: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func upcomingRows(now: Date, today: Date, end: Date) -> [Upcoming] {
-        let bill = BillOccurrence.pending(
-            plans: plans, events: billEvents, revisions: billRevisions,
-            installments: billInstallments, before: end
-        ).min { ($0.day, $0.name) < ($1.day, $1.name) }
-        let pay = planning.payments.agenda(from: today, until: end, today: today)?.entries.first {
+    private func upcomingRows(
+        now: Date, today: Date, bills: [BillOccurrence], agenda: PaymentAgenda?
+    ) -> [Upcoming] {
+        let bill = bills.min { ($0.day, $0.name) < ($1.day, $1.name) }
+        let pay = agenda?.entries.first {
             !$0.payment.closed && $0.payment.payday != nil
         }?.payment
         var rows: [Upcoming] = []
@@ -275,8 +336,9 @@ private struct HomeOverview: View {
         if let pay, let day = pay.payday {
             rows.append(
                 Upcoming(
-                    id: pay.id, title: "Expected income", symbol: "arrow.down.left",
-                    name: pay.source, date: day, amount: try? pay.outstanding()))
+                    id: pay.id, title: day < today ? "Unconfirmed income" : "Expected income",
+                    symbol: "arrow.down.left", name: pay.source, date: day,
+                    amount: try? pay.outstanding(), overdue: day < today))
         }
         if let shift = shifts.first(where: { $0.status == .scheduled && $0.start >= now }) {
             rows.append(
@@ -285,7 +347,7 @@ private struct HomeOverview: View {
                     name: employerName(shift.employerID), date: shift.start, amount: nil,
                     timeZone: TimeZone(identifier: shift.timeZoneIdentifier) ?? timeZone))
         }
-        return rows
+        return rows.sorted { $0.date < $1.date }
     }
 
     private func amount(_ units: Int64, accountID: UUID) -> Money? {
@@ -307,5 +369,33 @@ private struct HomeOverview: View {
         let amount: Money?
         var timeZone: TimeZone?
         var overdue = false
+
+        func ink(using theme: NummusTheme) -> Color {
+            switch symbol {
+            case "arrow.down.left": theme.positive
+            case "clock": theme.information
+            default: theme.secondaryText
+            }
+        }
+    }
+}
+private struct HomeLinkLabel: View {
+    let title: LocalizedStringKey
+    let symbol: String
+
+    var body: some View {
+        HStack {
+            Label(title, systemImage: symbol)
+            Spacer()
+            NummusRowAccessory()
+        }
+        .frame(maxWidth: .infinity, minHeight: 44)
+    }
+}
+extension View {
+    fileprivate func homeCard(_ fill: Color) -> some View {
+        frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(fill, in: RoundedRectangle(cornerRadius: 20))
     }
 }

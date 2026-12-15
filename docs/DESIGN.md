@@ -1,12 +1,12 @@
 # Nummus — Design specification
 
-**Status:** Approved visual direction, reconstructed from the planning prototypes. The PNGs are static reference mockups, not SwiftUI screenshots or production assets. Implementation and real-device validation are pending. Product behavior is defined in `REQUIREMENTS.md`; this document defines the visual and interaction direction.
+**Status:** Native layout and palette specification. The PNGs are static reference mockups from the original planning. Real-device validation of the current colors and layout is pending. Product behavior is defined in `REQUIREMENTS.md`.
 
 ## Identity
 
 Nummus — *Your time. Your money. Your future.*
 
-Use a monochrome neutral canvas, contrasting primary controls and semantic warning colors. Keep monetary typography prominent and controls native. The geometric N uses angled terminals on a charcoal background. The original coin icon and green references document the initial design. The active palette is defined below and in the design tokens.
+Use neutral surfaces with cobalt for interaction, teal for received income, and amber and red for attention and errors. Keep monetary typography prominent and controls native. The geometric N uses angled terminals on a charcoal background. The original coin icon and green references document the initial design. The active palette is defined below and in the design tokens.
 
 ## Source of truth and handoff
 
@@ -22,26 +22,30 @@ Use a monochrome neutral canvas, contrasting primary controls and semantic warni
 
 | Role | Dark | Light |
 |---|---|---|
-| Background | `#101010` | `#F5F5F5` |
-| Surface | `#1C1C1C` | `#FFFFFF` |
+| Background | `#111216` | `#F5F6F8` |
+| Surface | `#1C1E24` | `#FFFFFF` |
 | Elevated surface | `#292929` | `#EBEBEB` |
-| Primary accent | `#FAFAFA` | `#141414` |
-| Tinted accent surface | `#303030` | `#E7E7E7` |
-| Primary button foreground | `#131313` | `#FFFFFF` |
-| Primary text | `#F7F7F7` | `#171717` |
-| Secondary text | `#B8B8B8` | `#535353` |
+| Primary accent | `#A6B6FF` | `#2447CD` |
+| Tinted accent surface | `#252F54` | `#E9EDFF` |
+| Filled control | `#4160E8` | `#2447CD` |
+| Primary button foreground | `#FFFFFF` | `#FFFFFF` |
+| Primary text | `#F4F5F8` | `#181A21` |
+| Secondary text | `#B9BFCC` | `#545B69` |
 | Divider | `#3A3A3A` | `#D5D5D5` |
 | Negative / error | `#FF9D9D` | `#A5282F` |
 | Warning | `#FFBD70` | `#624116` |
 | Warning surface | `#3D2D1E` | `#FFF1DD` |
 | Error surface | `#492526` | `#FCE5E5` |
-| Information | `#C4C4C4` | `#505050` |
-| Secondary accent | `#B0B0B0` | `#626262` |
+| Information | `#69CFE9` | `#065A75` |
+| Positive | `#77D5AF` | `#067052` |
+| Violet swatch | `#D6A9FF` | `#713C9B` |
 | Progress track | `#414141` | `#DCDCDC` |
 
-Saved color selections retain their identifiers. Surfaces, controls and saved accent choices use neutral values. Amber and red indicate statuses with text or icons.
+Cobalt text and icons use an adaptive foreground. Filled controls use a separate cobalt with white foreground and native switch states. Notification preferences also show text for On and Off. Saved employer, account and fund color identifiers map to indigo, blue, gold and violet swatches. Pair status colors with text or symbols. Aim for 4.5:1 for text and 3:1 for control boundaries against their adjacent surfaces. Verify Increase Contrast and Differentiate Without Color on the device.
 
 Use light/dark semantic colors through asset catalog or adaptive `Color` definitions. Do not hardcode hex values in feature views. Verify accessible contrast in the actual app, especially for custom employer colors, symbols, and secondary text. Never communicate an error or conflict through color alone; pair with text and a symbol. Employer colors are user-selectable; the rose and gold examples are not default employer assignments.
+
+Platform guidance: [Color](https://developer.apple.com/design/human-interface-guidelines/color), [Toggles](https://developer.apple.com/design/human-interface-guidelines/toggles), [Testing system accessibility features](https://developer.apple.com/documentation/accessibility/testing-system-accessibility-features-in-your-app).
 
 ## Typography and layout
 
@@ -57,8 +61,8 @@ Five primary tabs: **Home, Work, Money, Budget, Funds**. Settings is accessible 
 
 | Screen IDs | Key visual requirements |
 |---|---|
-| 01, 25, 29 | Home: prominent available balance, smaller reserved and total values, a compact upcoming preview, and a cash-flow shortcut. Keep month navigation and scenarios in Budget. The empty state offers account setup. |
-| 02–06 | Work: compact monthly calendar with employer dots and selected day, shift cards, clear gap between shifts; simple form with employer/date/start/end and automatic totals. Two employers same day = non-blocking notice; actual overlap = explicit conflict. Overnight state visible. No weekly-hours-limit warnings. |
+| 01, 25, 29 | Home: prominent available balance, smaller reserved and total values, current-month posted income and spending, an upcoming preview and labeled shortcuts to accounts, the financial calendar and cash flow. Keep month navigation and scenarios in Budget. The empty state offers account setup. |
+| 02–06 | Work: compact monthly calendar with filled working days, shift glyphs and an outlined selected day, shift cards, clear gap between shifts; simple form with employer/date/start/end and automatic totals. Two employers same day = non-blocking notice; actual overlap = explicit conflict. Overnight state visible. No weekly-hours-limit warnings. |
 | 07–09 | Payroll: expected vs received, date cards, weekly/monthly context, per-period editable cutoff/payday, confirmation and signed adjustments. Show partial versus final status and unexplained amount; detailed payslip fields optional. |
 | 10–14 | Money: available balances lead the summary and account detail, with total and reserved amounts below. Keep recent transactions in view and place their filters in one disclosure. Group account creation and transaction actions in one menu. Preserve amount-first forms and actual transfer amounts. |
 | 15–16 | Bills: remaining/paid totals, due date, manual/direct debit label and optional reminder. Configure per-bill frequency, lead time, reminder time and follow-up. Confirming payment is distinct from assuming a direct debit has happened. |
@@ -74,7 +78,7 @@ Filled calendar cells and briefcase or stacked-square glyphs mark working days. 
 
 Work shows a first/second occurrence choice only for repeated local shift times and a nonblocking travel warning when configured. The normal shift form keeps its two native date and time controls. Payroll history opens from Work history using the selected interval and employer. Money reports keep reserve and wealth summaries alongside actual activity. Budget places monthly assumptions in a disclosure and groups recurring schedule actions in one menu.
 
-Home gives financial shortcuts a bordered treatment and a chevron. Keep next-payday headroom below the posted balance. The financial calendar groups entries and expenses by day, with details opening from labeled rows. Budget places scenarios in Planning tools. Funds opens payday contributions from goal detail. Money reports place comparisons in a disclosure. Weekly backup lives inside Backup and restore.
+Home gives financial shortcuts a bordered treatment and a chevron. Compared with reference 01, the overview summarizes the existing ledger in its displayed currency, while interactive projections stay in Budget. Recorded spending includes transfer fees. Opening balances, transfers and expected receipts are excluded from income. Keep next-payday headroom below the posted balance. The financial calendar groups entries and expenses by day, with details opening from labeled rows. Budget places scenarios in Planning tools. Funds opens payday contributions from goal detail. Money reports place comparisons in a disclosure. Weekly backup lives inside Backup and restore.
 
 ## Reusable SwiftUI components
 

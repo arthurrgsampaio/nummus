@@ -11,6 +11,7 @@ struct RootTabView: View {
             NavigationStack {
                 HomeView(
                     appearance: $appearance, openMoney: { selectedTab = .money },
+                    openWork: { selectedTab = .work },
                     openCashFlow: {
                         selectedTab = .budget
                         billRoute.forecastAccountID = nil
@@ -90,7 +91,6 @@ struct RootTabView: View {
             default: break
             }
         }
-        .tint(NummusTheme(colorScheme: colorScheme).accent)
         .background(NummusTheme(colorScheme: colorScheme).background.ignoresSafeArea())
     }
 

@@ -270,6 +270,7 @@ private struct PayrollAdjustmentForm: View {
                 TextField("Category", text: $category)
                 TextField("Signed amount", text: $amount).keyboardType(.numbersAndPunctuation)
                 Toggle("Explains the net difference", isOn: $affectsNet)
+                    .nummusControlTint()
                 TextField("Note (optional)", text: $note)
             } footer: {
                 Text(

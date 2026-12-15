@@ -37,6 +37,7 @@ struct BudgetView: View {
                     Text("Add an account to plan bills and confirm payments.")
                 } actions: {
                     Button("Open Money", action: openMoney).buttonStyle(.borderedProminent)
+                        .nummusControlTint()
                     if let month = calendar.dateInterval(of: .month, for: today) {
                         NavigationLink("Financial calendar") {
                             FinancialCalendarView(window: month, today: today)
@@ -444,6 +445,8 @@ struct BudgetView: View {
                                 NummusTheme(colorScheme: colorScheme).warning)
                     }
                 }
+                Spacer(minLength: 4)
+                NummusRowAccessory()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
