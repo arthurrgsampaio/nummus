@@ -170,6 +170,12 @@ struct FundPaydayPlanView: View {
     let account: CashAccount
     let saved: Money
 
+    init(fund: SavingsFund, account: CashAccount, saved: Money) {
+        self.fund = fund
+        self.account = account
+        self.saved = saved
+    }
+
     var body: some View {
         List {
             let calendar = LedgerDates.calendar

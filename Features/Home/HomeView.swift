@@ -53,6 +53,11 @@ private struct HomeOverview: View {
     let openMoney: () -> Void
     let openCashFlow: () -> Void
 
+    init(openMoney: @escaping () -> Void, openCashFlow: @escaping () -> Void) {
+        self.openMoney = openMoney
+        self.openCashFlow = openCashFlow
+    }
+
     var body: some View {
         let theme = NummusTheme(colorScheme: colorScheme)
         let now = Date.now

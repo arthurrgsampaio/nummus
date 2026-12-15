@@ -11,8 +11,14 @@ struct FinancialCalendarView: View {
     @State private var error: LocalizedStringKey?
 
     let window: DateInterval
-    var today: Date
-    var bills: [BillOccurrence] = []
+    let today: Date
+    let bills: [BillOccurrence]
+
+    init(window: DateInterval, today: Date, bills: [BillOccurrence] = []) {
+        self.window = window
+        self.today = today
+        self.bills = bills
+    }
 
     var body: some View {
         List {
