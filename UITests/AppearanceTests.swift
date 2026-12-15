@@ -29,10 +29,13 @@ final class AppearanceTests: XCTestCase {
             let password = app.switches["Protect export with a password"]
             XCTAssertTrue(password.waitForExistence(timeout: 5), appearance)
             XCTAssertEqual(password.value as? String, "0")
-            password.tap()
+            // SwiftUI can expose the whole labeled row as the switch's accessibility frame.
+            let thumb = password.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5))
+                .withOffset(CGVector(dx: -26, dy: 0))
+            thumb.tap()
             XCTAssertTrue(app.secureTextFields["Backup password"].waitForExistence(timeout: 5))
             XCTAssertEqual(password.value as? String, "1")
-            password.tap()
+            thumb.tap()
             XCTAssertTrue(app.secureTextFields["Backup password"].waitForNonExistence(timeout: 5))
 
             app.terminate()
