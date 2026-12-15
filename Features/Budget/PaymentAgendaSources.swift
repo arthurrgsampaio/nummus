@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 
+@MainActor
 struct PaymentAgendaSources: DynamicProperty {
     @Query private var schedules: [EmployerPayrollSchedule]
     @Query private var revisions: [PayrollScheduleRevision]

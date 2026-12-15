@@ -2,6 +2,7 @@ import NummusCore
 import SwiftData
 import SwiftUI
 
+@MainActor
 struct PlanningData: DynamicProperty {
     var payments = PaymentAgendaSources()
     @Query private var entries: [LedgerEntry]
