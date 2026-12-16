@@ -905,6 +905,38 @@
         }
       }
     },
+    "Add expense": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add expense"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar despesa"
+          }
+        }
+      }
+    },
+    "Add income": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add income"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar receita"
+          }
+        }
+      }
+    },
     "Add money": {
       "localizations": {
         "en": {
@@ -1077,6 +1109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minutos remunerados adicionais"
+          }
+        }
+      }
+    },
+    "Advanced settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced settings"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustes avançados"
           }
         }
       }
@@ -6793,6 +6841,22 @@
         }
       }
     },
+    "Money actions": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Money actions"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ações de dinheiro"
+          }
+        }
+      }
+    },
     "Money categories": {
       "localizations": {
         "en": {
@@ -8453,6 +8517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Outra conta"
+          }
+        }
+      }
+    },
+    "Other currencies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other currencies"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outras moedas"
           }
         }
       }
@@ -10553,6 +10633,22 @@
         }
       }
     },
+    "Reports": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reports"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relatórios"
+          }
+        }
+      }
+    },
     "Reserved": {
       "localizations": {
         "en": {
@@ -11013,6 +11109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estornado"
+          }
+        }
+      }
+    },
+    "Review": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultas"
           }
         }
       }
@@ -11641,6 +11753,22 @@
         }
       }
     },
+    "Shift options": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shift options"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opções do turno"
+          }
+        }
+      }
+    },
     "Shift overlap": {
       "localizations": {
         "en": {
@@ -11717,6 +11845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compras"
+          }
+        }
+      }
+    },
+    "Show all bills": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all bills"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver todas as contas a pagar"
           }
         }
       }
@@ -14469,6 +14613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Período trabalhado: %@ – %@"
+          }
+        }
+      }
+    },
+    "Work tools": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work tools"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestão do trabalho"
           }
         }
       }

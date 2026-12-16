@@ -20,6 +20,7 @@ struct BudgetView: View {
     @Query private var funds: [SavingsFund]
     @Query private var movements: [FundMovement]
     @State private var selectedMonth: Date?
+    @State private var showsAllBills = false
     @State private var showsAgenda = false
     @State private var planningDestination: ReminderTopic?
     @State private var forecastAccountID: UUID?
@@ -49,20 +50,23 @@ struct BudgetView: View {
             } else if let window = calendar.dateInterval(of: .month, for: selectedMonth ?? today) {
                 budgetList(window)
                     .nummusCanvas()
-                    .toolbar {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            if !activeAccounts.isEmpty {
+                    .safeAreaInset(edge: .bottom, spacing: 0) {
+                        if !activeAccounts.isEmpty {
+                            NummusActionBar {
                                 Button {
                                     editor = Editor(mode: .new(max(window.start, today)))
                                 } label: {
-                                    Label("Add bill", systemImage: "plus")
+                                    NummusActionLabel(title: "Add bill", icon: "plus")
                                 }
+                                .buttonStyle(.borderedProminent)
+                                .nummusControlTint()
                             }
                         }
                     }
             }
         }
         .navigationTitle("Budget")
+        .onChange(of: selectedMonth) { showsAllBills = false }
         .onChange(of: billRoute.planning, initial: true) { _, topic in
             guard topic == .monthlySavings || topic == .projectedShortfall else { return }
             forecastAccountID = billRoute.forecastAccountID
@@ -211,23 +215,6 @@ struct BudgetView: View {
                     monthButton(1, title: "Next month", icon: "chevron.right", from: window.start)
                 }
             }
-            if today < window.end {
-                cashFlowPreview(window: window, pending: pendingThroughMonth)
-            }
-            if !scheduled.isEmpty {
-                Section("Monthly bills") {
-                    ForEach(currencyCodes(for: scheduled), id: \.self) { currency in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(currency.rawValue).font(.headline)
-                            LabeledContent(
-                                "Remaining", value: summary(open, currency: currency, paid: false))
-                            LabeledContent(
-                                "Paid for this month",
-                                value: summary(scheduled, currency: currency, paid: true))
-                        }
-                    }
-                }
-            }
             if !visibleOverdue.isEmpty {
                 Section("Overdue from earlier months") {
                     ForEach(visibleOverdue) { item in billRow(item) }
@@ -235,7 +222,32 @@ struct BudgetView: View {
             }
             Section("Due this month") {
                 if open.isEmpty { Text("No unpaid bills").foregroundStyle(.secondary) }
-                ForEach(open) { item in billRow(item) }
+                ForEach(showsAllBills ? open : Array(open.prefix(3))) { item in billRow(item) }
+                if open.count > 3 && !showsAllBills {
+                    Button("Show all bills") { showsAllBills = true }
+                }
+            }
+            if !scheduled.isEmpty {
+                Section("Monthly bills") {
+                    ForEach(currencyCodes(for: scheduled), id: \.self) { currency in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(currency.rawValue).font(.headline)
+                            AdaptiveMetricRow {
+                                Text("Remaining")
+                            } value: {
+                                Text(summary(open, currency: currency, paid: false))
+                            }
+                            AdaptiveMetricRow {
+                                Text("Paid for this month")
+                            } value: {
+                                Text(summary(scheduled, currency: currency, paid: true))
+                            }
+                        }
+                    }
+                }
+            }
+            if today < window.end {
+                cashFlowPreview(window: window, pending: pendingThroughMonth)
             }
             if !paid.isEmpty {
                 Section("Paid") { ForEach(paid) { item in billRow(item) } }
@@ -244,7 +256,7 @@ struct BudgetView: View {
                 NavigationLink {
                     FinancialCalendarView(date: window.start, today: today)
                 } label: {
-                    Label("Financial calendar", systemImage: "calendar")
+                    NummusDestinationLabel(title: "Financial calendar", icon: "calendar")
                 }
                 DisclosureGroup("Planning tools") {
                     NavigationLink("Monthly plan") { MonthlyPlanView(window: window) }
@@ -395,7 +407,7 @@ struct BudgetView: View {
                 BillCashFlowView(
                     balances: balances, pending: pending, today: today, end: window.end)
             } label: {
-                Label("Bill cash flow", systemImage: "chart.xyaxis.line")
+                NummusDestinationLabel(title: "Bill cash flow", icon: "chart.xyaxis.line")
             }
         } header: {
             Text("Daily projection")

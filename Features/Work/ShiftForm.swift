@@ -37,6 +37,41 @@ struct ShiftForm: View {
         self.onSave = onSave
     }
 
+    @ViewBuilder
+    private var breakFields: some View {
+        Picker("Break type", selection: $draft.breakMode) {
+            Text("Automatic").tag(ShiftBreakMode.automatic)
+            Text("Unpaid").tag(ShiftBreakMode.unpaid)
+            Text("Paid").tag(ShiftBreakMode.paid)
+        }
+        if draft.breakMode != .automatic {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Break length (minutes)").font(.subheadline)
+                    .accessibilityHidden(true)
+                TextField("Optional", text: $draft.breakText)
+                    .accessibilityLabel("Break length in minutes")
+                    .keyboardType(.numberPad)
+            }
+        }
+    }
+
+    private var statusFields: some View {
+        Group {
+            Picker("Status", selection: $draft.status) {
+                ForEach(ShiftStatus.allCases, id: \.self) { status in
+                    Text(status.title).tag(status)
+                }
+            }
+            if editing?.status == .scheduled, draft.status == .scheduled {
+                Button("Record actual hours") { draft.status = .completed }
+            }
+            if draft.status == .completed {
+                Text("Start, end and break values are the hours you worked.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+        }
+    }
+
     var body: some View {
         Form {
             Section {
@@ -74,34 +109,15 @@ struct ShiftForm: View {
                 }
             }
 
-            Section("Break") {
-                Picker("Break type", selection: $draft.breakMode) {
-                    Text("Automatic").tag(ShiftBreakMode.automatic)
-                    Text("Unpaid").tag(ShiftBreakMode.unpaid)
-                    Text("Paid").tag(ShiftBreakMode.paid)
-                }
-                if draft.breakMode != .automatic {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Break length (minutes)").font(.subheadline)
-                            .accessibilityHidden(true)
-                        TextField("Optional", text: $draft.breakText)
-                            .accessibilityLabel("Break length in minutes")
-                            .keyboardType(.numberPad)
-                    }
+            if editing != nil {
+                Section {
+                    statusFields
                 }
             }
             Section {
-                Picker("Status", selection: $draft.status) {
-                    ForEach(ShiftStatus.allCases, id: \.self) { status in
-                        Text(status.title).tag(status)
-                    }
-                }
-                if editing?.status == .scheduled, draft.status == .scheduled {
-                    Button("Record actual hours") { draft.status = .completed }
-                }
-                if draft.status == .completed {
-                    Text("Start, end and break values are the hours you worked.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                DisclosureGroup("Shift options") {
+                    breakFields
+                    if editing == nil { statusFields }
                 }
             }
 
@@ -145,7 +161,7 @@ struct ShiftForm: View {
                             } else {
                                 Label(
                                     "Two employers on the same day",
-                                    systemImage: "exclamationmark.triangle")
+                                    systemImage: "info.circle")
                             }
                         }
                     }
@@ -162,6 +178,7 @@ struct ShiftForm: View {
                 }
             }
         }
+        .nummusCanvas()
         .environment(\.calendar, calendar)
         .environment(\.timeZone, calendar.timeZone)
         .navigationTitle(editing == nil ? "New shift" : "Edit shift")

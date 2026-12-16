@@ -33,14 +33,8 @@ final class WorkFlowTests: XCTestCase {
         app.launch()
 
         app.tabBars.buttons["Work"].tap()
-        let employerButton = app.navigationBars.buttons["Employers"]
-        guard employerButton.waitForExistence(timeout: 10) else {
-            XCTFail("Expected Work toolbar. \(app.debugDescription)")
-            return
-        }
-        employerButton.tap()
         let addEmployer = app.buttons["Add employer"]
-        XCTAssertTrue(addEmployer.waitForExistence(timeout: 5))
+        XCTAssertTrue(addEmployer.waitForExistence(timeout: 10))
         addEmployer.tap()
 
         let name = app.textFields["Employer name"]
@@ -53,6 +47,10 @@ final class WorkFlowTests: XCTestCase {
         hourlyRate.typeText("15")
         app.navigationBars.buttons["Save"].tap()
 
+        let employerButton = app.buttons["Employers"]
+        if !employerButton.isHittable { app.swipeUp() }
+        XCTAssertTrue(employerButton.waitForExistence(timeout: 5))
+        employerButton.tap()
         let employer = app.descendants(matching: .any).matching(identifier: "employer-row")
             .firstMatch
         guard employer.waitForExistence(timeout: 5) else {

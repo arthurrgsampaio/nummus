@@ -28,7 +28,11 @@ struct PayrollView: View {
                 }
             }
             Section {
-                NavigationLink("Pay periods") { PayPeriodsView(employerID: employerFilter) }
+                NavigationLink {
+                    PayPeriodsView(employerID: employerFilter)
+                } label: {
+                    NummusDestinationLabel(title: "Pay periods", icon: "calendar.badge.clock")
+                }
                 PaydaySummaryView(date: .now, employerID: employerFilter)
             }
             Section("Receipts") {

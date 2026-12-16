@@ -44,6 +44,8 @@ extension BillIssue {
 }
 
 struct BillPlanForm: View {
+    private enum Field: Hashable { case name, amount }
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
@@ -57,6 +59,7 @@ struct BillPlanForm: View {
     @State private var lastDue: Date
     @State private var category = ""
     @State private var error: LocalizedStringKey?
+    @FocusState private var field: Field?
 
     let accounts: [CashAccount]
 
@@ -71,7 +74,12 @@ struct BillPlanForm: View {
         Form {
             Section {
                 TextField("Bill name", text: $name)
-                TextField("Amount", text: $amount).keyboardType(.decimalPad)
+                    .focused($field, equals: .name)
+                    .submitLabel(.next)
+                    .onSubmit { field = .amount }
+                TextField("Amount", text: $amount)
+                    .keyboardType(.decimalPad)
+                    .focused($field, equals: .amount)
                 Picker("Account", selection: $accountID) {
                     ForEach(accounts) { account in
                         Text("\(account.name) · \(account.currencyCode)").tag(account.id)
@@ -106,6 +114,7 @@ struct BillPlanForm: View {
                 )
             }
         }
+        .nummusCanvas()
         .navigationTitle("New bill")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: account?.currencyCode) { amount = "" }

@@ -10,6 +10,7 @@ struct FundsView: View {
     @Environment(\.locale) private var locale
     @Environment(\.timeZone) private var timeZone
     @Environment(\.colorScheme) private var colorScheme
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reporting: Currency = .eur
     @Query(sort: \SavingsFund.name) private var funds: [SavingsFund]
     @Query(sort: \CashAccount.name) private var accounts: [CashAccount]
     @Query private var accountArchives: [AccountArchive]
@@ -40,47 +41,52 @@ struct FundsView: View {
                 }
             } else {
                 List {
-                    Section {
-                        DisclosureGroup("Total reserved") {
-                            ForEach(currencies, id: \.self) { currency in
-                                let ids = Set(
-                                    funds.filter { account(for: $0)?.currency == currency }.map(
-                                        \.id))
-                                let amounts = movements.filter { ids.contains($0.fundID) }.map(
-                                    \.minorUnits)
-                                if let total = try? Money.total(
-                                    minorUnits: amounts, currency: currency)
-                                {
-                                    LabeledContent(
-                                        currency.rawValue, value: total.displayText(locale: locale)
-                                    )
-                                    .font(.title2.bold().monospacedDigit())
-                                }
-                            }
-                        }
-                    }
+                    reservedOverview
                     Section("Your funds") {
                         ForEach(funds) { fund in
-                            Button {
-                                selectedFundID = fund.id
-                            } label: {
-                                HStack {
-                                    fundCard(fund)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                    NummusRowAccessory()
+                            VStack(alignment: .leading, spacing: 8) {
+                                Button {
+                                    selectedFundID = fund.id
+                                } label: {
+                                    HStack {
+                                        fundCard(fund)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                        NummusRowAccessory()
+                                    }
+                                    .contentShape(Rectangle())
                                 }
-                                .contentShape(Rectangle())
+                                .buttonStyle(.plain)
+                                .accessibilityIdentifier("fund-row")
+
+                                if let account = account(for: fund),
+                                    !archivedIDs.contains(account.id),
+                                    let currency = account.currency,
+                                    let saved = try? fund.reserved(
+                                        currency: currency, movements: movements)
+                                {
+                                    Button {
+                                        editor = Editor(
+                                            mode: .movement(fund, account, saved, false))
+                                    } label: {
+                                        Label("Add money", systemImage: "plus")
+                                            .frame(minHeight: 44)
+                                    }
+                                    .buttonStyle(.borderless)
+                                    .accessibilityHint(Text(fund.name))
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityIdentifier("fund-row")
                         }
                     }
                 }
                 .nummusCanvas()
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if !activeAccounts.isEmpty {
-                            Button(action: newFund) { Label("Create fund", systemImage: "plus") }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    if !activeAccounts.isEmpty {
+                        NummusActionBar {
+                            Button(action: newFund) {
+                                NummusActionLabel(title: "Create fund", icon: "plus")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .nummusControlTint()
                         }
                     }
                 }
@@ -143,6 +149,36 @@ struct FundsView: View {
         Set(funds.compactMap { account(for: $0)?.currency }).sorted { $0.rawValue < $1.rawValue }
     }
 
+    private var reservedOverview: some View {
+        let primary = currencies.contains(reporting) ? reporting : currencies.first
+        return Section("Total reserved") {
+            if let primary {
+                reservedTotal(primary)
+                    .font(.title2.bold().monospacedDigit())
+            }
+            if currencies.count > 1 {
+                DisclosureGroup("Other currencies") {
+                    ForEach(currencies.filter { $0 != primary }, id: \.self) { reservedTotal($0) }
+                }
+            }
+        }
+    }
+
+    private func reservedTotal(_ currency: Currency) -> some View {
+        let ids = Set(funds.filter { account(for: $0)?.currency == currency }.map(\.id))
+        let amounts = movements.filter { ids.contains($0.fundID) }.map(\.minorUnits)
+        let total = try? Money.total(minorUnits: amounts, currency: currency)
+        return AdaptiveMetricRow {
+            Text(currency.rawValue)
+        } value: {
+            if let total {
+                Text(total.displayText(locale: locale))
+            } else {
+                Text("Balance unavailable")
+            }
+        }
+    }
+
     private var today: Date { LedgerDates.today(in: timeZone) }
 
     private var dateStyle: Date.FormatStyle {
@@ -175,8 +211,12 @@ struct FundsView: View {
                     .tint(tint)
                     .accessibilityLabel("Goal progress")
                     .accessibilityValue(Text(ratio.formatted(.percent.locale(locale))))
-                LabeledContent("Goal", value: target.displayText(locale: locale))
-                    .foregroundStyle(.secondary)
+                AdaptiveMetricRow {
+                    Text("Goal")
+                } value: {
+                    Text(target.displayText(locale: locale))
+                }
+                .foregroundStyle(.secondary)
                 if let deadline = fund.deadline {
                     Text("Target date \(deadline.formatted(dateStyle))")
                         .font(.subheadline).foregroundStyle(.secondary)
@@ -193,7 +233,11 @@ struct FundsView: View {
         return List {
             Section("Reserved") {
                 fundCard(fund)
-                LabeledContent("Linked account", value: account.name)
+                AdaptiveMetricRow {
+                    Text("Linked account")
+                } value: {
+                    Text(account.name)
+                }
             }
             if let currency = account.currency,
                 let saved = try? fund.reserved(currency: currency, movements: history)
@@ -214,11 +258,6 @@ struct FundsView: View {
                         Label("Withdraw", systemImage: "arrow.up.right")
                     }
                     .disabled(saved.minorUnits == 0)
-                }
-                Section {
-                    NavigationLink("Contributions by payday") {
-                        FundPaydayPlanView(fund: fund, account: account, saved: saved)
-                    }
                 }
                 Section("Movements") {
                     if history.isEmpty {
@@ -244,6 +283,14 @@ struct FundsView: View {
                                 Text("Transfer reversed").font(.caption).foregroundStyle(.secondary)
                             }
                         }
+                    }
+                }
+                Section {
+                    NavigationLink {
+                        FundPaydayPlanView(fund: fund, account: account, saved: saved)
+                    } label: {
+                        NummusDestinationLabel(
+                            title: "Contributions by payday", icon: "calendar.badge.clock")
                     }
                 }
             }
