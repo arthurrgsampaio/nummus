@@ -53,6 +53,7 @@ struct MoneyView: View {
             } else {
                 List {
                     balanceSection
+                    transactionsSection
                     if !activeAccounts.isEmpty {
                         Section("Accounts") { ForEach(activeAccounts) { accountLink($0) } }
                     }
@@ -65,30 +66,34 @@ struct MoneyView: View {
                             }
                         }
                     }
-                    Section {
-                        NavigationLink {
-                            MoneyReportView()
-                        } label: {
-                            Label("Money reports", systemImage: "chart.bar.xaxis")
-                        }
+                    Section("Review") {
                         NavigationLink {
                             ExpectedIncomeView()
                         } label: {
-                            Label("Expected income", systemImage: "calendar.badge.clock")
+                            NummusDestinationLabel(
+                                title: "Expected income", icon: "calendar.badge.clock")
                         }
-                    }
-                    transactionsSection
-                    Section {
-                        NavigationLink("Categories") { MoneyCategoriesView() }
+                        NavigationLink {
+                            MoneyCategoriesView()
+                        } label: {
+                            NummusDestinationLabel(title: "Categories", icon: "tag")
+                        }
                     }
                 }
                 .nummusCanvas()
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    transactionMenu(allowsAccountCreation: true)
+                    moneyActions
                 }
             }
         }
         .navigationTitle("Money")
+        .toolbar {
+            if !accounts.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink("Reports") { MoneyReportView() }
+                }
+            }
+        }
         .onChange(of: reminderRoute.expectationID, initial: true) { _, id in
             guard let id else { return }
             reminderRoute.expectationID = nil
@@ -153,14 +158,27 @@ struct MoneyView: View {
 
     private var balanceSection: some View {
         let currencies = Set(accounts.compactMap(\.currency)).sorted { $0.rawValue < $1.rawValue }
+        let primary = currencies.contains(reportingCurrency) ? reportingCurrency : currencies.first
         return Section("Balances") {
-            ForEach(currencies, id: \.self) { currency in
-                if let total = try? balances.totals(for: currency) {
-                    AvailableBalanceView(balance: total)
-                } else {
-                    Text("\(currency.rawValue) balance unavailable")
+            if let primary {
+                balance(for: primary, prominent: true)
+            }
+            if currencies.count > 1 {
+                DisclosureGroup("Other currencies") {
+                    ForEach(currencies.filter { $0 != primary }, id: \.self) { currency in
+                        balance(for: currency, prominent: false)
+                    }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func balance(for currency: Currency, prominent: Bool) -> some View {
+        if let total = try? balances.totals(for: currency) {
+            AvailableBalanceView(balance: total, prominent: prominent)
+        } else {
+            Text("\(currency.rawValue) balance unavailable")
         }
     }
 
@@ -295,41 +313,81 @@ struct MoneyView: View {
         }
     }
 
-    private func transactionMenu(
-        account: CashAccount? = nil, allowsAccountCreation: Bool = false
-    ) -> some View {
-        let theme = NummusTheme(colorScheme: colorScheme)
-        return Menu {
-            ForEach(LedgerKind.allCases, id: \.self) { kind in
-                if !activeAccounts.isEmpty, kind != .transfer || activeAccounts.count > 1 {
-                    Button {
-                        addTransaction(kind, account: account)
-                    } label: {
-                        Label(kind.title, systemImage: kind.symbol)
-                    }
-                }
-            }
-            if allowsAccountCreation {
-                if !activeAccounts.isEmpty { Divider() }
+    private var moneyActions: some View {
+        NummusActionBar {
+            if activeAccounts.isEmpty {
                 Button {
                     editor = Editor(mode: .account(nil))
                 } label: {
-                    Label("Add account", systemImage: "building.columns")
+                    NummusActionLabel(title: "Add account", icon: "building.columns")
+                }
+                .buttonStyle(.borderedProminent)
+                .nummusControlTint()
+            } else {
+                Button {
+                    addTransaction(.expense)
+                } label: {
+                    NummusActionLabel(title: "Add expense", icon: LedgerKind.expense.symbol)
+                }
+                .buttonStyle(.borderedProminent)
+                .nummusControlTint()
+                Button {
+                    addTransaction(.income)
+                } label: {
+                    NummusActionLabel(title: "Add income", icon: LedgerKind.income.symbol)
+                }
+                .buttonStyle(.bordered)
+                moreMoneyActions
+            }
+        }
+    }
+
+    private var moreMoneyActions: some View {
+        Menu {
+            Button {
+                editor = Editor(mode: .account(nil))
+            } label: {
+                Label("Add account", systemImage: "building.columns")
+            }
+            if activeAccounts.count > 1 {
+                Button {
+                    addTransaction(.transfer)
+                } label: {
+                    Label(LedgerKind.transfer.title, systemImage: LedgerKind.transfer.symbol)
                 }
             }
+            Button {
+                addTransaction(.adjustment)
+            } label: {
+                Label(LedgerKind.adjustment.title, systemImage: LedgerKind.adjustment.symbol)
+            }
         } label: {
-            Label(allowsAccountCreation ? "Add" : "Add transaction", systemImage: "plus")
+            Image(systemName: "ellipsis")
                 .font(.headline)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.vertical, 4)
-                .foregroundStyle(theme.onAccent)
-                .background(theme.controlFill, in: RoundedRectangle(cornerRadius: 13))
-                .contentShape(RoundedRectangle(cornerRadius: 13))
+                .frame(minWidth: 44, minHeight: 44)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(.bar)
+        .buttonStyle(.bordered)
+        .accessibilityLabel("Money actions")
+    }
+
+    private func transactionMenu(account: CashAccount) -> some View {
+        NummusActionBar {
+            Menu {
+                ForEach(LedgerKind.allCases, id: \.self) { kind in
+                    if kind != .transfer || activeAccounts.count > 1 {
+                        Button {
+                            addTransaction(kind, account: account)
+                        } label: {
+                            Label(kind.title, systemImage: kind.symbol)
+                        }
+                    }
+                }
+            } label: {
+                NummusActionLabel(title: "Add transaction", icon: "plus")
+            }
+            .buttonStyle(.borderedProminent)
+            .nummusControlTint()
+        }
     }
 
     private func accountLink(_ account: CashAccount) -> some View {
@@ -542,7 +600,7 @@ struct MoneyView: View {
         return employers.filter { !archived.contains($0.id) || $0.id == entry?.employerID }
     }
 
-    private func addTransaction(_ kind: LedgerKind, account: CashAccount?) {
+    private func addTransaction(_ kind: LedgerKind, account: CashAccount? = nil) {
         guard
             let account = account ?? activeAccounts.first(where: { $0.id == accountFilter })
                 ?? activeAccounts.first

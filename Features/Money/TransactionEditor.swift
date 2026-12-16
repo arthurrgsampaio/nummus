@@ -9,6 +9,7 @@ struct TransactionEditor: View {
     @Query private var entries: [LedgerEntry]
     @Query private var categoryPreferences: [MoneyCategory]
     @State private var draft: LedgerDraft
+    @State private var showsOptionalDetails: Bool
     @State private var error: LocalizedStringKey?
     @State private var confirmsReversal = false
 
@@ -22,6 +23,7 @@ struct TransactionEditor: View {
         today: Date, original: LedgerEntry?
     ) {
         _draft = State(initialValue: draft)
+        _showsOptionalDetails = State(initialValue: original != nil)
         self.accounts = accounts
         self.employers = employers
         self.today = today
@@ -53,32 +55,35 @@ struct TransactionEditor: View {
                 DatePicker("Date", selection: $draft.day, in: ...today, displayedComponents: .date)
             }
             if draft.kind == .income || draft.kind == .expense {
-                Section("Optional details") {
-                    TextField(draft.kind == .income ? "Source or name" : "Name", text: $draft.name)
-                    TextField("Category", text: $draft.category)
-                    if !categories.isEmpty {
-                        Menu("Choose a category") {
-                            ForEach(categories, id: \.self) { category in
-                                Button(category) { draft.category = category }
+                Section {
+                    DisclosureGroup("Optional details", isExpanded: $showsOptionalDetails) {
+                        TextField(
+                            draft.kind == .income ? "Source or name" : "Name", text: $draft.name)
+                        TextField("Category", text: $draft.category)
+                        if !categories.isEmpty {
+                            Menu("Choose a category") {
+                                ForEach(categories, id: \.self) { category in
+                                    Button(category) { draft.category = category }
+                                }
                             }
                         }
-                    }
-                    if draft.kind == .expense {
-                        Picker("Monthly plan", selection: $draft.spendingBucket) {
-                            Text("Unclassified").tag(SpendingBucket?.none)
-                            Text("Essential").tag(Optional(SpendingBucket.essential))
-                            Text("Discretionary").tag(Optional(SpendingBucket.discretionary))
-                        }
-                    }
-                    if draft.kind == .income, !employers.isEmpty {
-                        Picker("Employer", selection: $draft.employerID) {
-                            Text("No employer").tag(UUID?.none)
-                            ForEach(employers) { employer in
-                                Text(employer.name).tag(Optional(employer.id))
+                        if draft.kind == .expense {
+                            Picker("Monthly plan", selection: $draft.spendingBucket) {
+                                Text("Unclassified").tag(SpendingBucket?.none)
+                                Text("Essential").tag(Optional(SpendingBucket.essential))
+                                Text("Discretionary").tag(Optional(SpendingBucket.discretionary))
                             }
                         }
+                        if draft.kind == .income, !employers.isEmpty {
+                            Picker("Employer", selection: $draft.employerID) {
+                                Text("No employer").tag(UUID?.none)
+                                ForEach(employers) { employer in
+                                    Text(employer.name).tag(Optional(employer.id))
+                                }
+                            }
+                        }
+                        TextField("Note", text: $draft.note, axis: .vertical)
                     }
-                    TextField("Note", text: $draft.note, axis: .vertical)
                 }
             } else {
                 Section {
@@ -93,6 +98,7 @@ struct TransactionEditor: View {
                 }
             }
         }
+        .nummusCanvas()
         .navigationTitle(original == nil ? draft.kind.title : "Edit transaction")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: source?.currencyCode) {

@@ -8,6 +8,7 @@ struct WorkCalendarView: View {
     @Environment(\.timeZone) private var timeZone
     @Environment(\.locale) private var locale
     @Environment(\.modelContext) private var modelContext
+    @AppStorage(SettingsView.reportingCurrencyKey) private var reportingCurrency: Currency = .eur
     @Query(sort: \Employer.name) private var employers: [Employer]
     @Query private var archives: [EmployerArchive]
     @Query private var paidBreaks: [ShiftPaidBreak]
@@ -21,6 +22,7 @@ struct WorkCalendarView: View {
     @State private var currentDay: Date = .now
     @State private var employerFilter: UUID?
     @State private var editor: Editor?
+    @State private var addsEmployer = false
     @State private var confirmsWeekCopy = false
     @State private var copyError: LocalizedStringKey?
 
@@ -78,24 +80,17 @@ struct WorkCalendarView: View {
                 } header: {
                     Text(selectedDay, format: .dateTime.weekday(.wide).day().month(.wide))
                 }
+                if !employers.isEmpty {
+                    workDestinations
+                }
                 if let week = calendar.dateInterval(of: .weekOfYear, for: selectedDay),
                     !shifts.isEmpty
                 {
                     weeklySummary(week)
                 }
-                if !employers.isEmpty {
-                    Section { PaydaySummaryView(date: selectedDay, employerID: employerFilter) }
-                }
-                if !shifts.isEmpty {
+                if employers.isEmpty {
                     Section {
-                        NavigationLink("Work history") {
-                            WorkHistoryView(date: selectedDay, employerID: employerFilter)
-                        }
-                    }
-                }
-                if activeEmployers.isEmpty {
-                    Section {
-                        NavigationLink("Manage employers") { EmployersView() }
+                        Text("No employers yet").foregroundStyle(.secondary)
                     }
                 }
             }
@@ -105,23 +100,26 @@ struct WorkCalendarView: View {
         }
         .nummusCanvas()
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !activeEmployers.isEmpty {
+            if activeEmployers.isEmpty {
+                NummusActionBar {
+                    Button {
+                        addsEmployer = true
+                    } label: {
+                        NummusActionLabel(title: "Add employer", icon: "briefcase")
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .nummusControlTint()
+                }
+            } else {
                 addShiftButton
             }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    PayrollView()
-                } label: {
-                    Label("Payroll", systemImage: "doc.text")
-                }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    EmployersView()
-                } label: {
-                    Label("Employers", systemImage: "briefcase")
+            if !employers.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink("Payroll") {
+                        PayrollView(employerID: employerFilter)
+                    }
                 }
             }
         }
@@ -150,6 +148,14 @@ struct WorkCalendarView: View {
                 .environment(\.timeZone, .gmt)
             } else {
                 ContentUnavailableView("Pay period unavailable", systemImage: "doc.text")
+            }
+        }
+        .sheet(isPresented: $addsEmployer) {
+            NavigationStack {
+                EmployerForm(
+                    mode: .create(
+                        reportingCurrency,
+                        AccentColor.suggested(excluding: employers.map(\.colorKey))))
             }
         }
         .sheet(item: $editor) { editor in
@@ -225,21 +231,30 @@ struct WorkCalendarView: View {
     }
 
     private var addShiftButton: some View {
-        let theme = NummusTheme(colorScheme: colorScheme)
-        return Button(action: addShift) {
-            Label("Add shift", systemImage: "plus")
-                .font(.headline)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .padding(.vertical, 4)
-                .foregroundStyle(theme.onAccent)
-                .background(theme.controlFill, in: RoundedRectangle(cornerRadius: 13))
-                .contentShape(RoundedRectangle(cornerRadius: 13))
+        NummusActionBar {
+            Button(action: addShift) {
+                NummusActionLabel(title: "Add shift", icon: "plus")
+            }
+            .buttonStyle(.borderedProminent)
+            .nummusControlTint()
         }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(.bar)
+    }
+
+    private var workDestinations: some View {
+        Section("Work tools") {
+            NavigationLink {
+                EmployersView()
+            } label: {
+                NummusDestinationLabel(title: "Employers", icon: "briefcase")
+            }
+            if !shifts.isEmpty {
+                NavigationLink {
+                    WorkHistoryView(date: selectedDay, employerID: employerFilter)
+                } label: {
+                    NummusDestinationLabel(title: "Work history", icon: "clock.arrow.circlepath")
+                }
+            }
+        }
     }
 
     private func weeklySummary(_ week: DateInterval) -> some View {

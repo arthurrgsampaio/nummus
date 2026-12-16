@@ -156,6 +156,8 @@ On 2026-12-11, the owner reported that build 1 installed and the counter worked 
 
 ## v1.0 release checks
 
+- [ ] Verify the daily-flow redesign on an iPhone. Onboard an employer, save a shift with automatic breaks, post an expense and income, confirm a bill and add to a fund from its list. Check the same paths in English and Brazilian Portuguese, light and dark themes, and at accessibility text sizes.
+
 - [ ] Verify the daily-use revision on iPhone. Open a notification while Nummus is active and from the lock screen. Compare the next pending reminder in Nummus with the delivery and icon shown by iOS after signing. Check the home and Budget charts and long labels in both languages and large Dynamic Type.
 
 - [x] Add English and Brazilian Portuguese to the app and introduce the updated indigo palette.

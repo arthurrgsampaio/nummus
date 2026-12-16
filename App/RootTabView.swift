@@ -3,6 +3,7 @@ import SwiftUI
 struct RootTabView: View {
     @Environment(\.colorScheme) private var colorScheme
     @State private var selectedTab: Tab = .home
+    @State private var budgetStackID = UUID()
     @Environment(BillNotificationRoute.self) private var billRoute
     @Binding var appearance: AppAppearance
 
@@ -12,10 +13,9 @@ struct RootTabView: View {
                 HomeView(
                     appearance: $appearance, openMoney: { selectedTab = .money },
                     openWork: { selectedTab = .work },
-                    openCashFlow: {
+                    openBudget: {
+                        budgetStackID = UUID()
                         selectedTab = .budget
-                        billRoute.forecastAccountID = nil
-                        billRoute.planning = .projectedShortfall
                     })
             }
             .tabItem {
@@ -51,6 +51,7 @@ struct RootTabView: View {
                     NavigationStack {
                         BudgetView { selectedTab = .money }
                     }
+                    .id(budgetStackID)
                 }
             }
             .tabItem {

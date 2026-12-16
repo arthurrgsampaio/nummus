@@ -4,6 +4,9 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 
 ## [Unreleased]
 
+- Reorganize the five main tabs around daily work and money tasks, with direct actions for common entries and fund deposits.
+- Group optional fields in shift and transaction forms and keep reports, settings, and record details within their relevant workflows.
+
 - Request foreground notification banners and show pending reminders and test delivery from Home.
 - Put posted activity and cash-flow charts on the main screens. Reveal Money reports directly and group Budget planning tools.
 - Stack financial labels and amounts when horizontal space is limited.

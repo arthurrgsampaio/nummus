@@ -55,6 +55,21 @@ Spacing scale: 4, 8, 12, 16, 24, 32 pt. Main horizontal inset: 20 pt. Cards: 16â
 
 ## Navigation
 
+Lead each tab with the information needed for its frequent task. Use native navigation for reading a detail and a focused sheet for editing. A bottom action bar uses written action names and stacks its buttons at accessibility text sizes. Keep reporting, history and advanced configuration near the records they describe.
+
+| Area | First view | Direct actions |
+|---|---|---|
+| Home | Available balance, upcoming events, then posted activity | Open the financial calendar or Budget, and check reminders from the toolbar |
+| Work | Calendar and selected day's shifts | Add the first employer or a shift, select a shift to edit it, and open Payroll from the toolbar |
+| Money | Primary currency, recent transactions and accounts | Add income or expenses directly. Open reports from the toolbar. |
+| Budget | Bills due, forecast chart and planning | Add a bill from the bottom action bar. Open the financial calendar from the same tab. |
+| Funds | Reserved total and goal progress | Add to a fund directly from its card or create a goal from the bottom action bar |
+| Settings | Notifications, appearance, language and data | Change theme and reporting currency with native menus. Open diagnostics under Advanced settings. |
+
+Transaction forms begin with amount, account and date. Details expand on demand when creating a record. Shift forms begin with employer and times, and the summary shows the automatic break. Existing shift status and the action to record actual hours remain directly visible when editing.
+
+Use the platform guidance for [tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) and [charts](https://developer.apple.com/design/human-interface-guidelines/charts).
+
 Five primary tabs: **Home, Work, Money, Budget, Funds**. Settings is accessible from Home. Quick actions should also be reachable from relevant tabs without adding a sixth tab or obscuring native navigation. Quick actions include Add shift, Add income, Add expense, Transfer money, Confirm payment, Add to fund. Provide a clear path to actions in each module without creating an additional main tab. Secondary screens use native push or sheet navigation, with a proper back or dismiss action. The mock navigation is illustrative; do not show redundant root tabs on modal forms. Use a consistent native tab bar and actual iOS status/home indicator rather than recreating system chrome.
 
 ## Screen-specific composition

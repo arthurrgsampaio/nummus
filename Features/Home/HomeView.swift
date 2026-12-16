@@ -9,11 +9,11 @@ struct HomeView: View {
     @State private var showsBackup = false
     let openMoney: () -> Void
     let openWork: () -> Void
-    let openCashFlow: () -> Void
+    let openBudget: () -> Void
 
     var body: some View {
         LocalStorageView {
-            HomeOverview(openMoney: openMoney, openWork: openWork, openCashFlow: openCashFlow)
+            HomeOverview(openMoney: openMoney, openWork: openWork, openBudget: openBudget)
         }
         .navigationTitle("Overview")
         .onChange(of: reminderRoute.planning, initial: true) { _, topic in
@@ -42,6 +42,7 @@ struct HomeView: View {
 }
 
 private struct HomeOverview: View {
+    @Environment(BillNotificationRoute.self) private var reminderRoute
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
@@ -62,15 +63,15 @@ private struct HomeOverview: View {
 
     let openMoney: () -> Void
     let openWork: () -> Void
-    let openCashFlow: () -> Void
+    let openBudget: () -> Void
 
     init(
         openMoney: @escaping () -> Void, openWork: @escaping () -> Void,
-        openCashFlow: @escaping () -> Void
+        openBudget: @escaping () -> Void
     ) {
         self.openMoney = openMoney
         self.openWork = openWork
-        self.openCashFlow = openCashFlow
+        self.openBudget = openBudget
     }
 
     private var currencies: [Currency] {
@@ -101,9 +102,11 @@ private struct HomeOverview: View {
                     .homeCard(theme.surface)
                 } else {
                     balanceSection(theme)
-                    monthlyActivity(today: today, theme: theme)
                 }
                 upcomingSection(now: now, today: today, theme: theme)
+                if !accounts.isEmpty {
+                    monthlyActivity(today: today, theme: theme)
+                }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -156,11 +159,6 @@ private struct HomeOverview: View {
                     .padding(.top, 12)
                 }
             }
-            Divider()
-            Button(action: openMoney) {
-                HomeLinkLabel(title: "Accounts", symbol: "wallet.bifold")
-            }
-            .buttonStyle(.bordered)
         }
         .homeCard(theme.accentSurface)
     }
@@ -276,7 +274,7 @@ private struct HomeOverview: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(rows) { row in
                         if row.id != rows.first?.id { Divider() }
-                        upcomingRow(row, theme: theme)
+                        upcomingAction(row, today: today, theme: theme)
                     }
                 }
             }
@@ -292,11 +290,11 @@ private struct HomeOverview: View {
             .accessibilityIdentifier("home-financial-calendar")
 
             if !accounts.isEmpty {
-                Button(action: openCashFlow) {
-                    HomeLinkLabel(title: "Bill cash flow", symbol: "chart.xyaxis.line")
+                Button(action: openBudget) {
+                    HomeLinkLabel(title: "Budget", symbol: "chart.xyaxis.line")
                 }
                 .buttonStyle(.bordered)
-                .accessibilityIdentifier("home-cash-flow")
+                .accessibilityIdentifier("home-budget")
             } else if !rows.contains(where: { $0.id == "shift" }) {
                 Button(action: openWork) {
                     HomeLinkLabel(title: "Open work calendar", symbol: "briefcase")
@@ -330,27 +328,61 @@ private struct HomeOverview: View {
         }
     }
 
+    @ViewBuilder
+    private func upcomingAction(_ row: Upcoming, today: Date, theme: NummusTheme) -> some View {
+        switch row.destination {
+        case .calendar:
+            NavigationLink {
+                FinancialCalendarView(date: row.date, today: today)
+            } label: {
+                upcomingRow(row, theme: theme)
+            }
+            .buttonStyle(.plain)
+        case .bill, .shift, .period, .income:
+            Button {
+                openUpcoming(row.destination)
+            } label: {
+                upcomingRow(row, theme: theme)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func openUpcoming(_ destination: Upcoming.Destination) {
+        switch destination {
+        case .bill(let id): reminderRoute.occurrenceID = id
+        case .shift(let id): reminderRoute.shiftID = id
+        case .period(let id): reminderRoute.periodID = id
+        case .income(let id): reminderRoute.expectationID = id
+        case .calendar: break
+        }
+    }
+
     private func upcomingRow(_ row: Upcoming, theme: NummusTheme) -> some View {
         let style = Date.FormatStyle(
             time: row.timeZone == nil ? .omitted : .shortened,
             locale: locale, calendar: LedgerDates.calendar, timeZone: row.timeZone ?? .gmt
         )
         .weekday(.abbreviated).day().month(.abbreviated)
-        return VStack(alignment: .leading, spacing: 4) {
-            Label(row.title, systemImage: row.symbol).font(.subheadline).foregroundStyle(
-                row.overdue ? theme.warning : row.ink(using: theme))
-            if let amount = row.amount {
-                AdaptiveMetricRow {
+        return HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Label(row.title, systemImage: row.symbol).font(.subheadline).foregroundStyle(
+                    row.overdue ? theme.warning : row.ink(using: theme))
+                if let amount = row.amount {
+                    AdaptiveMetricRow {
+                        upcomingOrigin(row, theme: theme)
+                    } value: {
+                        Text(amount.displayText(locale: locale)).font(.headline.monospacedDigit())
+                    }
+                } else {
                     upcomingOrigin(row, theme: theme)
-                } value: {
-                    Text(amount.displayText(locale: locale)).font(.headline.monospacedDigit())
                 }
-            } else {
-                upcomingOrigin(row, theme: theme)
+                Text(row.date.formatted(style)).font(.caption).foregroundStyle(theme.secondaryText)
             }
-            Text(row.date.formatted(style)).font(.caption).foregroundStyle(theme.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            NummusRowAccessory()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
         .padding(.vertical, 12)
         .accessibilityElement(children: .combine)
     }
@@ -373,7 +405,7 @@ private struct HomeOverview: View {
         let bill = bills.min { ($0.day, $0.name) < ($1.day, $1.name) }
         let receipts = agenda?.entries.filter {
             !$0.payment.closed && $0.payment.payday != nil
-        }.prefix(3)
+        }.prefix(2)
         var rows: [Upcoming] = []
         if let bill {
             rows.append(
@@ -381,7 +413,7 @@ private struct HomeOverview: View {
                     id: "bill", title: bill.day < today ? "Overdue bill" : "Next bill",
                     symbol: "calendar.badge.clock", name: bill.name, date: bill.day,
                     amount: amount(bill.remaining, accountID: bill.plan.accountID),
-                    overdue: bill.day < today))
+                    destination: .bill(bill.id), overdue: bill.day < today))
         }
         if let receipts {
             for entry in receipts {
@@ -391,8 +423,10 @@ private struct HomeOverview: View {
                     Upcoming(
                         id: pay.id, title: day < today ? "Unconfirmed income" : "Expected income",
                         symbol: "arrow.down.left", name: pay.source, date: day,
-                        amount: try? pay.outstanding(), employerID: entry.employerID,
-                        overdue: day < today))
+                        amount: try? pay.outstanding(),
+                        destination: entry.periodID.map(Upcoming.Destination.period)
+                            ?? entry.expectationID.map(Upcoming.Destination.income) ?? .calendar,
+                        employerID: entry.employerID, overdue: day < today))
             }
         }
         if let shift = shifts.first(where: { $0.status == .scheduled && $0.start >= now }) {
@@ -400,7 +434,7 @@ private struct HomeOverview: View {
                 Upcoming(
                     id: "shift", title: "Next shift", symbol: "clock",
                     name: employerName(shift.employerID), date: shift.start, amount: nil,
-                    employerID: shift.employerID,
+                    destination: .shift(shift.id), employerID: shift.employerID,
                     timeZone: TimeZone(identifier: shift.timeZoneIdentifier) ?? timeZone))
         }
         return rows.sorted { $0.date < $1.date }
@@ -417,12 +451,21 @@ private struct HomeOverview: View {
     }
 
     private struct Upcoming: Identifiable {
+        enum Destination {
+            case bill(String)
+            case shift(UUID)
+            case period(UUID)
+            case income(UUID)
+            case calendar
+        }
+
         let id: String
         let title: LocalizedStringKey
         let symbol: String
         let name: String
         let date: Date
         let amount: Money?
+        let destination: Destination
         var employerID: UUID?
         var timeZone: TimeZone?
         var overdue = false
