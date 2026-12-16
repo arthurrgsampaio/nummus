@@ -65,9 +65,8 @@ final class MoneyFlowTests: XCTestCase {
         add.tap()
         let name = app.textFields["Bill name"]
         name.tap()
-        name.typeText("Sample bill")
+        name.typeText("Sample bill\n")
         let amount = app.textFields["Amount"]
-        amount.tap()
         amount.typeText("25")
         app.navigationBars.buttons["Save"].tap()
 
