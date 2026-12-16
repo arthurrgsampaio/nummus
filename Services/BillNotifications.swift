@@ -41,6 +41,12 @@ final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
     }
 
     nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
         let request = response.notification.request
@@ -87,7 +93,7 @@ final class BillNotificationDelegate: NSObject, UIApplicationDelegate,
 @MainActor
 enum BillNotifications {
     nonisolated static let category = "nummus.bill"
-    private static let prefix = "nummus.bill."
+    static let prefix = "nummus.bill."
     private static var generation = UUID()
 
     static func canSend(_ status: UNAuthorizationStatus) -> Bool {
@@ -175,7 +181,8 @@ enum BillNotifications {
                     content: content,
                     trigger: UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
                 )
-                try await center.add(request)
+                // A failed request should leave the remaining reminders eligible for scheduling.
+                _ = try? await center.add(request)
             }
         } catch {
             // The next foreground refresh retries without changing the saved bill.

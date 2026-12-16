@@ -24,6 +24,12 @@ final class AppearanceTests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Work"].waitForExistence(timeout: 5))
             app.tabBars.buttons["Home"].tap()
 
+            app.navigationBars.buttons["Notifications"].tap()
+            let notifications = app.navigationBars["Notification preferences"]
+            XCTAssertTrue(notifications.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Send test notification"].exists)
+            notifications.buttons.firstMatch.tap()
+
             app.navigationBars.buttons["Settings"].tap()
             app.buttons["Backup and restore"].tap()
             let password = app.switches["Protect export with a password"]

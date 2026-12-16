@@ -137,7 +137,7 @@ final class MoneyFlowTests: XCTestCase {
             return
         }
         XCTAssertTrue(available.label.contains("75.00"), available.label)
-        let total = app.staticTexts["total-balance"].firstMatch
+        let total = app.descendants(matching: .any)["total-balance"].firstMatch
         XCTAssertTrue(total.label.contains("95.00"), total.label)
         XCTAssertLessThan(available.frame.minY, total.frame.minY)
         XCTAssertTrue(app.staticTexts["This month"].exists)

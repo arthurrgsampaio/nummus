@@ -38,9 +38,9 @@ struct NummusApp: App {
                 guard scenePhase == .active else { return }
                 store.open()
                 if case .success(let container) = store.result {
-                    await weeklyBackup.runIfDue(storeURL: store.backupSource)
                     await BillNotifications.refresh(in: container.mainContext)
                     await WorkReminders.refresh(in: container.mainContext)
+                    await weeklyBackup.runIfDue(storeURL: store.backupSource)
                     if updatesRates {
                         try? await ExchangeRates.refresh(
                             reporting: reportingCurrency, in: container.mainContext)

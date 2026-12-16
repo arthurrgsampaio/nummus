@@ -16,15 +16,21 @@ struct AvailableBalanceView: View {
             Text(balance.unreserved.displayText(locale: locale))
                 .font((prominent ? Font.largeTitle : .title2).weight(.bold).monospacedDigit())
                 .accessibilityIdentifier("available-balance")
-            LabeledContent("Reserved in funds", value: balance.reserved.displayText(locale: locale))
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            LabeledContent("Total balance") {
-                Text(balance.actual.displayText(locale: locale))
-                    .accessibilityIdentifier("total-balance")
+            AdaptiveMetricRow {
+                Text("Reserved in funds")
+            } value: {
+                Text(balance.reserved.displayText(locale: locale))
             }
             .font(.subheadline)
             .foregroundStyle(.secondary)
+            AdaptiveMetricRow {
+                Text("Total balance")
+            } value: {
+                Text(balance.actual.displayText(locale: locale))
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("total-balance")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

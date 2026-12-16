@@ -54,19 +54,7 @@ struct CombinedCashFlowSection: View {
                     "Projected on \(closing.day.formatted(date))",
                     value: closing.unreserved.displayText(locale: locale))
             }
-            Chart(summary.points) { point in
-                LineMark(
-                    x: .value("Day", point.day),
-                    y: .value(
-                        "Unreserved",
-                        NSDecimalNumber(decimal: point.unreserved.majorUnits).doubleValue)
-                )
-                .interpolationMethod(.stepEnd)
-                .foregroundStyle(theme.accent)
-                .accessibilityLabel(point.day.formatted(date))
-                .accessibilityValue(point.unreserved.displayText(locale: locale))
-            }
-            .frame(minHeight: 140)
+            CashFlowChart(points: summary.points)
             ForEach(summary.atRisk, id: \.account.id) { item in
                 if let shortfall = item.flow.firstShortfall {
                     VStack(alignment: .leading, spacing: 4) {
@@ -84,5 +72,38 @@ struct CombinedCashFlowSection: View {
         } footer: {
             Text("Accounts are grouped by currency. Each account keeps its own shortfall warning.")
         }
+    }
+}
+
+struct CashFlowChart: View {
+    @Environment(\.locale) private var locale
+    @Environment(\.colorScheme) private var colorScheme
+
+    let points: [BillCashFlow.Point]
+
+    var body: some View {
+        let theme = NummusTheme(colorScheme: colorScheme)
+        let date = Date.FormatStyle(
+            date: .abbreviated, time: .omitted, locale: locale, calendar: LedgerDates.calendar,
+            timeZone: .gmt)
+        Chart {
+            RuleMark(y: .value("Zero", 0.0))
+                .foregroundStyle(.secondary)
+                .lineStyle(StrokeStyle(dash: [4, 4]))
+                .accessibilityHidden(true)
+            ForEach(points) { point in
+                LineMark(
+                    x: .value("Day", point.day),
+                    y: .value(
+                        "Unreserved",
+                        NSDecimalNumber(decimal: point.unreserved.majorUnits).doubleValue)
+                )
+                .interpolationMethod(.stepEnd)
+                .foregroundStyle(theme.accent)
+                .accessibilityLabel(point.day.formatted(date))
+                .accessibilityValue(point.unreserved.displayText(locale: locale))
+            }
+        }
+        .frame(minHeight: 140)
     }
 }

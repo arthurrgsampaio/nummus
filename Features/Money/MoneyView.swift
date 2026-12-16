@@ -65,13 +65,21 @@ struct MoneyView: View {
                             }
                         }
                     }
+                    Section {
+                        NavigationLink {
+                            MoneyReportView()
+                        } label: {
+                            Label("Money reports", systemImage: "chart.bar.xaxis")
+                        }
+                        NavigationLink {
+                            ExpectedIncomeView()
+                        } label: {
+                            Label("Expected income", systemImage: "calendar.badge.clock")
+                        }
+                    }
                     transactionsSection
                     Section {
-                        DisclosureGroup("Money tools") {
-                            NavigationLink("Expected income") { ExpectedIncomeView() }
-                            NavigationLink("Money reports") { MoneyReportView() }
-                            NavigationLink("Categories") { MoneyCategoriesView() }
-                        }
+                        NavigationLink("Categories") { MoneyCategoriesView() }
                     }
                 }
                 .nummusCanvas()

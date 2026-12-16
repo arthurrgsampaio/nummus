@@ -4,6 +4,10 @@ All notable changes to Nummus are documented here. Format inspired by Keep a Cha
 
 ## [Unreleased]
 
+- Request foreground notification banners and show pending reminders and test delivery from Home.
+- Put posted activity and cash-flow charts on the main screens. Reveal Money reports directly and group Budget planning tools.
+- Stack financial labels and amounts when horizontal space is limited.
+
 - Show multiple employer markers in Work and restore today when reentering the tab.
 - Offer 24 reusable category colors and custom HEX colors for employers, accounts, and funds.
 - Add custom payroll intervals, fixed monthly paydays, generated payment-date overrides and monthly net totals.
